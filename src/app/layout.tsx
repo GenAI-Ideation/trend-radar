@@ -69,6 +69,7 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`dark ${notoSansKr.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
