@@ -17,6 +17,7 @@ import {
   SignalBadge,
   SourceBadge,
 } from "./badges";
+import { SignalArtwork } from "./signal-artwork";
 import { SignalIntensityRing } from "./signal-intensity-ring";
 
 export function TrendQuickDrawer({
@@ -89,7 +90,17 @@ export function TrendQuickDrawer({
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+            <div className="flex-1 overflow-y-auto">
+              <SignalArtwork
+                slug={item.slug}
+                category={item.category}
+                signalStrength={item.signalStrength}
+                importanceScore={item.importanceScore}
+                crossSourceCount={item.crossSourceCount}
+                variant="banner"
+                className="h-36 w-full"
+              />
+              <div className="space-y-6 px-6 py-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2.5">
                   <h2 className="break-keep text-xl font-bold leading-snug tracking-tight text-[var(--ink-primary)]">
@@ -154,6 +165,7 @@ export function TrendQuickDrawer({
                     </a>
                   ))}
                 </div>
+              </div>
               </div>
             </div>
 

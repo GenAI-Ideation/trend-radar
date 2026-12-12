@@ -23,6 +23,7 @@ import {
 } from "@/components/badges";
 import { MarkdownArticle } from "@/components/markdown-article";
 import { ScrollProgressLaser } from "@/components/scroll-progress-laser";
+import { SignalArtwork } from "@/components/signal-artwork";
 import { SignalIntensityRing } from "@/components/signal-intensity-ring";
 import { TrendCard } from "@/components/trend-card";
 
@@ -80,12 +81,19 @@ export default async function TrendDetailPage({
       </nav>
 
       {/* Focused High-Readability Deep-Dive Article */}
-      <article className="obs-panel-strong relative overflow-hidden rounded-3xl p-7 sm:p-11">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500"
+      <article className="obs-panel-strong relative overflow-hidden rounded-3xl">
+        {/* Full-Bleed Generative SVG Hero Cover */}
+        <SignalArtwork
+          slug={item.slug}
+          category={item.category}
+          signalStrength={item.signalStrength}
+          importanceScore={item.importanceScore}
+          crossSourceCount={item.crossSourceCount}
+          variant="hero"
+          className="h-44 w-full sm:h-56"
         />
 
+        <div className="p-7 pt-6 sm:p-11 sm:pt-8">
         <header className="flex flex-col gap-6 border-b border-[var(--border-hairline)] pb-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex-1 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -249,6 +257,7 @@ export default async function TrendDetailPage({
             ))}
           </div>
         </section>
+        </div>
       </article>
 
       {/* Related Signals */}
