@@ -19,12 +19,18 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label="테마 전환 (라이트/다크 모드)"
-      title="라이트 / 다크 모드 전환"
-      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E6E4DE] bg-white text-[#111318] transition-colors hover:bg-[#F3F1EC] dark:border-[#252A35] dark:bg-[#15181F] dark:text-[#F3F2EE] dark:hover:bg-[#1C2029]"
+      aria-label="테마 전환 (Obsidian Observatory / Bright Horizon Lab)"
+      title="Obsidian Observatory / Bright Horizon Lab 전환"
+      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300/60 bg-white/75 px-2.5 text-xs font-medium text-slate-800 backdrop-blur-md transition-all hover:border-cyan-500/60 hover:text-cyan-700 dark:border-slate-700/70 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:border-cyan-400/60 dark:hover:text-cyan-300"
     >
-      <Sun className="hidden h-4 w-4 dark:block" />
-      <Moon className="block h-4 w-4 dark:hidden" />
+      <Sun className="hidden h-3.5 w-3.5 text-amber-400 dark:block" />
+      <Moon className="block h-3.5 w-3.5 text-cyan-700 dark:hidden" />
+      <span className="hidden font-mono text-[10px] uppercase tracking-wider sm:inline dark:hidden">
+        Horizon
+      </span>
+      <span className="hidden font-mono text-[10px] uppercase tracking-wider dark:sm:inline">
+        Void
+      </span>
     </button>
   );
 }
