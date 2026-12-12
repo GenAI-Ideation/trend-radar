@@ -104,6 +104,20 @@ function toIso(value: Date | string | null | undefined): string | null {
   return value.toISOString();
 }
 
+function isRelationMissingError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as {
+    code?: unknown;
+    message?: unknown;
+    cause?: { code?: unknown; message?: unknown };
+  };
+  if (err.code === "42P01" || err.cause?.code === "42P01") {
+    return true;
+  }
+  const msg = `${String(err.message ?? "")} ${String(err.cause?.message ?? "")}`;
+  return /relation\s+"[^"]+"\s+does not exist/i.test(msg);
+}
+
 function serializeBriefing(row: BriefingRecord): PublishedBriefing {
   return {
     id: row.id,
@@ -276,7 +290,22 @@ export async function getHomePageData(): Promise<HomePageData> {
       totalPublishedTrends: 0,
     };
   }
-  return getCachedHomePageData();
+  try {
+    return await getCachedHomePageData();
+  } catch (error) {
+    if (isRelationMissingError(error)) {
+      return {
+        dbConfigured: true,
+        latestBriefing: null,
+        latestItems: [],
+        radarItems: [],
+        recentBriefings: [],
+        totalPublishedBriefings: 0,
+        totalPublishedTrends: 0,
+      };
+    }
+    throw error;
+  }
 }
 
 const getCachedBriefingBySlug = unstable_cache(
@@ -347,7 +376,12 @@ export async function getPublishedBriefingBySlug(
   slug: string
 ): Promise<BriefingDetailData | null> {
   if (!isDatabaseConfigured()) return null;
-  return getCachedBriefingBySlug(slug);
+  try {
+    return await getCachedBriefingBySlug(slug);
+  } catch (error) {
+    if (isRelationMissingError(error)) return null;
+    throw error;
+  }
 }
 
 const getCachedTrendBySlug = unstable_cache(
@@ -427,7 +461,12 @@ export async function getPublishedTrendBySlug(
   slug: string
 ): Promise<TrendDetailData | null> {
   if (!isDatabaseConfigured()) return null;
-  return getCachedTrendBySlug(slug);
+  try {
+    return await getCachedTrendBySlug(slug);
+  } catch (error) {
+    if (isRelationMissingError(error)) return null;
+    throw error;
+  }
 }
 
 const getCachedArchiveData = unstable_cache(
@@ -500,7 +539,24 @@ export async function getArchiveData(): Promise<ArchiveData> {
       },
     };
   }
-  return getCachedArchiveData();
+  try {
+    return await getCachedArchiveData();
+  } catch (error) {
+    if (isRelationMissingError(error)) {
+      return {
+        dbConfigured: true,
+        briefings: [],
+        stats: {
+          totalBriefings: 0,
+          totalTrends: 0,
+          crossChannelTrends: 0,
+          sourceBreakdown: {},
+          categoryBreakdown: {},
+        },
+      };
+    }
+    throw error;
+  }
 }
 
 const getCachedFeedItems = unstable_cache(
@@ -542,7 +598,12 @@ export async function getPublishedTrendsForFeed(
   limit = 40
 ): Promise<PublishedTrendItem[]> {
   if (!isDatabaseConfigured()) return [];
-  return getCachedFeedItems(limit);
+  try {
+    return await getCachedFeedItems(limit);
+  } catch (error) {
+    if (isRelationMissingError(error)) return [];
+    throw error;
+  }
 }
 
 export async function queryPublishedTrends(params: TrendsQuery): Promise<{
@@ -590,39 +651,46 @@ export async function queryPublishedTrends(params: TrendsQuery): Promise<{
       ? [desc(trendItems.publishedAt), desc(trendItems.importanceScore)]
       : [desc(trendItems.importanceScore), desc(trendItems.publishedAt)];
 
-  const [rows, totalRows] = await Promise.all([
-    db
-      .select({
-        item: trendItems,
-        briefingSlug: briefings.slug,
-        briefingTitle: briefings.title,
-        editionDate: briefings.editionDate,
-        editionSlot: briefings.editionSlot,
-      })
-      .from(trendItems)
-      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
-      .where(whereClause)
-      .orderBy(...orderBy)
-      .limit(params.limit)
-      .offset(params.offset),
-    db
-      .select({ value: count() })
-      .from(trendItems)
-      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
-      .where(whereClause),
-  ]);
+  try {
+    const [rows, totalRows] = await Promise.all([
+      db
+        .select({
+          item: trendItems,
+          briefingSlug: briefings.slug,
+          briefingTitle: briefings.title,
+          editionDate: briefings.editionDate,
+          editionSlot: briefings.editionSlot,
+        })
+        .from(trendItems)
+        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+        .where(whereClause)
+        .orderBy(...orderBy)
+        .limit(params.limit)
+        .offset(params.offset),
+      db
+        .select({ value: count() })
+        .from(trendItems)
+        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+        .where(whereClause),
+    ]);
 
-  return {
-    items: rows.map((row) =>
-      serializeTrendItem(row.item, {
-        slug: row.briefingSlug,
-        title: row.briefingTitle,
-        editionDate: row.editionDate,
-        editionSlot: row.editionSlot,
-      })
-    ),
-    total: Number(totalRows[0]?.value ?? 0),
-  };
+    return {
+      items: rows.map((row) =>
+        serializeTrendItem(row.item, {
+          slug: row.briefingSlug,
+          title: row.briefingTitle,
+          editionDate: row.editionDate,
+          editionSlot: row.editionSlot,
+        })
+      ),
+      total: Number(totalRows[0]?.value ?? 0),
+    };
+  } catch (error) {
+    if (isRelationMissingError(error)) {
+      return { items: [], total: 0 };
+    }
+    throw error;
+  }
 }
 
 export async function getHealthStatus(): Promise<{
