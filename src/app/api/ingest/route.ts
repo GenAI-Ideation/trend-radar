@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { metric } from "@vercel/functions";
 import { getDb, isDatabaseConfigured } from "@/db";
+import { ensureSchema } from "@/db/ensure-schema";
 import { briefings, ingestRuns, trendItems } from "@/db/schema";
 import { ingestPayloadSchema } from "@/lib/ingest-schema";
 
@@ -79,6 +80,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { publish, briefing, items, run } = parsed.data;
+    await ensureSchema();
     const db = getDb();
     const now = new Date();
     const targetStatus = publish ? "published" : "draft";

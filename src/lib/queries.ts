@@ -697,6 +697,7 @@ export async function getHealthStatus(): Promise<{
   ok: boolean;
   dbConfigured: boolean;
   dbConnected: boolean;
+  schemaInitialized: boolean;
   latestPublishedAt: string | null;
   publishedBriefingsCount: number;
 }> {
@@ -706,6 +707,7 @@ export async function getHealthStatus(): Promise<{
       ok: true,
       dbConfigured: false,
       dbConnected: false,
+      schemaInitialized: false,
       latestPublishedAt: null,
       publishedBriefingsCount: 0,
     };
@@ -730,14 +732,26 @@ export async function getHealthStatus(): Promise<{
       ok: true,
       dbConfigured: true,
       dbConnected: true,
+      schemaInitialized: true,
       latestPublishedAt: toIso(latestRows[0]?.publishedAt),
       publishedBriefingsCount: Number(countRows[0]?.value ?? 0),
     };
-  } catch {
+  } catch (error) {
+    if (isRelationMissingError(error)) {
+      return {
+        ok: true,
+        dbConfigured: true,
+        dbConnected: true,
+        schemaInitialized: false,
+        latestPublishedAt: null,
+        publishedBriefingsCount: 0,
+      };
+    }
     return {
       ok: false,
       dbConfigured: true,
       dbConnected: false,
+      schemaInitialized: false,
       latestPublishedAt: null,
       publishedBriefingsCount: 0,
     };
