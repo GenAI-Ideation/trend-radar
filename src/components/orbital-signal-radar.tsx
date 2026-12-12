@@ -3,11 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Crosshair, Layers, Sparkles } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { SourcePlatform, TrendCategory } from "@/db/schema";
 import { CATEGORY_META, SIGNAL_META, SOURCE_META } from "@/lib/constants";
 import type { PublishedTrendItem } from "@/lib/queries";
-import { CrossChannelBadge, SignalBadge, SourceBadge } from "./badges";
 
 const CENTER = 200;
 
@@ -51,33 +50,39 @@ function polarToCartesian(angleDeg: number, radius: number) {
 
 function scoreToRadius(score: number, jitter: number): number {
   const clamped = Math.max(40, Math.min(100, score));
-  // 90+ -> Core Singularity (28..64), 80-89 -> High Velocity (72..114), <80 -> Frontier (122..162)
   if (clamped >= 90) {
     const t = (100 - clamped) / 10;
-    return 30 + t * 30 + jitter * 8;
+    return 32 + t * 28 + jitter * 7;
   }
   if (clamped >= 80) {
     const t = (89 - clamped) / 9;
-    return 74 + t * 36 + jitter * 8;
+    return 74 + t * 34 + jitter * 7;
   }
   const t = (79 - clamped) / 39;
-  return 122 + t * 34 + jitter * 8;
+  return 120 + t * 32 + jitter * 7;
 }
 
 export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
   const plotted = useMemo(() => {
+    const sorted = [...items]
+      .sort((a, b) => b.importanceScore - a.importanceScore)
+      .slice(0, 16);
     const bucketCounts: Record<string, number> = {};
-    return items.slice(0, 18).map((item) => {
+
+    return sorted.map((item, rankIdx) => {
       const idxInCat = bucketCounts[item.category] ?? 0;
       bucketCounts[item.category] = idxInCat + 1;
 
       const baseAngle = CATEGORY_ANGLES[item.category] ?? 0;
       const slugNoise = hashSlug(item.slug);
-      const angleOffset = (idxInCat % 2 === 0 ? 1 : -1) * (8 + idxInCat * 7) + (slugNoise - 0.5) * 14;
+      const angleOffset =
+        (idxInCat % 2 === 0 ? 1 : -1) * (10 + idxInCat * 8) +
+        (slugNoise - 0.5) * 14;
       const angle = baseAngle + angleOffset;
       const radius = scoreToRadius(item.importanceScore, slugNoise - 0.5);
       const pos = polarToCartesian(angle, radius);
-      const nodeSize = 5 + ((Math.max(50, item.importanceScore) - 50) / 50) * 5.5;
+      const nodeSize =
+        5.5 + ((Math.max(50, item.importanceScore) - 50) / 50) * 5.5;
       const signalColor = SIGNAL_META[item.signalStrength]?.color ?? "#22D3EE";
       const catColor = CATEGORY_META[item.category]?.color ?? "#22D3EE";
       const platforms = Array.from(
@@ -89,6 +94,7 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
 
       return {
         item,
+        rank: rankIdx + 1,
         x: pos.x,
         y: pos.y,
         nodeSize: Number(nodeSize.toFixed(2)),
@@ -98,12 +104,9 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
     });
   }, [items]);
 
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(
-    plotted[0]?.item.slug ?? null
-  );
-
-  const activeNode =
-    plotted.find((p) => p.item.slug === selectedSlug) ?? plotted[0] ?? null;
+  const [activeIndex, setActiveIndex] = useState(0);
+  const safeIndex = plotted.length > 0 ? activeIndex % plotted.length : 0;
+  const activeNode = plotted[safeIndex] ?? null;
 
   const beaconCoords = useMemo(
     () =>
@@ -117,23 +120,44 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
 
   if (plotted.length === 0) return null;
 
+  function step(delta: number) {
+    setActiveIndex((prev) => (prev + delta + plotted.length) % plotted.length);
+  }
+
   return (
-    <div className="obs-panel-strong relative flex flex-col justify-between overflow-hidden rounded-3xl p-5 shadow-[0_24px_80px_-32px_rgba(34,211,238,0.28)] sm:p-6">
-      {/* Header Telemetry Bar */}
+    <div className="obs-panel-strong relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-5 shadow-[0_24px_80px_-36px_rgba(34,211,238,0.3)] sm:p-6">
+      {/* Subtle Top Bar + Keynote Stepper */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Crosshair className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
-          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-600 dark:text-cyan-300">
-            Orbital Signal Radar
-          </span>
-        </div>
-        <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--ink-secondary)]">
-          {plotted.length} NODES TRACKED
+        <span className="text-xs font-semibold text-[var(--ink-secondary)]">
+          실시간 시그널 레이더
         </span>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label="이전 시그널"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] transition-colors hover:border-cyan-400/50 hover:text-[var(--ink-primary)]"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+          <span className="min-w-[44px] text-center font-mono text-[11px] font-semibold tabular-nums text-[var(--ink-muted)]">
+            {String(safeIndex + 1).padStart(2, "0")}/
+            {String(plotted.length).padStart(2, "0")}
+          </span>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label="다음 시그널"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] transition-colors hover:border-cyan-400/50 hover:text-[var(--ink-primary)]"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
-      {/* Interactive SVG Observatory Radar */}
-      <div className="relative mx-auto my-2 aspect-square w-full max-w-[380px]">
+      {/* Sculpted SVG Observatory Radar */}
+      <div className="relative mx-auto my-2 aspect-square w-full max-w-[330px]">
         <svg
           viewBox="0 0 400 400"
           role="img"
@@ -143,15 +167,15 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
           <defs>
             <radialGradient id="radar-core-glow" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.22" />
-              <stop offset="45%" stopColor="#22D3EE" stopOpacity="0.06" />
+              <stop offset="48%" stopColor="#22D3EE" stopOpacity="0.05" />
               <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="sweep-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.34" />
+              <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.28" />
               <stop offset="100%" stopColor="#22D3EE" stopOpacity="0" />
             </linearGradient>
             <filter id="node-glow" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feGaussianBlur stdDeviation="3.4" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -159,98 +183,60 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
             </filter>
           </defs>
 
-          {/* Core Glow */}
-          <circle cx={CENTER} cy={CENTER} r="172" fill="url(#radar-core-glow)" />
+          <circle cx={CENTER} cy={CENTER} r="170" fill="url(#radar-core-glow)" />
 
-          {/* Concentric Exponential Rings */}
+          {/* Concentric Rings */}
           <circle
             cx={CENTER}
             cy={CENTER}
-            r="166"
+            r="164"
             fill="none"
             stroke="currentColor"
-            className="text-slate-400/25 dark:text-cyan-400/20"
+            className="text-slate-400/20 dark:text-cyan-400/16"
             strokeWidth="1"
           />
           <circle
             cx={CENTER}
             cy={CENTER}
-            r="116"
+            r="114"
             fill="none"
             stroke="currentColor"
-            className="text-slate-400/25 dark:text-cyan-400/22"
-            strokeDasharray="3 5"
+            className="text-slate-400/22 dark:text-cyan-400/20"
+            strokeDasharray="3 6"
             strokeWidth="1"
           />
           <circle
             cx={CENTER}
             cy={CENTER}
-            r="66"
+            r="64"
             fill="none"
             stroke="currentColor"
             className="text-amber-500/35 dark:text-amber-400/35"
             strokeWidth="1.2"
           />
-          <circle
-            cx={CENTER}
-            cy={CENTER}
-            r="14"
-            fill="none"
-            stroke="#22D3EE"
-            strokeOpacity="0.5"
-            strokeWidth="1"
-          />
 
-          {/* Axis Crosshairs */}
-          <line
-            x1="30"
-            y1={CENTER}
-            x2="370"
-            y2={CENTER}
-            stroke="currentColor"
-            className="text-slate-400/15 dark:text-cyan-300/12"
-            strokeWidth="1"
-          />
-          <line
-            x1={CENTER}
-            y1="30"
-            x2={CENTER}
-            y2="370"
-            stroke="currentColor"
-            className="text-slate-400/15 dark:text-cyan-300/12"
-            strokeWidth="1"
-          />
-
-          {/* Ring Labels */}
+          {/* Subtle Ring Labels */}
           <text
             x={CENTER}
-            y={CENTER - 54}
+            y={CENTER - 52}
             textAnchor="middle"
-            className="fill-amber-600/80 font-mono text-[8px] font-semibold tracking-widest dark:fill-amber-300/80"
+            className="fill-amber-600/75 font-mono text-[8px] font-semibold tracking-widest dark:fill-amber-300/75"
           >
-            CORE 90+
+            90+
           </text>
           <text
             x={CENTER}
-            y={CENTER - 104}
+            y={CENTER - 102}
             textAnchor="middle"
-            className="fill-cyan-700/75 font-mono text-[8px] tracking-widest dark:fill-cyan-300/70"
+            className="fill-cyan-700/65 font-mono text-[8px] tracking-widest dark:fill-cyan-300/60"
           >
-            VELOCITY 80+
-          </text>
-          <text
-            x={CENTER}
-            y={CENTER - 154}
-            textAnchor="middle"
-            className="fill-slate-500/80 font-mono text-[8px] tracking-widest dark:fill-slate-400/70"
-          >
-            FRONTIER
+            80+
           </text>
 
-          {/* Rotating Translucent Radar Sweep Beam */}
+          {/* Rotating Sweep Beam */}
           <g className="animate-radar-sweep">
             <path
-              d="M 200 200 L 200 34 A 166 166 0 0 1 308 74 Z"
+              d="M 200 200 L 200 36 A 164 164 0 0 1 304 75 Z"
               fill="url(#sweep-grad)"
               opacity="0.7"
             />
@@ -258,14 +244,14 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
               x1={CENTER}
               y1={CENTER}
               x2={CENTER}
-              y2="34"
+              y2="36"
               stroke="#22D3EE"
-              strokeOpacity="0.65"
-              strokeWidth="1.25"
+              strokeOpacity="0.55"
+              strokeWidth="1.15"
             />
           </g>
 
-          {/* Channel Anchor Beacons on Perimeter */}
+          {/* Perimeter Channel Anchors */}
           {beaconCoords.map((b) => (
             <g key={b.platform}>
               <circle
@@ -274,7 +260,7 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
                 r="11"
                 fill="var(--bg-void-deep)"
                 stroke={b.color}
-                strokeOpacity="0.55"
+                strokeOpacity="0.5"
                 strokeWidth="1"
               />
               <text
@@ -289,86 +275,79 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
             </g>
           ))}
 
-          {/* Cross-Channel Convergence Filaments */}
-          {plotted.map((node) => {
-            const isSelected = activeNode?.item.slug === node.item.slug;
-            const isCross = node.item.crossSourceCount >= 2;
-            if (!isCross && !isSelected) return null;
-
-            return node.platforms.map((plat) => {
+          {/* Active Node Convergence Filaments */}
+          {activeNode &&
+            activeNode.platforms.map((plat) => {
               const beacon = beaconCoords.find((b) => b.platform === plat);
               if (!beacon) return null;
-              const ctrlX = (node.x + beacon.x) / 2 + (CENTER - node.x) * 0.14;
-              const ctrlY = (node.y + beacon.y) / 2 + (CENTER - node.y) * 0.14;
+              const ctrlX =
+                (activeNode.x + beacon.x) / 2 + (CENTER - activeNode.x) * 0.16;
+              const ctrlY =
+                (activeNode.y + beacon.y) / 2 + (CENTER - activeNode.y) * 0.16;
               return (
                 <path
-                  key={`${node.item.slug}-${plat}`}
-                  d={`M ${node.x} ${node.y} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${beacon.x} ${beacon.y}`}
+                  key={`${activeNode.item.slug}-${plat}`}
+                  d={`M ${activeNode.x} ${activeNode.y} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${beacon.x} ${beacon.y}`}
                   fill="none"
-                  stroke={isSelected ? "#FBBF24" : beacon.color}
-                  strokeOpacity={isSelected ? 0.65 : 0.22}
-                  strokeWidth={isSelected ? 1.5 : 0.9}
-                  strokeDasharray={isSelected ? undefined : "3 4"}
+                  stroke={beacon.color}
+                  strokeOpacity={0.7}
+                  strokeWidth={1.5}
                 />
               );
-            });
-          })}
+            })}
 
-          {/* Plotted Trend Signal Nodes */}
-          {plotted.map((node) => {
-            const isSelected = activeNode?.item.slug === node.item.slug;
+          {/* Plotted Signal Nodes */}
+          {plotted.map((node, idx) => {
+            const isSelected = safeIndex === idx;
             const isCross = node.item.crossSourceCount >= 2;
 
             return (
               <g
                 key={node.item.slug}
-                onMouseEnter={() => setSelectedSlug(node.item.slug)}
-                onClick={() => setSelectedSlug(node.item.slug)}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onClick={() => setActiveIndex(idx)}
                 role="button"
                 tabIndex={0}
-                aria-label={`${node.item.title} (신호 강도 ${node.item.importanceScore})`}
+                aria-label={`${node.rank}위: ${node.item.title}`}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    setSelectedSlug(node.item.slug);
+                    setActiveIndex(idx);
                   }
                 }}
                 className="cursor-pointer focus:outline-none"
               >
-                {/* Cross-channel satellite orbital ring */}
                 {isCross && (
                   <circle
                     cx={node.x}
                     cy={node.y}
-                    r={node.nodeSize + 5.5}
+                    r={node.nodeSize + 5}
                     fill="none"
                     stroke="#FBBF24"
-                    strokeOpacity={isSelected ? 0.95 : 0.45}
-                    strokeWidth="1.2"
+                    strokeOpacity={isSelected ? 0.9 : 0.35}
+                    strokeWidth="1.1"
                     strokeDasharray="2 3"
                   />
                 )}
 
-                {/* Active targeting reticle */}
                 {isSelected && (
                   <motion.circle
                     cx={node.x}
                     cy={node.y}
-                    r={node.nodeSize + 10}
+                    r={node.nodeSize + 10.5}
                     fill="none"
                     stroke={node.color}
                     strokeWidth="1.4"
-                    initial={{ scale: 0.7, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 0.85 }}
-                    transition={{ duration: 0.25 }}
+                    initial={{ scale: 0.72, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 0.9 }}
+                    transition={{ duration: 0.22 }}
                   />
                 )}
 
-                {/* Hit area + luminous node */}
                 <circle
                   cx={node.x}
                   cy={node.y}
-                  r={node.nodeSize + 7}
+                  r={node.nodeSize + 8}
                   fill="transparent"
                 />
                 <circle
@@ -376,76 +355,83 @@ export function OrbitalSignalRadar({ items }: { items: PublishedTrendItem[] }) {
                   cy={node.y}
                   r={isSelected ? node.nodeSize + 1.5 : node.nodeSize}
                   fill={node.color}
-                  fillOpacity={isSelected ? 1 : 0.82}
+                  fillOpacity={isSelected ? 1 : 0.75}
                   filter="url(#node-glow)"
                 />
-                <circle
-                  cx={node.x}
-                  cy={node.y}
-                  r={Math.max(2, node.nodeSize * 0.36)}
-                  fill="#FFFFFF"
-                  fillOpacity={isSelected ? 0.95 : 0.65}
-                />
+
+                {/* Top 3 intuitive rank numbers directly inside/near nodes */}
+                {node.rank <= 3 ? (
+                  <text
+                    x={node.x}
+                    y={node.y + 3}
+                    textAnchor="middle"
+                    className="pointer-events-none fill-slate-950 font-mono text-[8.5px] font-bold"
+                  >
+                    {node.rank}
+                  </text>
+                ) : (
+                  <circle
+                    cx={node.x}
+                    cy={node.y}
+                    r={Math.max(1.8, node.nodeSize * 0.34)}
+                    fill="#FFFFFF"
+                    fillOpacity={isSelected ? 0.95 : 0.6}
+                  />
+                )}
               </g>
             );
           })}
         </svg>
       </div>
 
-      {/* Interactive Live Signal HUD */}
+      {/* Ultra-Clean Floating Live Signal HUD */}
       {activeNode && (
         <AnimatePresence mode="wait">
           <motion.div
             key={activeNode.item.slug}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22 }}
-            className="rounded-2xl border border-cyan-500/25 bg-[var(--bg-subtle)] p-4"
+            exit={{ opacity: 0, y: -5 }}
+            transition={{ duration: 0.18 }}
+            className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <SignalBadge signal={activeNode.item.signalStrength} />
-                <CrossChannelBadge count={activeNode.item.crossSourceCount} />
-              </div>
-              <span className="font-mono text-xs font-bold text-cyan-600 dark:text-cyan-300">
-                IDX {activeNode.item.importanceScore}
-              </span>
-            </div>
-
-            <Link
-              href={`/trends/${activeNode.item.slug}`}
-              className="mt-2.5 block text-sm font-bold leading-snug text-[var(--ink-primary)] transition-colors hover:text-cyan-600 dark:hover:text-cyan-300"
-            >
-              {activeNode.item.title}
-            </Link>
-
-            <p className="mt-1.5 line-clamp-2 break-keep text-xs leading-relaxed text-[var(--ink-secondary)]">
-              {activeNode.item.oneLiner}
-            </p>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5">
-              <div className="flex flex-wrap items-center gap-1">
-                {activeNode.platforms.slice(0, 3).map((p) => (
-                  <SourceBadge key={p} source={p} compact />
-                ))}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex h-6 min-w-[30px] items-center justify-center rounded-lg font-mono text-xs font-bold text-slate-950"
+                  style={{ backgroundColor: activeNode.color }}
+                >
+                  {activeNode.item.importanceScore}
+                </span>
+                <span className="text-xs font-semibold text-[var(--ink-secondary)]">
+                  {CATEGORY_META[activeNode.item.category]?.label}
+                </span>
                 {activeNode.item.crossSourceCount >= 2 && (
-                  <span className="inline-flex items-center gap-0.5 pl-1 font-mono text-[10px] text-amber-600 dark:text-amber-300">
-                    <Layers className="h-3 w-3" />
-                    수렴
+                  <span className="font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                    · {activeNode.item.crossSourceCount}개 채널
                   </span>
                 )}
               </div>
 
               <Link
                 href={`/trends/${activeNode.item.slug}`}
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-cyan-600 hover:underline dark:text-cyan-300"
+                className="inline-flex items-center gap-0.5 text-xs font-semibold text-cyan-600 hover:underline dark:text-cyan-300"
               >
-                <Sparkles className="h-3 w-3" />
-                <span>심층 분석</span>
-                <ArrowUpRight className="h-3 w-3" />
+                <span>읽기</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
+
+            <Link
+              href={`/trends/${activeNode.item.slug}`}
+              className="mt-2.5 line-clamp-2 block break-keep text-[14.5px] font-bold leading-snug text-[var(--ink-primary)] transition-colors hover:text-cyan-600 dark:hover:text-cyan-300"
+            >
+              {activeNode.item.title}
+            </Link>
+
+            <p className="mt-1.5 line-clamp-1 text-xs text-[var(--ink-muted)]">
+              {activeNode.item.oneLiner}
+            </p>
           </motion.div>
         </AnimatePresence>
       )}

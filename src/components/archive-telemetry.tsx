@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BarChart3, Layers, Newspaper, Orbit } from "lucide-react";
 import type { SourcePlatform, TrendCategory } from "@/db/schema";
 import { CATEGORY_META, SOURCE_META } from "@/lib/constants";
 import type { ArchiveData } from "@/lib/queries";
@@ -15,7 +14,6 @@ export function ArchiveTelemetry({ stats }: { stats: ArchiveData["stats"] }) {
     (a, b) => b[1] - a[1]
   );
 
-  // Build SVG donut segments for channel distribution
   const totalForDonut = Math.max(
     1,
     sourceEntries.reduce((sum, [, c]) => sum + c, 0)
@@ -49,74 +47,42 @@ export function ArchiveTelemetry({ stats }: { stats: ArchiveData["stats"] }) {
 
   return (
     <div className="space-y-6">
-      {/* Top KPI Telemetry Cards */}
+      {/* Clean Uncluttered KPI Strip */}
       <section
-        aria-label="누적 텔레메트리 요약"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+        aria-label="요약 통계"
+        className="obs-panel grid grid-cols-3 divide-x divide-[var(--border-hairline)] rounded-3xl py-6"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="obs-panel rounded-3xl p-5"
-        >
-          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-            <Newspaper className="h-4 w-4" />
-            <span>Editions Logged</span>
-          </div>
-          <p className="mt-2 font-display text-4xl font-bold tabular-nums text-[var(--ink-primary)]">
+        <div className="px-5 text-center sm:px-8">
+          <p className="font-display text-3xl font-bold tabular-nums text-[var(--ink-primary)] sm:text-4xl">
             {stats.totalBriefings}
           </p>
-          <p className="mt-1 text-xs text-[var(--ink-muted)]">누적 발행 브리핑</p>
-        </motion.div>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">발행 에디션</p>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.06 }}
-          className="obs-panel rounded-3xl p-5"
-        >
-          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            <BarChart3 className="h-4 w-4" />
-            <span>Signals Indexed</span>
-          </div>
-          <p className="mt-2 font-display text-4xl font-bold tabular-nums text-[var(--ink-primary)]">
+        <div className="px-5 text-center sm:px-8">
+          <p className="font-display text-3xl font-bold tabular-nums text-cyan-600 sm:text-4xl dark:text-cyan-300">
             {stats.totalTrends}
           </p>
-          <p className="mt-1 text-xs text-[var(--ink-muted)]">누적 큐레이션 시그널</p>
-        </motion.div>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">큐레이션 시그널</p>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.12 }}
-          className="obs-panel rounded-3xl p-5"
-        >
-          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-            <Layers className="h-4 w-4" />
-            <span>Cross-Channel Spikes</span>
-          </div>
-          <p className="mt-2 font-display text-4xl font-bold tabular-nums text-[var(--ink-primary)]">
+        <div className="px-5 text-center sm:px-8">
+          <p className="font-display text-3xl font-bold tabular-nums text-amber-600 sm:text-4xl dark:text-amber-300">
             {stats.crossChannelTrends}
           </p>
-          <p className="mt-1 text-xs text-[var(--ink-muted)]">2개+ 채널 교차 화제</p>
-        </motion.div>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">교차 수렴</p>
+        </div>
       </section>
 
-      {/* Visual Breakdown Charts */}
       {stats.totalTrends > 0 && (
         <section
-          aria-label="채널 및 분야 분포 차트"
+          aria-label="채널 및 분야 분포"
           className="grid grid-cols-1 gap-6 md:grid-cols-2"
         >
-          {/* SVG Channel Orbital Donut */}
           <div className="obs-panel rounded-3xl p-6">
-            <div className="flex items-center gap-2">
-              <Orbit className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
-              <h2 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[var(--ink-primary)]">
-                Channel Signal Distribution
-              </h2>
-            </div>
+            <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+              대표 채널 분포
+            </h2>
 
             <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row">
               <div className="relative h-36 w-36 shrink-0">
@@ -151,8 +117,8 @@ export function ArchiveTelemetry({ stats }: { stats: ArchiveData["stats"] }) {
                   <span className="font-display text-2xl font-bold text-[var(--ink-primary)]">
                     {stats.totalTrends}
                   </span>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--ink-muted)]">
-                    TOTAL
+                  <span className="text-[10px] text-[var(--ink-muted)]">
+                    전체
                   </span>
                 </div>
               </div>
@@ -164,7 +130,7 @@ export function ArchiveTelemetry({ stats }: { stats: ArchiveData["stats"] }) {
                     className="flex items-center justify-between gap-2 text-xs"
                   >
                     <SourceBadge source={seg.platform} />
-                    <span className="font-mono font-semibold text-[var(--ink-secondary)]">
+                    <span className="font-mono text-[var(--ink-secondary)]">
                       {seg.count}건 ({seg.pct}%)
                     </span>
                   </div>
@@ -173,10 +139,9 @@ export function ArchiveTelemetry({ stats }: { stats: ArchiveData["stats"] }) {
             </div>
           </div>
 
-          {/* Animated Category Momentum Bars */}
           <div className="obs-panel rounded-3xl p-6">
-            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-[var(--ink-primary)]">
-              Category Momentum Breakdown
+            <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+              분야별 분포
             </h2>
             <div className="mt-5 space-y-3">
               {categoryEntries.map(([cat, cnt]) => {
@@ -185,26 +150,21 @@ export function ArchiveTelemetry({ stats }: { stats: ArchiveData["stats"] }) {
                 return (
                   <div key={cat} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ink-primary)]">
+                      <span className="font-medium text-[var(--ink-primary)]">
                         {meta?.label ?? cat}
                       </span>
                       <span className="font-mono text-[var(--ink-secondary)]">
                         {cnt}건 ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800/90">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800/90">
                       <motion.div
                         initial={{ width: 0 }}
                         whileInView={{ width: `${Math.max(6, pct)}%` }}
                         viewport={{ once: true }}
-                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                         className="h-full rounded-full"
-                        style={{
-                          backgroundColor: meta?.color ?? "#22D3EE",
-                          boxShadow: meta?.glow
-                            ? `0 0 12px ${meta.glow}`
-                            : undefined,
-                        }}
+                        style={{ backgroundColor: meta?.color ?? "#22D3EE" }}
                       />
                     </div>
                   </div>

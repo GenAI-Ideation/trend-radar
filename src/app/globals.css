@@ -10,42 +10,42 @@
 
 /* Bright Horizon Lab (Opt-in Light Mode) */
 :root {
-  --bg-void: #f4f7fc;
-  --bg-void-deep: #eaf0f8;
-  --bg-glass: rgba(255, 255, 255, 0.78);
-  --bg-glass-strong: rgba(255, 255, 255, 0.92);
-  --bg-subtle: rgba(15, 23, 42, 0.045);
-  --ink-primary: #0a1020;
-  --ink-secondary: #3b4963;
-  --ink-muted: #64748b;
-  --border-hairline: rgba(15, 23, 42, 0.1);
-  --border-glow: rgba(8, 145, 178, 0.35);
+  --bg-void: #f5f7fb;
+  --bg-void-deep: #ebf0f7;
+  --bg-glass: rgba(255, 255, 255, 0.72);
+  --bg-glass-strong: rgba(255, 255, 255, 0.88);
+  --bg-subtle: rgba(15, 23, 42, 0.035);
+  --ink-primary: #0b1222;
+  --ink-secondary: #43526e;
+  --ink-muted: #70809c;
+  --border-hairline: rgba(15, 23, 42, 0.085);
+  --border-glow: rgba(8, 145, 178, 0.34);
   --accent-cyan: #0891b2;
   --accent-amber: #d97706;
   --accent-coral: #e11d48;
   --accent-emerald: #059669;
-  --grid-line: rgba(15, 23, 42, 0.045);
-  --spotlight-color: rgba(8, 145, 178, 0.14);
+  --grid-line: rgba(15, 23, 42, 0.035);
+  --spotlight-color: rgba(8, 145, 178, 0.11);
 }
 
 /* Void Observatory (Default Cosmic Universe) */
 .dark {
-  --bg-void: #03050b;
-  --bg-void-deep: #070b16;
-  --bg-glass: rgba(9, 14, 27, 0.72);
-  --bg-glass-strong: rgba(11, 17, 33, 0.88);
-  --bg-subtle: rgba(148, 163, 184, 0.08);
-  --ink-primary: #f5f7ff;
-  --ink-secondary: #a6b3cc;
-  --ink-muted: #6b7a99;
-  --border-hairline: rgba(148, 163, 184, 0.15);
-  --border-glow: rgba(34, 211, 238, 0.42);
+  --bg-void: #04060d;
+  --bg-void-deep: #080d1a;
+  --bg-glass: rgba(11, 16, 30, 0.62);
+  --bg-glass-strong: rgba(12, 18, 34, 0.82);
+  --bg-subtle: rgba(148, 163, 184, 0.055);
+  --ink-primary: #f6f8ff;
+  --ink-secondary: #9fb0cc;
+  --ink-muted: #687898;
+  --border-hairline: rgba(148, 163, 184, 0.115);
+  --border-glow: rgba(34, 211, 238, 0.36);
   --accent-cyan: #22d3ee;
   --accent-amber: #fbbf24;
   --accent-coral: #fb7185;
   --accent-emerald: #34d399;
-  --grid-line: rgba(56, 189, 248, 0.055);
-  --spotlight-color: rgba(34, 211, 238, 0.16);
+  --grid-line: rgba(56, 189, 248, 0.035);
+  --spotlight-color: rgba(34, 211, 238, 0.13);
 }
 
 html {
@@ -68,45 +68,46 @@ body {
   overflow-x: hidden;
 }
 
-/* Precision Observatory Coordinate Grid & Atmospheric Nebulae */
+/* Refined Atmospheric Horizon Backdrop (Calmer, More Cinematic Depth) */
 .observatory-backdrop {
   background-image:
-    radial-gradient(ellipse 80% 50% at 18% -8%, rgba(34, 211, 238, 0.13), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 88% 6%, rgba(245, 158, 11, 0.09), transparent 58%),
-    radial-gradient(ellipse 55% 45% at 50% 102%, rgba(52, 211, 153, 0.08), transparent 65%),
+    radial-gradient(ellipse 75% 42% at 22% -6%, rgba(34, 211, 238, 0.11), transparent 62%),
+    radial-gradient(ellipse 55% 38% at 84% 4%, rgba(251, 191, 36, 0.075), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 104%, rgba(52, 211, 153, 0.065), transparent 65%),
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 72px 72px, 72px 72px;
 }
 
 :root:not(.dark) .observatory-backdrop {
   background-image:
-    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(8, 145, 178, 0.11), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 88% 8%, rgba(217, 119, 6, 0.08), transparent 58%),
+    radial-gradient(ellipse 75% 42% at 18% -8%, rgba(8, 145, 178, 0.09), transparent 62%),
+    radial-gradient(ellipse 55% 38% at 86% 6%, rgba(217, 119, 6, 0.065), transparent 60%),
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+  background-size: 100% 100%, 100% 100%, 72px 72px, 72px 72px;
 }
 
-/* Delicate Micro-Grain Texture */
 .observatory-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.5px, transparent 0.5px);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 0.5px, transparent 0.5px);
   background-size: 4px 4px;
 }
 
-/* Glassmorphic Observatory Surface */
+/* Sculpted Glassmorphic Observatory Panels */
 .obs-panel {
   background: var(--bg-glass);
   border: 1px solid var(--border-hairline);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .obs-panel-strong {
   background: var(--bg-glass-strong);
   border: 1px solid var(--border-hairline);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 /* Cursor-Tracking Spotlight Card */
@@ -114,8 +115,9 @@ body {
   position: relative;
   background: var(--bg-glass);
   border: 1px solid var(--border-hairline);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
 }
 
@@ -128,7 +130,7 @@ body {
   opacity: 0;
   transition: opacity 0.3s ease;
   background: radial-gradient(
-    420px circle at var(--mx, 50%) var(--my, 50%),
+    400px circle at var(--mx, 50%) var(--my, 50%),
     var(--spotlight-color),
     transparent 65%
   );
@@ -142,7 +144,7 @@ body {
   border-color: var(--border-glow);
 }
 
-/* Signal Ticker Marquee */
+/* Whisper-Smooth Signal Ticker */
 @keyframes ticker-scroll {
   0% {
     transform: translate3d(0, 0, 0);
@@ -155,7 +157,7 @@ body {
 .animate-ticker {
   display: flex;
   width: max-content;
-  animation: ticker-scroll 46s linear infinite;
+  animation: ticker-scroll 52s linear infinite;
 }
 
 .animate-ticker:hover {
@@ -173,7 +175,7 @@ body {
 
 .animate-radar-sweep {
   transform-origin: 200px 200px;
-  animation: radar-sweep 11s linear infinite;
+  animation: radar-sweep 12s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -183,37 +185,38 @@ body {
   }
 }
 
-/* Editorial Markdown Prose (High-Contrast Dark & Light Readability) */
+/* High-Craft Korean Long-Form Reading Prose */
 .editorial-prose {
-  color: var(--ink-primary);
-  line-height: 1.88;
-  font-size: 1.02rem;
+  color: var(--ink-secondary);
+  line-height: 1.92;
+  font-size: 1.04rem;
+  letter-spacing: -0.008em;
   word-break: keep-all;
 }
 
 .editorial-prose h2 {
   font-size: 1.32rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-top: 2.35rem;
-  margin-bottom: 0.9rem;
-  padding-bottom: 0.5rem;
+  letter-spacing: -0.025em;
+  margin-top: 2.6rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--border-hairline);
   color: var(--ink-primary);
 }
 
 .editorial-prose h3 {
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 600;
   letter-spacing: -0.015em;
-  margin-top: 1.7rem;
-  margin-bottom: 0.6rem;
+  margin-top: 1.85rem;
+  margin-bottom: 0.65rem;
   color: var(--accent-cyan);
 }
 
 .editorial-prose p {
-  margin-top: 0.95rem;
-  margin-bottom: 0.95rem;
+  margin-top: 1.05rem;
+  margin-bottom: 1.05rem;
   color: var(--ink-secondary);
 }
 
@@ -224,7 +227,7 @@ body {
 
 .editorial-prose ul,
 .editorial-prose ol {
-  margin: 1rem 0;
+  margin: 1.1rem 0;
   padding-left: 1.4rem;
   color: var(--ink-secondary);
 }
@@ -238,7 +241,7 @@ body {
 }
 
 .editorial-prose li {
-  margin: 0.45rem 0;
+  margin: 0.55rem 0;
 }
 
 .editorial-prose li::marker {
@@ -246,17 +249,17 @@ body {
 }
 
 .editorial-prose blockquote {
-  margin: 1.4rem 0;
-  padding: 0.95rem 1.25rem;
-  border-left: 3px solid var(--accent-cyan);
-  background: linear-gradient(90deg, rgba(34, 211, 238, 0.08), transparent);
+  margin: 1.6rem 0;
+  padding: 1rem 1.3rem;
+  border-left: 2.5px solid var(--accent-cyan);
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.07), transparent);
   color: var(--ink-primary);
   border-radius: 0 0.75rem 0.75rem 0;
 }
 
 .editorial-prose code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
+  font-size: 0.85em;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
   color: var(--accent-cyan);
@@ -265,14 +268,13 @@ body {
 }
 
 .editorial-prose pre {
-  margin: 1.35rem 0;
-  padding: 1.1rem 1.25rem;
-  border-radius: 0.9rem;
-  background-color: #060913;
+  margin: 1.45rem 0;
+  padding: 1.15rem 1.3rem;
+  border-radius: 1rem;
+  background-color: #060a14;
   color: #e2e8f0;
   overflow-x: auto;
-  border: 1px solid rgba(56, 189, 248, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(56, 189, 248, 0.18);
 }
 
 .editorial-prose pre code {
@@ -286,7 +288,7 @@ body {
   color: var(--accent-cyan);
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: rgba(34, 211, 238, 0.45);
+  text-decoration-color: rgba(34, 211, 238, 0.4);
   transition: color 0.18s ease, text-decoration-color 0.18s ease;
 }
 
@@ -298,16 +300,14 @@ body {
 .editorial-prose table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1.4rem 0;
+  margin: 1.5rem 0;
   font-size: 0.92rem;
-  overflow: hidden;
-  border-radius: 0.75rem;
 }
 
 .editorial-prose th,
 .editorial-prose td {
   border: 1px solid var(--border-hairline);
-  padding: 0.6rem 0.85rem;
+  padding: 0.65rem 0.9rem;
   text-align: left;
 }
 

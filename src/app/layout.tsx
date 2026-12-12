@@ -79,7 +79,7 @@ export default function RootLayout({
         <SingularityField />
         <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
             {children}
           </main>
           <SiteFooter />
