@@ -16,6 +16,7 @@
     "@neondatabase/serverless": "latest",
     "@vercel/functions": "latest",
     "drizzle-orm": "latest",
+    "framer-motion": "^15.0.2",
     "lucide-react": "latest",
     "next": "latest",
     "react": "latest",

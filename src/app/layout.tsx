@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Noto_Sans_KR } from "next/font/google";
+import { JetBrains_Mono, Noto_Sans_KR, Space_Grotesk } from "next/font/google";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TAGLINE,
   getSiteUrl,
 } from "@/lib/constants";
+import { SingularityField } from "@/components/singularity-field";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -14,6 +15,13 @@ const notoSansKr = Noto_Sans_KR({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-noto-sans-kr",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
@@ -50,7 +58,8 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('trend-radar-theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark');}catch(e){}})();`;
+// Default to Obsidian Observatory (dark) unless user explicitly opted into Bright Horizon Lab (light).
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('trend-radar-theme');if(s==='light'){document.documentElement.classList.remove('dark');}else{document.documentElement.classList.add('dark');}}catch(e){document.documentElement.classList.add('dark');}})();`;
 
 export default function RootLayout({
   children,
@@ -61,15 +70,16 @@ export default function RootLayout({
     <html
       lang="ko"
       suppressHydrationWarning
-      className={`${notoSansKr.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${notoSansKr.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen font-sans antialiased">
-        <div className="flex min-h-screen flex-col">
+      <body className="relative min-h-screen font-sans antialiased">
+        <SingularityField />
+        <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
             {children}
           </main>
           <SiteFooter />
