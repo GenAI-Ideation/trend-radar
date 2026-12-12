@@ -38,9 +38,12 @@ export function TrendCard({
       }`}
     >
       <div>
-        {/* Generative SVG Thumbnail Cover (Full cards only) */}
+        {/* Generative SVG Thumbnail Cover (Exact 24:11 aspect ratio — zero clipping) */}
         {!compact && (
-          <Link href={`/trends/${item.slug}`} className="relative block h-32 w-full">
+          <Link
+            href={`/trends/${item.slug}`}
+            className="relative block aspect-[24/11] w-full"
+          >
             <SignalArtwork
               slug={item.slug}
               category={item.category}
@@ -50,26 +53,26 @@ export function TrendCard({
               variant="card"
               className="h-full w-full"
             />
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3.5">
-              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-slate-950/65 px-2.5 py-0.5 backdrop-blur-md">
+            <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+              <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/75 px-2.5 py-0.5 backdrop-blur-md">
                 <span
                   className="inline-flex h-5 min-w-[24px] items-center justify-center rounded font-mono text-[10.5px] font-bold text-slate-950"
                   style={{ backgroundColor: signal.color }}
                 >
                   {item.importanceScore}
                 </span>
-                <span className="text-[11px] font-medium text-slate-200">
+                <span className="text-[11px] font-medium text-slate-100">
                   {cat?.label ?? item.category}
                 </span>
               </div>
 
               {item.crossSourceCount >= 2 ? (
-                <span className="rounded-full border border-amber-400/35 bg-slate-950/65 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-amber-300 backdrop-blur-md">
+                <span className="rounded-full border border-amber-400/35 bg-slate-950/75 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-amber-300 backdrop-blur-md">
                   {item.crossSourceCount}개 채널
                 </span>
               ) : (
                 <span
-                  className="rounded-full border border-white/15 bg-slate-950/65 px-2 py-0.5 font-mono text-[10.5px] font-semibold backdrop-blur-md"
+                  className="rounded-full border border-white/15 bg-slate-950/75 px-2 py-0.5 font-mono text-[10.5px] font-semibold backdrop-blur-md"
                   style={{ color: signal.color }}
                 >
                   {signal.label}
@@ -79,7 +82,7 @@ export function TrendCard({
           </Link>
         )}
 
-        <div className={compact ? "space-y-3 p-5" : "space-y-3 p-5 pt-4 sm:p-6 sm:pt-4"}>
+        <div className={compact ? "space-y-3 p-5" : "space-y-2.5 p-5 pt-4"}>
           {compact && (
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -102,13 +105,13 @@ export function TrendCard({
           )}
 
           <Link href={`/trends/${item.slug}`} className="block">
-            <h3 className="line-clamp-2 break-keep text-[16.5px] font-bold leading-[1.42] tracking-tight text-[var(--ink-primary)] transition-colors group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
+            <h3 className="line-clamp-2 break-keep text-[15.5px] font-bold leading-[1.42] tracking-tight text-[var(--ink-primary)] transition-colors group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
               {item.title}
             </h3>
           </Link>
 
           {!compact && (
-            <p className="line-clamp-2 break-keep text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
+            <p className="line-clamp-2 break-keep text-[13px] leading-relaxed text-[var(--ink-secondary)]">
               {item.oneLiner}
             </p>
           )}
@@ -118,7 +121,7 @@ export function TrendCard({
       {/* Quiet Channel Dots + Quick Preview & Deep Dive */}
       <div
         className={`flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] ${
-          compact ? "px-5 py-3.5" : "mx-5 py-3.5 sm:mx-6"
+          compact ? "px-5 py-3.5" : "mx-5 py-3"
         }`}
       >
         <div className="flex items-center gap-2">
