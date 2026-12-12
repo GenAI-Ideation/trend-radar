@@ -179,6 +179,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-ticker,
   .animate-radar-sweep {
     animation: none;

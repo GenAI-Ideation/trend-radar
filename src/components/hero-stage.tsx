@@ -89,7 +89,7 @@ export function HeroStage({
 
           {/* 3 Instant-Scan Numbered Takeaways (Replaces Dense Wall of Text) */}
           <ul className="space-y-3 pt-1">
-            {briefing.keyTakeaways.slice(0, 3).map((point, idx) => (
+            {briefing.keyTakeaways.slice(0, summaryOpen ? undefined : 3).map((point, idx) => (
               <li
                 key={idx}
                 className="flex items-start gap-3 text-[14.5px] leading-relaxed text-[var(--ink-secondary)]"
@@ -106,10 +106,11 @@ export function HeroStage({
           <div>
             <button
               type="button"
+              aria-expanded={summaryOpen}
               onClick={() => setSummaryOpen((prev) => !prev)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] transition-colors hover:text-cyan-600 dark:hover:text-cyan-300"
             >
-              <span>{summaryOpen ? "에디터 총평 접기" : "에디터 총평 펼치기"}</span>
+              <span>{summaryOpen ? "접기" : "전체 요약과 에디터 총평 펼치기"}</span>
               {summaryOpen ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
@@ -170,7 +171,7 @@ export function HeroStage({
             href={`/briefings/${briefing.slug}`}
             className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-[0_10px_28px_-10px_rgba(34,211,238,0.65)] transition-all hover:scale-[1.02]"
           >
-            <span>브리핑 전문 보기</span>
+            <span>브리핑 탐색하기</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>

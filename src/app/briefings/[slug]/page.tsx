@@ -2,22 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Calendar,
-  ListOrdered,
+  ChevronDown,
+  MessageCircle,
+  Moon,
+  NotebookPen,
+  Sun,
 } from "lucide-react";
-import type { SourcePlatform } from "@/db/schema";
 import {
   CATEGORY_META,
+  EDITION_SLOTS,
   SIGNAL_META,
   SOURCE_META,
   formatKoreanDate,
   formatKstDateTime,
 } from "@/lib/constants";
+import { countComments } from "@/lib/briefing-flow";
 import { getPublishedBriefingBySlug } from "@/lib/queries";
-import { EditionSlotBadge, SourceBadge } from "@/components/badges";
+import { CrossChannelBadge, SourceBadge } from "@/components/badges";
+import { BriefingIndex } from "@/components/briefing-index";
+import { BriefingMap } from "@/components/briefing-map";
 import { ScrollProgressLaser } from "@/components/scroll-progress-laser";
 
 export const revalidate = 300;
@@ -51,270 +58,290 @@ export default async function BriefingDetailPage({
   }
 
   const { briefing, items, previousBriefing, nextBriefing } = data;
-
-  const sourceCounts = items.reduce<Record<string, number>>((acc, item) => {
-    acc[item.primarySource] = (acc[item.primarySource] ?? 0) + 1;
-    return acc;
-  }, {});
-  const totalItems = Math.max(1, items.length);
+  const slot = EDITION_SLOTS[briefing.editionSlot];
+  const SlotIcon = ["night", "evening"].includes(briefing.editionSlot) ? Moon : Sun;
+  const publishedTime =
+    briefing.publishedAt &&
+    new Date(briefing.publishedAt).toLocaleTimeString("ko-KR", {
+      timeZone: "Asia/Seoul",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-6 break-keep [overflow-wrap:anywhere] sm:space-y-8">
       <ScrollProgressLaser />
 
-      <div>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-600 hover:underline dark:text-cyan-300"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          오늘의 브리핑으로 돌아가기
-        </Link>
-      </div>
-
-      {/* Edition Presentation Masthead */}
-      <header className="obs-panel-strong relative overflow-hidden rounded-3xl p-7 sm:p-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-cyan-400 via-amber-400 to-emerald-400"
-        />
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <EditionSlotBadge slot={briefing.editionSlot} />
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--ink-secondary)]">
-              <Calendar className="h-3.5 w-3.5 text-cyan-500 dark:text-cyan-400" />
-              {formatKoreanDate(briefing.editionDate)}
+      <header>
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-secondary)]">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="hidden items-center gap-1.5 hover:text-[var(--accent-cyan)] sm:inline-flex"
+            >
+              <ArrowLeft className="size-3.5" />
+              오늘의 브리핑
+            </Link>
+            <span className="hidden h-3 w-px bg-[var(--border-hairline)] sm:block" />
+            <span
+              className="inline-flex items-center gap-1.5 font-semibold text-cyan-700 dark:text-cyan-300"
+              title={slot.timeLabel}
+            >
+              <SlotIcon className="size-4" />
+              {formatKoreanDate(briefing.editionDate)} · {slot.label}
             </span>
           </div>
-          <span className="font-mono text-xs text-[var(--ink-muted)]">
-            {formatKstDateTime(briefing.publishedAt)} KST
-          </span>
+          {publishedTime && (
+            <time
+              dateTime={briefing.publishedAt ?? undefined}
+              className="font-mono"
+              title={formatKstDateTime(briefing.publishedAt)}
+            >
+              {publishedTime} KST 발행
+            </time>
+          )}
         </div>
 
-        <h1 className="mt-5 break-keep bg-gradient-to-br from-[var(--ink-primary)] to-cyan-600 bg-clip-text text-2xl font-bold leading-[1.28] tracking-tight text-transparent sm:text-4xl dark:to-cyan-200">
+        <h1 className="mt-4 text-[23px] font-bold leading-[1.3] tracking-[-0.035em] min-[365px]:text-[25px] sm:text-4xl sm:text-balance lg:text-[38px]">
           {briefing.title}
         </h1>
-        <p className="mt-3 break-keep text-base leading-relaxed text-[var(--ink-secondary)]">
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-pretty text-[var(--ink-secondary)] sm:text-base">
           {briefing.subtitle}
         </p>
-
-        <div className="mt-7 grid grid-cols-1 gap-8 border-t border-[var(--border-hairline)] pt-7 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-8">
-            <p className="break-keep whitespace-pre-line text-[15px] leading-[1.85] text-[var(--ink-secondary)]">
-              {briefing.executiveSummary}
-            </p>
-
-            <ul className="space-y-2.5">
-              {briefing.keyTakeaways.map((point, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-3 text-sm leading-relaxed text-[var(--ink-primary)]"
-                >
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-cyan-500/35 bg-cyan-500/10 font-mono text-[10px] font-bold text-cyan-600 dark:text-cyan-300">
-                    {idx + 1}
-                  </span>
-                  <span className="break-keep">{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-5 lg:col-span-4">
-            <h2 className="text-xs font-bold text-[var(--ink-primary)]">
-              채널별 비중 ({items.length}건)
-            </h2>
-            <div className="mt-4 space-y-3">
-              {Object.entries(sourceCounts)
-                .sort((a, b) => b[1] - a[1])
-                .map(([src, cnt]) => {
-                  const platform =
-                    src in SOURCE_META ? (src as SourcePlatform) : "web";
-                  const pct = Math.round((cnt / totalItems) * 100);
-                  return (
-                    <div key={src} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <SourceBadge source={platform} />
-                        <span className="font-mono text-[var(--ink-secondary)]">
-                          {cnt}건 ({pct}%)
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${pct}%`,
-                            backgroundColor: SOURCE_META[platform].color,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-        </div>
       </header>
 
-      {/* Main Content + Sticky Chapter Rail */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <aside className="lg:col-span-4">
-          <div className="obs-panel sticky top-24 rounded-3xl p-5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[var(--ink-primary)]">
-              <ListOrdered className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
-              <span>빠른 목차 ({items.length})</span>
-            </div>
-            <ol className="mt-4 space-y-2">
-              {items.map((item, idx) => (
-                <li key={item.id}>
-                  <a
-                    href={`#item-${item.slug}`}
-                    className="group flex items-start gap-2.5 rounded-xl px-2 py-1.5 text-xs leading-snug text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-                  >
-                    <span className="mt-0.5 font-mono text-[11px] font-bold text-cyan-600 dark:text-cyan-400">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span className="line-clamp-2 break-keep font-medium">
-                      {item.title}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </aside>
+      <BriefingMap
+        key={briefing.slug}
+        items={items.map((item) => ({
+          slug: item.slug,
+          title: item.title,
+          oneLiner: item.oneLiner,
+          category: item.category,
+          primarySource: item.primarySource,
+          importanceScore: item.importanceScore,
+          signalStrength: item.signalStrength,
+          crossSourceCount: item.crossSourceCount,
+          comments: countComments(item.sources),
+        }))}
+      />
 
-        <section
-          aria-label="브리핑 수록 시그널"
-          className="space-y-5 lg:col-span-8"
+      <section aria-label="브리핑 요약">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold tracking-tight">핵심 포인트</h2>
+          {items.length > 0 && (
+            <Link
+              href="#signals"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-700 hover:underline dark:text-cyan-300"
+            >
+              전체 시그널 {items.length}건 <ArrowDown className="size-4" />
+            </Link>
+          )}
+        </div>
+        <ol className="mt-4 grid gap-x-10 md:grid-cols-2">
+          {briefing.keyTakeaways.map((point, index) => (
+            <li
+              key={index}
+              className="flex gap-4 border-t border-[var(--border-hairline)] py-5"
+            >
+              <span className="shrink-0 font-display text-xl font-bold leading-7 text-[var(--accent-cyan)]">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="text-[15px] leading-7">{point}</span>
+            </li>
+          ))}
+        </ol>
+        <details className="obs-panel group mt-2 rounded-2xl px-5 sm:px-7">
+          <summary className="flex cursor-pointer list-none items-center gap-2 py-5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <NotebookPen className="size-4 text-[var(--accent-cyan)]" />
+            에디터 총평
+            <ChevronDown className="ml-auto size-4 group-open:rotate-180" />
+          </summary>
+          <p className="max-w-3xl pb-6 text-[15px] leading-[1.9] whitespace-pre-line text-[var(--ink-secondary)]">
+            {briefing.executiveSummary}
+          </p>
+        </details>
+      </section>
+
+      {items.length > 0 && (
+        <div
+          id="signals"
+          className="grid scroll-mt-20 grid-cols-1 gap-4 lg:has-[nav]:grid-cols-[1fr_2.2fr] lg:gap-7"
         >
-          {items.map((item, idx) => {
-            const sig = SIGNAL_META[item.signalStrength] ?? SIGNAL_META.notable;
-            const cat = CATEGORY_META[item.category];
-            return (
-              <article
-                key={item.id}
-                id={`item-${item.slug}`}
-                className="obs-panel scroll-mt-24 rounded-3xl p-6 transition-colors hover:border-cyan-400/45 sm:p-7"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-xs font-bold text-[var(--ink-muted)]">
-                      #{String(idx + 1).padStart(2, "0")}
+          {items.length > 1 && (
+            <BriefingIndex chapters={items.map(({ slug, title }) => ({ slug, title }))} />
+          )}
+          <section aria-label="브리핑 수록 시그널" className="min-w-0 space-y-5">
+            {items.map((item, index) => {
+              const signal = SIGNAL_META[item.signalStrength];
+              return (
+                <article
+                  key={item.id}
+                  id={`item-${item.slug}`}
+                  tabIndex={-1}
+                  className="obs-panel scroll-mt-32 rounded-3xl p-5 target:border-[var(--border-glow)] sm:p-8 lg:scroll-mt-20"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold min-[365px]:gap-3">
+                    <span className="font-mono text-[var(--ink-secondary)]">
+                      #{String(index + 1).padStart(2, "0")}
                     </span>
+                    <span>{CATEGORY_META[item.category].label}</span>
+                    <span className={`rounded-md border px-2 py-0.5 ${signal.badgeClass}`}>
+                      {signal.label}
+                    </span>
+                    <CrossChannelBadge count={item.crossSourceCount} />
                     <span
-                      className="inline-flex h-6 min-w-[30px] items-center justify-center rounded-md font-mono text-xs font-bold text-slate-950"
-                      style={{ backgroundColor: sig.color }}
+                      className="ml-auto inline-flex items-center gap-2"
+                      aria-label={`중요도 ${item.importanceScore}점`}
                     >
-                      {item.importanceScore}
-                    </span>
-                    <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                      {cat?.label}
+                      <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[var(--bg-subtle)] sm:block">
+                        <span
+                          className="block h-full rounded-full"
+                          style={{
+                            width: `${item.importanceScore}%`,
+                            background: signal.color,
+                          }}
+                        />
+                      </span>
+                      <span className="font-mono text-sm">{item.importanceScore}</span>
                     </span>
                   </div>
-
-                  {item.crossSourceCount >= 2 && (
-                    <span className="rounded-full bg-amber-500/12 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                      {item.crossSourceCount}개 채널
-                    </span>
-                  )}
-                </div>
-
-                <h2 className="mt-3.5 break-keep text-xl font-bold leading-snug tracking-tight text-[var(--ink-primary)]">
-                  <Link
-                    href={`/trends/${item.slug}`}
-                    className="transition-colors hover:text-cyan-600 dark:hover:text-cyan-300"
-                  >
-                    {item.title}
-                  </Link>
-                </h2>
-
-                <p className="mt-2.5 break-keep text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
-                  {item.oneLiner}
-                </p>
-
-                <div className="mt-4 border-l-2 border-cyan-400/70 pl-4">
-                  <p className="break-keep text-xs leading-relaxed text-[var(--ink-primary)] sm:text-[13.5px]">
-                    <strong className="mr-1.5 font-semibold text-cyan-700 dark:text-cyan-300">
-                      핵심 의미
-                    </strong>
-                    {item.whyItMatters}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4 text-xs font-semibold">
-                  <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)]">
-                    {Array.from(
-                      new Set(item.sources.map((s) => s.platform))
-                    ).map((p) => (
-                      <span key={p}>{SOURCE_META[p]?.label ?? p}</span>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-4">
+                  <h2 className="mt-4 text-xl font-bold leading-snug tracking-tight sm:text-2xl">
                     <Link
                       href={`/trends/${item.slug}`}
-                      className="inline-flex items-center gap-1 text-cyan-600 hover:underline dark:text-cyan-300"
+                      className="hover:text-cyan-600 dark:hover:text-cyan-300"
                     >
-                      <span>심층 분석</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      {item.title}
+                    </Link>
+                  </h2>
+                  <p className="mt-3 text-[15px] leading-7 text-[var(--ink-secondary)] sm:text-base">
+                    {item.oneLiner}
+                  </p>
+                  <div className="mt-5 border-l-2 border-[var(--accent-cyan)] pl-4">
+                    <h3 className="text-sm font-bold text-cyan-700 dark:text-cyan-300">
+                      왜 중요한가
+                    </h3>
+                    <p className="mt-1.5 text-[15px] leading-7 whitespace-pre-line">
+                      {item.whyItMatters}
+                    </p>
+                  </div>
+
+                  <details className="group mt-6 border-y border-[var(--border-hairline)]">
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 py-4 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
+                      <MessageCircle className="size-4 text-[var(--accent-cyan)]" />
+                      {item.communityPulse ? "커뮤니티 반응과 출처" : "출처"}{" "}
+                      {item.sources.length}건
+                      <span className="hidden flex-wrap items-center gap-2 sm:flex">
+                        {Array.from(new Set(item.sources.map((s) => s.platform))).map(
+                          (source) => (
+                            <SourceBadge key={source} source={source} />
+                          )
+                        )}
+                      </span>
+                      <ChevronDown className="ml-auto size-4 group-open:rotate-180" />
+                    </summary>
+                    {item.communityPulse && (
+                      <p className="mb-4 text-[15px] leading-7 whitespace-pre-line text-[var(--ink-secondary)]">
+                        {item.communityPulse}
+                      </p>
+                    )}
+                    <ul className="mb-5 space-y-3">
+                      {item.sources.map((source, i) => (
+                        <li
+                          key={i}
+                          className="flex flex-wrap items-center gap-2 text-[13px] leading-relaxed"
+                        >
+                          <SourceBadge source={source.platform} compact />
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-w-40 flex-1 hover:underline"
+                          >
+                            {source.title ?? SOURCE_META[source.platform].label}{" "}
+                            <ArrowUpRight className="inline size-3.5" />
+                          </a>
+                          {(source.discussionUrl || source.comments != null) && (
+                            <a
+                              href={source.discussionUrl || source.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium text-cyan-700 hover:underline dark:text-cyan-300"
+                            >
+                              {source.comments == null
+                                ? "토론 보기"
+                                : `댓글 ${source.comments.toLocaleString("ko-KR")}개`}{" "}
+                              <ArrowUpRight className="inline size-3.5" />
+                            </a>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+
+                  <div className="mt-5 flex items-center justify-between gap-3 text-sm font-semibold">
+                    <Link
+                      href={`/trends/${item.slug}`}
+                      className="inline-flex items-center gap-1.5 text-cyan-700 hover:underline dark:text-cyan-300"
+                    >
+                      심층 분석 <ArrowRight className="size-4" />
                     </Link>
                     <a
                       href={item.primaryUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                      className="inline-flex items-center gap-1 text-[var(--ink-secondary)] hover:underline"
                     >
-                      <span>원문</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      원문 보기 <ArrowUpRight className="size-4" />
                     </a>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </section>
-      </div>
+                </article>
+              );
+            })}
+          </section>
+        </div>
+      )}
 
-      {/* Previous / Next Edition Navigation */}
-      <nav
-        aria-label="이전 및 다음 에디션 이동"
-        className="grid grid-cols-1 gap-4 border-t border-[var(--border-hairline)] pt-8 sm:grid-cols-2"
-      >
-        {previousBriefing ? (
-          <Link
-            href={`/briefings/${previousBriefing.slug}`}
-            className="obs-panel group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:border-cyan-400/50"
-          >
-            <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-              <ArrowLeft className="h-3.5 w-3.5" />
-              이전 에디션 · {formatKoreanDate(previousBriefing.editionDate)}
-            </span>
-            <p className="mt-1.5 break-keep text-sm font-bold text-[var(--ink-primary)] group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
-              {previousBriefing.title}
-            </p>
-          </Link>
-        ) : (
-          <div />
-        )}
+      {(previousBriefing || nextBriefing) && (
+        <nav
+          aria-label="이전 및 다음 에디션 이동"
+          className="grid grid-cols-1 gap-4 border-t border-[var(--border-hairline)] pt-8 sm:grid-cols-2"
+        >
+          {previousBriefing ? (
+            <Link
+              href={`/briefings/${previousBriefing.slug}`}
+              className="obs-panel group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:border-cyan-400/50"
+            >
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                이전 에디션 · {formatKoreanDate(previousBriefing.editionDate)}
+              </span>
+              <p className="mt-1.5 break-keep text-sm font-bold text-[var(--ink-primary)] group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
+                {previousBriefing.title}
+              </p>
+            </Link>
+          ) : (
+            <div />
+          )}
 
-        {nextBriefing ? (
-          <Link
-            href={`/briefings/${nextBriefing.slug}`}
-            className="obs-panel group rounded-2xl p-5 text-right transition-all hover:-translate-y-0.5 hover:border-cyan-400/50"
-          >
-            <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-              다음 에디션 · {formatKoreanDate(nextBriefing.editionDate)}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-            <p className="mt-1.5 break-keep text-sm font-bold text-[var(--ink-primary)] group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
-              {nextBriefing.title}
-            </p>
-          </Link>
-        ) : (
-          <div />
-        )}
-      </nav>
+          {nextBriefing ? (
+            <Link
+              href={`/briefings/${nextBriefing.slug}`}
+              className="obs-panel group rounded-2xl p-5 text-right transition-all hover:-translate-y-0.5 hover:border-cyan-400/50"
+            >
+              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                다음 에디션 · {formatKoreanDate(nextBriefing.editionDate)}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+              <p className="mt-1.5 break-keep text-sm font-bold text-[var(--ink-primary)] group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
+                {nextBriefing.title}
+              </p>
+            </Link>
+          ) : (
+            <div />
+          )}
+        </nav>
+      )}
     </div>
   );
 }

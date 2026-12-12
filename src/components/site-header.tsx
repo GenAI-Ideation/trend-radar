@@ -10,26 +10,26 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border-hairline)] bg-[var(--bg-glass-strong)] backdrop-blur-xl">
-      <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <div className="flex items-center gap-7">
-          <Link href="/" className="group flex items-center gap-2.5">
+      <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-2 px-4 whitespace-nowrap sm:gap-4 sm:px-6">
+        <div className="flex items-center gap-3 sm:gap-7">
+          <Link href="/" className="group flex items-center gap-1.5 sm:gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-500/35 bg-cyan-500/10 text-cyan-600 shadow-[0_0_20px_-6px_rgba(34,211,238,0.6)] transition-transform duration-300 group-hover:scale-105 dark:border-cyan-400/40 dark:text-cyan-300">
               <Orbit className="h-4 w-4 transition-transform duration-700 group-hover:rotate-90" />
             </span>
-            <span className="font-display text-sm font-bold tracking-[0.18em] text-[var(--ink-primary)]">
+            <span className="font-display text-xs font-bold tracking-widest text-[var(--ink-primary)] max-[365px]:sr-only sm:text-sm sm:tracking-[0.18em]">
               {SITE_NAME}
             </span>
           </Link>
 
           <nav
             aria-label="주요 메뉴"
-            className="flex items-center gap-1 text-sm font-medium"
+            className="flex items-center gap-1 text-xs font-medium max-sm:[&>a]:px-1.5 sm:text-sm"
           >
             <Link
               href="/"
               className="rounded-lg px-3 py-1.5 text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-cyan-600 dark:hover:text-cyan-300"
             >
-              오늘의 브리핑
+              <span className="max-sm:sr-only">오늘의 </span>브리핑
             </Link>
             <Link
               href="/archive"
@@ -42,7 +42,7 @@ export async function SiteHeader() {
               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
             >
               <Rss className="h-3.5 w-3.5 text-amber-500/80 dark:text-amber-400/80" />
-              <span className="font-mono">RSS</span>
+              <span className="font-mono max-sm:sr-only">RSS</span>
             </a>
           </nav>
         </div>
