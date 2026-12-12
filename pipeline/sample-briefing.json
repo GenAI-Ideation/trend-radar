@@ -1,0 +1,132 @@
+{
+  "publish": true,
+  "briefing": {
+    "slug": "2026-12-12-morning",
+    "editionDate": "2026-12-12",
+    "editionSlot": "morning",
+    "title": "로컬 코딩 에이전트 오케스트레이션 확산과 오픈 웨이트 추론 모델의 실전 전환",
+    "subtitle": "GeekNews와 Hacker News에서 동시에 주목받은 멀티-워크트리 에이전트 패턴과 저지연 로컬 추론 런타임 업데이트를 정리했습니다.",
+    "executiveSummary": "오늘 오전 피드에서는 '단일 채팅창 코딩'에서 '독립 워크트리 기반 병렬 에이전트 운영'으로 무게중심이 옮겨가는 흐름이 가장 뚜렷했습니다. 동시에 양자화 없이도 소비자용 Apple Silicon에서 초당 60토큰 이상을 뽑아내는 추론 엔진 벤치마크가 GeekNews와 Hacker News 양쪽에서 활발히 토론되었습니다. 실무 개발자 댓글에서는 모델 벤치마크 점수 자체보다 도구 호출 일관성과 디버깅 가시성이 채택을 가른다는 의견이 지배적이었습니다.",
+    "keyTakeaways": [
+      "멀티-워크트리 에이전트 워크플로가 실제 팀 PR 리뷰 파이프라인에 빠르게 자리 잡고 있습니다.",
+      "로컬 추론 엔진의 KV 캐시 압축 기법이 32GB 통합 메모리 환경의 실용성을 크게 끌어올렸습니다.",
+      "MCP 서버 보안과 권한 스코핑 논의가 엔터프라이즈 도입의 핵심 체크리스트로 부상했습니다."
+    ],
+    "sourcesCovered": ["geeknews", "hackernews", "x", "threads"]
+  },
+  "items": [
+    {
+      "slug": "2026-12-12-parallel-worktree-agents",
+      "title": "Git Worktree 기반 병렬 코딩 에이전트 실전 운영기: 하루 PR 처리량을 3배 높인 패턴",
+      "originalTitle": "Running Parallel Coding Agents on Isolated Git Worktrees",
+      "oneLiner": "하나의 저장소에서 여러 에이전트가 충돌 없이 기능 구현·테스트·리뷰를 병렬 수행하도록 Git worktree와 자동 검증 게이트를 결합한 실전 사례입니다.",
+      "deepDive": "## 배경과 핵심 변화\n\n최근 몇 달 사이 개발자 커뮤니티에서 가장 빠르게 퍼진 패턴 중 하나는 **단일 브랜치에서 에이전트를 순차 호출하는 방식**을 버리고, 작업 단위로 `git worktree`를 분기해 여러 에이전트를 병렬 실행하는 구조입니다.\n\n## 기술적 포인트\n\n- 각 에이전트가 독립된 작업 디렉터리와 테스트 데이터베이스를 점유해 파일 잠금이나 빌드 캐시 충돌을 원천 차단합니다.\n- 메인 브랜치로 병합하기 전 `typecheck`, `lint`, `build` 게이트를 에이전트 스스로 통과시킨 뒤 PR을 열도록 표준화했습니다.\n\n## 실무 적용 시사점\n\n에이전트 수를 늘리는 것보다 **작업 스펙을 명확히 쪼개고 검증 명령을 결정론적으로 고정하는 것**이 품질을 좌우합니다.",
+      "whyItMatters": "에이전트 생산성의 병목이 '모델 지능'에서 '로컬 워크스페이스 격리와 자동 검증 설계'로 이동하고 있음을 보여줍니다.",
+      "communityPulse": "Hacker News 댓글에서는 '컨텍스트 스위칭 비용이 오히려 늘어난다'는 회의론과 '검증 가능한 단위 작업만 떼어내면 리뷰 품질이 확연히 좋아진다'는 실사용 후기가 팽팽히 맞섰습니다. GeekNews에서는 로컬 Mac mini에서 백그라운드 자동화로 돌리는 구성에 대한 질문이 많았습니다.",
+      "category": "agents",
+      "tags": ["git-worktree", "coding-agents", "workflow", "pr-automation"],
+      "importanceScore": 92,
+      "signalStrength": "breaking",
+      "crossSourceCount": 3,
+      "primarySource": "geeknews",
+      "primaryUrl": "https://news.hada.io/topic?id=20001",
+      "sources": [
+        {
+          "platform": "geeknews",
+          "url": "https://news.hada.io/topic?id=20001",
+          "discussionUrl": "https://news.hada.io/topic?id=20001",
+          "title": "Git Worktree 기반 병렬 코딩 에이전트 운영 패턴",
+          "points": 84,
+          "comments": 29,
+          "excerpt": "여러 에이전트를 독립 워크트리에서 동시에 돌릴 때 생기는 포트·DB·캐시 충돌 해결법"
+        },
+        {
+          "platform": "hackernews",
+          "url": "https://news.ycombinator.com/item?id=42000001",
+          "discussionUrl": "https://news.ycombinator.com/item?id=42000001",
+          "title": "Running Parallel Coding Agents on Isolated Git Worktrees",
+          "author": "worktree_dev",
+          "points": 412,
+          "comments": 186
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/example/status/1899999999999999999",
+          "author": "@example",
+          "excerpt": "Worktree + deterministic build gates unlocked 3x faster feature iteration for our 4-person team."
+        }
+      ]
+    },
+    {
+      "slug": "2026-12-12-apple-silicon-kv-cache-runtime",
+      "title": "Apple Silicon 통합 메모리에 맞춘 저지연 KV 캐시 압축 추론 런타임 공개",
+      "originalTitle": "Zero-Copy KV Cache Compression for Unified Memory Inference",
+      "oneLiner": "32GB 메모리 맥북·맥미니에서도 64K 컨텍스트 창을 유지하면서 초당 60토큰 이상을 달성하는 오픈소스 로컬 추론 런타임이 공개되었습니다.",
+      "deepDive": "## 무엇이 달라졌나\n\n기존 로컬 추론 엔진은 긴 문맥(32K~64K)을 입력할 때 KV 캐시 메모리 대역폭이 급격히 포화되며 토큰 생성 속도가 반토막 나는 문제가 있었습니다. 이번 릴리즈는 Metal 커널 수준에서 블록 단위 혼합 정밀도 KV 압축을 적용해 대역폭 병목을 줄였습니다.\n\n## 벤치마크와 한계\n\n- M4 Pro 48GB 기준 32K 컨텍스트에서 기존 대비 1.8배 빠른 토큰 처리량을 기록했습니다.\n- 다만 코드 생성 정확도 테스트에서는 초장문 컨텍스트의 미세한 변수명 참조 정확도가 약 1.2%p 하락하는 트레이드오프가 보고되었습니다.",
+      "whyItMatters": "유료 API 과금 없이 개인 Mac mini에서 장문 리서치와 요약 파이프라인을 상시 가동하려는 팀에게 직접적인 비용 절감 선택지가 됩니다.",
+      "communityPulse": "Hacker News에서는 Metal 셰이더 구현 디테일에 대한 호평이 이어졌고, Threads 개발자 피드에서는 '로컬 브리핑·요약 크론 작업에는 충분한 품질'이라는 실전 평가가 공유되었습니다.",
+      "category": "infra",
+      "tags": ["apple-silicon", "kv-cache", "local-llm", "inference"],
+      "importanceScore": 86,
+      "signalStrength": "trending",
+      "crossSourceCount": 2,
+      "primarySource": "hackernews",
+      "primaryUrl": "https://news.ycombinator.com/item?id=42000002",
+      "sources": [
+        {
+          "platform": "hackernews",
+          "url": "https://news.ycombinator.com/item?id=42000002",
+          "discussionUrl": "https://news.ycombinator.com/item?id=42000002",
+          "title": "Zero-Copy KV Cache Compression for Unified Memory Inference",
+          "author": "metal_perf",
+          "points": 295,
+          "comments": 91
+        },
+        {
+          "platform": "threads",
+          "url": "https://www.threads.net/@example/post/sample123",
+          "author": "@example",
+          "excerpt": "맥미니 32GB에서 64K 컨텍스트 돌려보니 요약 속도가 체감될 정도로 빨라졌습니다."
+        }
+      ]
+    },
+    {
+      "slug": "2026-12-12-mcp-scoped-permissions-spec",
+      "title": "MCP 도구 호출 권한 스코핑 가이드: 사내 에이전트 도입 전 점검할 5가지 경계",
+      "originalTitle": "Practical Least-Privilege Patterns for Production MCP Servers",
+      "oneLiner": "MCP 서버를 실무 DB·문서 시스템에 연결할 때 읽기/쓰기 권한 분리와 감사 로그를 설계하는 실전 보안 아키텍처 가이드입니다.",
+      "deepDive": "## 핵심 아키텍처 제안\n\n모델이 외부 도구를 직접 호출하는 환경에서는 프롬프트 인젝션이나 오판 한 번으로 파괴적 쓰기 작업이 실행될 위험이 큽니다. 이 글은 MCP 서버 앞단에 **읽기 전용 도구와 상태 변경 도구를 물리적으로 분리**하고, 쓰기 도구에는 단기 스코프 토큰과 사람 승인 게이트를 두는 구조를 제안합니다.\n\n## 실전 체크리스트\n\n1. 기본 토큰은 `read-only`로 발급하고 쓰기 작업은 별도 엔드포인트로 격리\n2. 모든 도구 호출 인자와 응답 크기를 구조화 로그로 보관\n3. 외부 웹 페이지를 읽는 도구와 내부 시크릿에 접근하는 도구를 동일 세션에 혼재시키지 않기",
+      "whyItMatters": "에이전트 데모를 팀 공용 서비스로 승격할 때 보안 리뷰에서 가장 먼저 지적받는 권한 설계 기준을 구체적으로 정리해 줍니다.",
+      "communityPulse": "GeekNews 댓글에서는 사내 슬랙 봇이나 Notion 연동 시 토큰 권한을 어디까지 열어줄지에 대한 현실적인 경험담이 활발히 오갔습니다.",
+      "category": "open-source",
+      "tags": ["mcp", "security", "least-privilege", "agents"],
+      "importanceScore": 81,
+      "signalStrength": "deep-read",
+      "crossSourceCount": 1,
+      "primarySource": "geeknews",
+      "primaryUrl": "https://news.hada.io/topic?id=20003",
+      "sources": [
+        {
+          "platform": "geeknews",
+          "url": "https://news.hada.io/topic?id=20003",
+          "discussionUrl": "https://news.hada.io/topic?id=20003",
+          "title": "프로덕션 MCP 서버를 위한 최소 권한 설계 패턴",
+          "points": 57,
+          "comments": 14
+        }
+      ]
+    }
+  ],
+  "run": {
+    "runKey": "2026-12-12-morning-sample-v1",
+    "status": "success",
+    "sourcesScanned": {
+      "geeknews": 30,
+      "hackernews": 45,
+      "x": 12,
+      "threads": 8
+    },
+    "durationMs": 42000,
+    "notes": "Sample dry-run payload for Trend Radar local pipeline verification."
+  }
+}

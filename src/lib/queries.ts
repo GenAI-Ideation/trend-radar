@@ -1,0 +1,677 @@
+import { unstable_cache } from "next/cache";
+import { and, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
+import { getDb, isDatabaseConfigured } from "@/db";
+import {
+  briefings,
+  trendItems,
+  type BriefingRecord,
+  type EditionSlot,
+  type SignalStrength,
+  type SourcePlatform,
+  type TrendCategory,
+  type TrendItemRecord,
+  type TrendSourceLink,
+} from "@/db/schema";
+import type { TrendsQuery } from "@/lib/ingest-schema";
+
+export interface PublishedBriefing {
+  id: string;
+  slug: string;
+  editionDate: string;
+  editionSlot: EditionSlot;
+  title: string;
+  subtitle: string;
+  executiveSummary: string;
+  keyTakeaways: string[];
+  sourcesCovered: string[];
+  itemCount: number;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublishedTrendItem {
+  id: string;
+  briefingId: string;
+  briefingSlug?: string;
+  briefingTitle?: string;
+  editionDate?: string;
+  editionSlot?: EditionSlot;
+  slug: string;
+  title: string;
+  originalTitle: string | null;
+  oneLiner: string;
+  deepDive: string;
+  whyItMatters: string;
+  communityPulse: string | null;
+  category: TrendCategory;
+  tags: string[];
+  importanceScore: number;
+  signalStrength: SignalStrength;
+  crossSourceCount: number;
+  primarySource: SourcePlatform;
+  primaryUrl: string;
+  sources: TrendSourceLink[];
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HomePageData {
+  dbConfigured: boolean;
+  latestBriefing: PublishedBriefing | null;
+  latestItems: PublishedTrendItem[];
+  radarItems: PublishedTrendItem[];
+  recentBriefings: PublishedBriefing[];
+  totalPublishedBriefings: number;
+  totalPublishedTrends: number;
+}
+
+export interface BriefingDetailData {
+  briefing: PublishedBriefing;
+  items: PublishedTrendItem[];
+  previousBriefing: Pick<
+    PublishedBriefing,
+    "slug" | "title" | "editionDate" | "editionSlot"
+  > | null;
+  nextBriefing: Pick<
+    PublishedBriefing,
+    "slug" | "title" | "editionDate" | "editionSlot"
+  > | null;
+}
+
+export interface TrendDetailData {
+  item: PublishedTrendItem;
+  briefing: PublishedBriefing;
+  relatedItems: PublishedTrendItem[];
+}
+
+export interface ArchiveData {
+  dbConfigured: boolean;
+  briefings: PublishedBriefing[];
+  stats: {
+    totalBriefings: number;
+    totalTrends: number;
+    crossChannelTrends: number;
+    sourceBreakdown: Record<string, number>;
+    categoryBreakdown: Record<string, number>;
+  };
+}
+
+function toIso(value: Date | string | null | undefined): string | null {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  return value.toISOString();
+}
+
+function serializeBriefing(row: BriefingRecord): PublishedBriefing {
+  return {
+    id: row.id,
+    slug: row.slug,
+    editionDate: row.editionDate,
+    editionSlot: row.editionSlot,
+    title: row.title,
+    subtitle: row.subtitle,
+    executiveSummary: row.executiveSummary,
+    keyTakeaways: Array.isArray(row.keyTakeaways) ? row.keyTakeaways : [],
+    sourcesCovered: Array.isArray(row.sourcesCovered) ? row.sourcesCovered : [],
+    itemCount: row.itemCount,
+    publishedAt: toIso(row.publishedAt),
+    createdAt: toIso(row.createdAt) ?? new Date(0).toISOString(),
+    updatedAt: toIso(row.updatedAt) ?? new Date(0).toISOString(),
+  };
+}
+
+function serializeTrendItem(
+  row: TrendItemRecord,
+  briefingMeta?: {
+    slug: string;
+    title: string;
+    editionDate: string;
+    editionSlot: EditionSlot;
+  }
+): PublishedTrendItem {
+  return {
+    id: row.id,
+    briefingId: row.briefingId,
+    briefingSlug: briefingMeta?.slug,
+    briefingTitle: briefingMeta?.title,
+    editionDate: briefingMeta?.editionDate,
+    editionSlot: briefingMeta?.editionSlot,
+    slug: row.slug,
+    title: row.title,
+    originalTitle: row.originalTitle ?? null,
+    oneLiner: row.oneLiner,
+    deepDive: row.deepDive,
+    whyItMatters: row.whyItMatters,
+    communityPulse: row.communityPulse ?? null,
+    category: row.category,
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    importanceScore: row.importanceScore,
+    signalStrength: row.signalStrength,
+    crossSourceCount: row.crossSourceCount,
+    primarySource: row.primarySource,
+    primaryUrl: row.primaryUrl,
+    sources: Array.isArray(row.sources) ? row.sources : [],
+    publishedAt: toIso(row.publishedAt),
+    createdAt: toIso(row.createdAt) ?? new Date(0).toISOString(),
+    updatedAt: toIso(row.updatedAt) ?? new Date(0).toISOString(),
+  };
+}
+
+const getCachedHomePageData = unstable_cache(
+  async (): Promise<HomePageData> => {
+    const db = getDb();
+
+    const [recentRows, briefingCountRows, trendCountRows] = await Promise.all([
+      db
+        .select()
+        .from(briefings)
+        .where(eq(briefings.status, "published"))
+        .orderBy(desc(briefings.publishedAt), desc(briefings.editionDate))
+        .limit(6),
+      db
+        .select({ value: count() })
+        .from(briefings)
+        .where(eq(briefings.status, "published")),
+      db
+        .select({ value: count() })
+        .from(trendItems)
+        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+        .where(
+          and(
+            eq(trendItems.status, "published"),
+            eq(briefings.status, "published")
+          )
+        ),
+    ]);
+
+    const recentBriefings = recentRows.map(serializeBriefing);
+    const latestBriefing = recentBriefings[0] ?? null;
+
+    if (!latestBriefing) {
+      return {
+        dbConfigured: true,
+        latestBriefing: null,
+        latestItems: [],
+        radarItems: [],
+        recentBriefings: [],
+        totalPublishedBriefings: Number(briefingCountRows[0]?.value ?? 0),
+        totalPublishedTrends: Number(trendCountRows[0]?.value ?? 0),
+      };
+    }
+
+    const [latestItemRows, radarRows] = await Promise.all([
+      db
+        .select()
+        .from(trendItems)
+        .where(
+          and(
+            eq(trendItems.briefingId, latestBriefing.id),
+            eq(trendItems.status, "published")
+          )
+        )
+        .orderBy(desc(trendItems.importanceScore), desc(trendItems.publishedAt)),
+      db
+        .select({
+          item: trendItems,
+          briefingSlug: briefings.slug,
+          briefingTitle: briefings.title,
+          editionDate: briefings.editionDate,
+          editionSlot: briefings.editionSlot,
+        })
+        .from(trendItems)
+        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+        .where(
+          and(
+            eq(trendItems.status, "published"),
+            eq(briefings.status, "published")
+          )
+        )
+        .orderBy(desc(trendItems.publishedAt), desc(trendItems.importanceScore))
+        .limit(48),
+    ]);
+
+    const latestItems = latestItemRows.map((row) =>
+      serializeTrendItem(row, {
+        slug: latestBriefing.slug,
+        title: latestBriefing.title,
+        editionDate: latestBriefing.editionDate,
+        editionSlot: latestBriefing.editionSlot,
+      })
+    );
+
+    const radarItems = radarRows.map((row) =>
+      serializeTrendItem(row.item, {
+        slug: row.briefingSlug,
+        title: row.briefingTitle,
+        editionDate: row.editionDate,
+        editionSlot: row.editionSlot,
+      })
+    );
+
+    return {
+      dbConfigured: true,
+      latestBriefing,
+      latestItems,
+      radarItems,
+      recentBriefings,
+      totalPublishedBriefings: Number(briefingCountRows[0]?.value ?? 0),
+      totalPublishedTrends: Number(trendCountRows[0]?.value ?? 0),
+    };
+  },
+  ["home-page-data"],
+  { tags: ["briefings", "trends"], revalidate: 300 }
+);
+
+export async function getHomePageData(): Promise<HomePageData> {
+  if (!isDatabaseConfigured()) {
+    return {
+      dbConfigured: false,
+      latestBriefing: null,
+      latestItems: [],
+      radarItems: [],
+      recentBriefings: [],
+      totalPublishedBriefings: 0,
+      totalPublishedTrends: 0,
+    };
+  }
+  return getCachedHomePageData();
+}
+
+const getCachedBriefingBySlug = unstable_cache(
+  async (slug: string): Promise<BriefingDetailData | null> => {
+    const db = getDb();
+
+    const [briefingRow] = await db
+      .select()
+      .from(briefings)
+      .where(and(eq(briefings.slug, slug), eq(briefings.status, "published")))
+      .limit(1);
+
+    if (!briefingRow) return null;
+
+    const [itemRows, allPublishedNav] = await Promise.all([
+      db
+        .select()
+        .from(trendItems)
+        .where(
+          and(
+            eq(trendItems.briefingId, briefingRow.id),
+            eq(trendItems.status, "published")
+          )
+        )
+        .orderBy(desc(trendItems.importanceScore), desc(trendItems.publishedAt)),
+      db
+        .select({
+          slug: briefings.slug,
+          title: briefings.title,
+          editionDate: briefings.editionDate,
+          editionSlot: briefings.editionSlot,
+        })
+        .from(briefings)
+        .where(eq(briefings.status, "published"))
+        .orderBy(desc(briefings.publishedAt), desc(briefings.editionDate)),
+    ]);
+
+    const currentIndex = allPublishedNav.findIndex((b) => b.slug === slug);
+    const nextBriefing =
+      currentIndex > 0 ? allPublishedNav[currentIndex - 1] : null;
+    const previousBriefing =
+      currentIndex >= 0 && currentIndex < allPublishedNav.length - 1
+        ? allPublishedNav[currentIndex + 1]
+        : null;
+
+    const briefing = serializeBriefing(briefingRow);
+    const items = itemRows.map((row) =>
+      serializeTrendItem(row, {
+        slug: briefing.slug,
+        title: briefing.title,
+        editionDate: briefing.editionDate,
+        editionSlot: briefing.editionSlot,
+      })
+    );
+
+    return {
+      briefing,
+      items,
+      previousBriefing,
+      nextBriefing,
+    };
+  },
+  ["briefing-by-slug"],
+  { tags: ["briefings", "trends"], revalidate: 300 }
+);
+
+export async function getPublishedBriefingBySlug(
+  slug: string
+): Promise<BriefingDetailData | null> {
+  if (!isDatabaseConfigured()) return null;
+  return getCachedBriefingBySlug(slug);
+}
+
+const getCachedTrendBySlug = unstable_cache(
+  async (slug: string): Promise<TrendDetailData | null> => {
+    const db = getDb();
+
+    const [joined] = await db
+      .select({
+        item: trendItems,
+        briefing: briefings,
+      })
+      .from(trendItems)
+      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+      .where(
+        and(
+          eq(trendItems.slug, slug),
+          eq(trendItems.status, "published"),
+          eq(briefings.status, "published")
+        )
+      )
+      .limit(1);
+
+    if (!joined) return null;
+
+    const briefing = serializeBriefing(joined.briefing);
+    const item = serializeTrendItem(joined.item, {
+      slug: briefing.slug,
+      title: briefing.title,
+      editionDate: briefing.editionDate,
+      editionSlot: briefing.editionSlot,
+    });
+
+    const relatedRows = await db
+      .select({
+        item: trendItems,
+        briefingSlug: briefings.slug,
+        briefingTitle: briefings.title,
+        editionDate: briefings.editionDate,
+        editionSlot: briefings.editionSlot,
+      })
+      .from(trendItems)
+      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+      .where(
+        and(
+          eq(trendItems.status, "published"),
+          eq(briefings.status, "published"),
+          ne(trendItems.id, joined.item.id),
+          or(
+            eq(trendItems.briefingId, joined.briefing.id),
+            eq(trendItems.category, joined.item.category)
+          )
+        )
+      )
+      .orderBy(desc(trendItems.importanceScore), desc(trendItems.publishedAt))
+      .limit(4);
+
+    const relatedItems = relatedRows.map((row) =>
+      serializeTrendItem(row.item, {
+        slug: row.briefingSlug,
+        title: row.briefingTitle,
+        editionDate: row.editionDate,
+        editionSlot: row.editionSlot,
+      })
+    );
+
+    return {
+      item,
+      briefing,
+      relatedItems,
+    };
+  },
+  ["trend-by-slug"],
+  { tags: ["briefings", "trends"], revalidate: 300 }
+);
+
+export async function getPublishedTrendBySlug(
+  slug: string
+): Promise<TrendDetailData | null> {
+  if (!isDatabaseConfigured()) return null;
+  return getCachedTrendBySlug(slug);
+}
+
+const getCachedArchiveData = unstable_cache(
+  async (): Promise<ArchiveData> => {
+    const db = getDb();
+
+    const [briefingRows, trendSummaryRows] = await Promise.all([
+      db
+        .select()
+        .from(briefings)
+        .where(eq(briefings.status, "published"))
+        .orderBy(desc(briefings.editionDate), desc(briefings.publishedAt)),
+      db
+        .select({
+          primarySource: trendItems.primarySource,
+          category: trendItems.category,
+          crossSourceCount: trendItems.crossSourceCount,
+        })
+        .from(trendItems)
+        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+        .where(
+          and(
+            eq(trendItems.status, "published"),
+            eq(briefings.status, "published")
+          )
+        ),
+    ]);
+
+    const sourceBreakdown: Record<string, number> = {};
+    const categoryBreakdown: Record<string, number> = {};
+    let crossChannelTrends = 0;
+
+    for (const row of trendSummaryRows) {
+      sourceBreakdown[row.primarySource] =
+        (sourceBreakdown[row.primarySource] ?? 0) + 1;
+      categoryBreakdown[row.category] =
+        (categoryBreakdown[row.category] ?? 0) + 1;
+      if (row.crossSourceCount >= 2) {
+        crossChannelTrends += 1;
+      }
+    }
+
+    return {
+      dbConfigured: true,
+      briefings: briefingRows.map(serializeBriefing),
+      stats: {
+        totalBriefings: briefingRows.length,
+        totalTrends: trendSummaryRows.length,
+        crossChannelTrends,
+        sourceBreakdown,
+        categoryBreakdown,
+      },
+    };
+  },
+  ["archive-data"],
+  { tags: ["briefings", "trends"], revalidate: 300 }
+);
+
+export async function getArchiveData(): Promise<ArchiveData> {
+  if (!isDatabaseConfigured()) {
+    return {
+      dbConfigured: false,
+      briefings: [],
+      stats: {
+        totalBriefings: 0,
+        totalTrends: 0,
+        crossChannelTrends: 0,
+        sourceBreakdown: {},
+        categoryBreakdown: {},
+      },
+    };
+  }
+  return getCachedArchiveData();
+}
+
+const getCachedFeedItems = unstable_cache(
+  async (limit: number): Promise<PublishedTrendItem[]> => {
+    const db = getDb();
+    const rows = await db
+      .select({
+        item: trendItems,
+        briefingSlug: briefings.slug,
+        briefingTitle: briefings.title,
+        editionDate: briefings.editionDate,
+        editionSlot: briefings.editionSlot,
+      })
+      .from(trendItems)
+      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+      .where(
+        and(
+          eq(trendItems.status, "published"),
+          eq(briefings.status, "published")
+        )
+      )
+      .orderBy(desc(trendItems.publishedAt), desc(trendItems.importanceScore))
+      .limit(limit);
+
+    return rows.map((row) =>
+      serializeTrendItem(row.item, {
+        slug: row.briefingSlug,
+        title: row.briefingTitle,
+        editionDate: row.editionDate,
+        editionSlot: row.editionSlot,
+      })
+    );
+  },
+  ["rss-feed-items"],
+  { tags: ["briefings", "trends"], revalidate: 300 }
+);
+
+export async function getPublishedTrendsForFeed(
+  limit = 40
+): Promise<PublishedTrendItem[]> {
+  if (!isDatabaseConfigured()) return [];
+  return getCachedFeedItems(limit);
+}
+
+export async function queryPublishedTrends(params: TrendsQuery): Promise<{
+  items: PublishedTrendItem[];
+  total: number;
+}> {
+  if (!isDatabaseConfigured()) {
+    return { items: [], total: 0 };
+  }
+
+  const db = getDb();
+  const conditions = [
+    eq(trendItems.status, "published"),
+    eq(briefings.status, "published"),
+  ];
+
+  if (params.category) {
+    conditions.push(eq(trendItems.category, params.category));
+  }
+  if (params.source) {
+    conditions.push(eq(trendItems.primarySource, params.source));
+  }
+  if (params.signal) {
+    conditions.push(eq(trendItems.signalStrength, params.signal));
+  }
+  if (params.briefing) {
+    conditions.push(eq(briefings.slug, params.briefing));
+  }
+  if (params.q && params.q.length > 0) {
+    const pattern = `%${params.q}%`;
+    const searchCond = or(
+      ilike(trendItems.title, pattern),
+      ilike(trendItems.oneLiner, pattern),
+      ilike(trendItems.deepDive, pattern),
+      sql`${trendItems.tags}::text ILIKE ${pattern}`
+    );
+    if (searchCond) {
+      conditions.push(searchCond);
+    }
+  }
+
+  const whereClause = and(...conditions);
+  const orderBy =
+    params.sort === "recent"
+      ? [desc(trendItems.publishedAt), desc(trendItems.importanceScore)]
+      : [desc(trendItems.importanceScore), desc(trendItems.publishedAt)];
+
+  const [rows, totalRows] = await Promise.all([
+    db
+      .select({
+        item: trendItems,
+        briefingSlug: briefings.slug,
+        briefingTitle: briefings.title,
+        editionDate: briefings.editionDate,
+        editionSlot: briefings.editionSlot,
+      })
+      .from(trendItems)
+      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+      .where(whereClause)
+      .orderBy(...orderBy)
+      .limit(params.limit)
+      .offset(params.offset),
+    db
+      .select({ value: count() })
+      .from(trendItems)
+      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+      .where(whereClause),
+  ]);
+
+  return {
+    items: rows.map((row) =>
+      serializeTrendItem(row.item, {
+        slug: row.briefingSlug,
+        title: row.briefingTitle,
+        editionDate: row.editionDate,
+        editionSlot: row.editionSlot,
+      })
+    ),
+    total: Number(totalRows[0]?.value ?? 0),
+  };
+}
+
+export async function getHealthStatus(): Promise<{
+  ok: boolean;
+  dbConfigured: boolean;
+  dbConnected: boolean;
+  latestPublishedAt: string | null;
+  publishedBriefingsCount: number;
+}> {
+  const dbConfigured = isDatabaseConfigured();
+  if (!dbConfigured) {
+    return {
+      ok: true,
+      dbConfigured: false,
+      dbConnected: false,
+      latestPublishedAt: null,
+      publishedBriefingsCount: 0,
+    };
+  }
+
+  try {
+    const db = getDb();
+    const [countRows, latestRows] = await Promise.all([
+      db
+        .select({ value: count() })
+        .from(briefings)
+        .where(eq(briefings.status, "published")),
+      db
+        .select({ publishedAt: briefings.publishedAt })
+        .from(briefings)
+        .where(eq(briefings.status, "published"))
+        .orderBy(desc(briefings.publishedAt))
+        .limit(1),
+    ]);
+
+    return {
+      ok: true,
+      dbConfigured: true,
+      dbConnected: true,
+      latestPublishedAt: toIso(latestRows[0]?.publishedAt),
+      publishedBriefingsCount: Number(countRows[0]?.value ?? 0),
+    };
+  } catch {
+    return {
+      ok: false,
+      dbConfigured: true,
+      dbConnected: false,
+      latestPublishedAt: null,
+      publishedBriefingsCount: 0,
+    };
+  }
+}
