@@ -77,7 +77,10 @@ export function ConvergenceSpotlight({
           className="spotlight-card group relative flex flex-col justify-between overflow-hidden rounded-3xl hover:-translate-y-1 lg:col-span-7"
         >
           {/* Full-Bleed Editorial SVG Thumbnail */}
-          <Link href={`/trends/${lead.slug}`} className="relative block h-48 w-full sm:h-52">
+          <Link
+            href={`/trends/${lead.slug}`}
+            className="relative block aspect-[24/11] w-full"
+          >
             <SignalArtwork
               slug={lead.slug}
               category={lead.category}
@@ -161,7 +164,10 @@ export function ConvergenceSpotlight({
                 onMouseMove={handleSpotlightMove}
                 className="spotlight-card group flex flex-1 flex-col justify-between overflow-hidden rounded-3xl hover:-translate-y-1"
               >
-                <Link href={`/trends/${item.slug}`} className="relative block h-28 w-full">
+                <Link
+                  href={`/trends/${item.slug}`}
+                  className="relative block h-36 w-full"
+                >
                   <SignalArtwork
                     slug={item.slug}
                     category={item.category}
