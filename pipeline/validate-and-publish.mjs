@@ -36,6 +36,7 @@ function parseArgs(argv) {
     url: process.env.TREND_RADAR_URL?.trim() || null,
     forceDraft: false,
     forcePublish: false,
+    skipWarm: false,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -50,6 +51,8 @@ function parseArgs(argv) {
       opts.forceDraft = true;
     } else if (arg === "--publish") {
       opts.forcePublish = true;
+    } else if (arg === "--no-warm") {
+      opts.skipWarm = true;
     }
   }
   return opts;
@@ -312,6 +315,72 @@ async function main() {
   }
 
   console.log("[publish] Success:", JSON.stringify(parsedBody, null, 2));
+
+  if (payload.publish && !opts.skipWarm) {
+    await warmEdgeCache(baseUrl, payload);
+  }
+}
+
+async function warmEdgeCache(baseUrl, payload) {
+  const topTrendPaths = [...payload.items]
+    .sort((a, b) => (b.importanceScore ?? 70) - (a.importanceScore ?? 70))
+    .slice(0, 3)
+    .map((item) => `/trends/${item.slug}`);
+
+  const paths = [
+    "/",
+    `/briefings/${payload.briefing.slug}`,
+    "/archive",
+    "/rss.xml",
+    ...topTrendPaths,
+  ];
+
+  async function fetchOnce(routePath) {
+    const started = performance.now();
+    try {
+      const res = await fetch(`${baseUrl}${routePath}`, {
+        headers: {
+          "user-agent": "trend-radar-local-warmer/1.0",
+        },
+        signal: AbortSignal.timeout(20_000),
+      });
+      await res.arrayBuffer();
+      const cacheStatus = res.headers.get("x-vercel-cache") || "unknown";
+      const elapsedMs = Math.round(performance.now() - started);
+      return { routePath, status: res.status, cacheStatus, elapsedMs };
+    } catch (err) {
+      return {
+        routePath,
+        status: 0,
+        cacheStatus: "error",
+        elapsedMs: Math.round(performance.now() - started),
+        error: err.message,
+      };
+    }
+  }
+
+  console.log(`[warm] Warming ${paths.length} routes at ${baseUrl} ...`);
+  // Pass 1: triggers ISR regeneration (if server after() hasn't finished yet) and fills regional edge
+  const pass1 = await Promise.all(paths.map(fetchOnce));
+  for (const r of pass1) {
+    console.log(
+      `[warm:1] ${r.routePath} -> HTTP ${r.status} (${r.cacheStatus}, ${r.elapsedMs}ms)${r.error ? ` ${r.error}` : ""}`
+    );
+  }
+
+  // Pass 2: ensure key entry routes are locked as regional CDN HIT (e.g. Seoul icn1 PoP)
+  const retryPaths = pass1
+    .filter((r) => (r.routePath === "/" || r.routePath.startsWith("/briefings/")) && r.cacheStatus !== "HIT")
+    .map((r) => r.routePath);
+
+  if (retryPaths.length > 0) {
+    const pass2 = await Promise.all(retryPaths.map(fetchOnce));
+    for (const r of pass2) {
+      console.log(
+        `[warm:2] ${r.routePath} -> HTTP ${r.status} (${r.cacheStatus}, ${r.elapsedMs}ms)${r.error ? ` ${r.error}` : ""}`
+      );
+    }
+  }
 }
 
 main().catch((err) => {

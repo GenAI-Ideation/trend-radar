@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  ChevronDown,
   LayoutGrid,
   List,
   Search,
@@ -19,7 +20,14 @@ import {
 } from "@/lib/constants";
 import type { PublishedTrendItem } from "@/lib/queries";
 import { TrendCard } from "./trend-card";
-import { TrendQuickDrawer } from "./trend-quick-drawer";
+
+const TrendQuickDrawer = dynamic(
+  () => import("./trend-quick-drawer").then((mod) => mod.TrendQuickDrawer),
+  { ssr: false }
+);
+
+const INITIAL_VISIBLE_COUNT = 12;
+const PAGE_INCREMENT = 12;
 
 const FILTER_SOURCES: SourcePlatform[] = [
   "geeknews",
@@ -39,6 +47,7 @@ export function TrendExplorer({
   const [crossOnly, setCrossOnly] = useState(false);
   const [sort, setSort] = useState<"importance" | "recent">("importance");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [previewItem, setPreviewItem] = useState<PublishedTrendItem | null>(
     null
   );
@@ -133,11 +142,21 @@ export function TrendExplorer({
     category !== "all" ||
     crossOnly;
 
+  const displayedItems = useMemo(() => {
+    if (hasActiveFilters || viewMode === "list") {
+      return filteredItems;
+    }
+    return filteredItems.slice(0, visibleCount);
+  }, [filteredItems, hasActiveFilters, viewMode, visibleCount]);
+
+  const remainingCount = filteredItems.length - displayedItems.length;
+
   function resetFilters() {
     setQuery("");
     setSource("all");
     setCategory("all");
     setCrossOnly(false);
+    setVisibleCount(INITIAL_VISIBLE_COUNT);
   }
 
   return (
@@ -396,25 +415,45 @@ export function TrendExplorer({
           </button>
         </div>
       ) : viewMode === "cards" ? (
-        <motion.div
-          layout
-          className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
-        >
-          <AnimatePresence mode="popLayout">
-            {filteredItems.map((item) => (
-              <motion.div
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {displayedItems.map((item) => (
+              <div
                 key={item.id}
-                layout
-                initial={{ opacity: 0, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.97 }}
-                transition={{ duration: 0.22 }}
+                className="[content-visibility:auto] [contain-intrinsic-size:auto_360px]"
               >
                 <TrendCard item={item} onQuickView={setPreviewItem} />
-              </motion.div>
+              </div>
             ))}
-          </AnimatePresence>
-        </motion.div>
+          </div>
+
+          {remainingCount > 0 && (
+            <div className="flex items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleCount((prev) => prev + PAGE_INCREMENT)
+                }
+                className="obs-panel inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-cyan-400/50 hover:text-cyan-600 dark:hover:text-cyan-300"
+              >
+                <span>
+                  시그널 더 보기 ({Math.min(PAGE_INCREMENT, remainingCount)}건 /{" "}
+                  남은 {remainingCount}건)
+                </span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+              {remainingCount > PAGE_INCREMENT && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(filteredItems.length)}
+                  className="rounded-2xl px-3.5 py-2.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  전체 {filteredItems.length}건 펼치기
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       ) : (
         /* Ultra-Scannable Compact Signal List */
         <div className="obs-panel divide-y divide-[var(--border-hairline)] overflow-hidden rounded-3xl">
@@ -483,11 +522,13 @@ export function TrendExplorer({
         </div>
       )}
 
-      {/* Cinematic Slide-Over Quick-Read Sheet */}
-      <TrendQuickDrawer
-        item={previewItem}
-        onClose={() => setPreviewItem(null)}
-      />
+      {/* Cinematic Slide-Over Quick-Read Sheet (lazy-loaded only when opened) */}
+      {previewItem && (
+        <TrendQuickDrawer
+          item={previewItem}
+          onClose={() => setPreviewItem(null)}
+        />
+      )}
     </section>
   );
 }

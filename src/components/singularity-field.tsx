@@ -198,8 +198,24 @@ export function SingularityField() {
     }
 
     function loop(time: number) {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       drawFrame(time);
       rafId = window.requestAnimationFrame(loop);
+    }
+
+    function handleVisibilityChange() {
+      if (reduceMotion) return;
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId) {
+        rafId = window.requestAnimationFrame(loop);
+      }
     }
 
     function handleMouseMove(e: MouseEvent) {
@@ -224,23 +240,47 @@ export function SingularityField() {
       attributeFilter: ["class"],
     });
 
-    resize();
+    let idleHandle: number | null = null;
+    let fallbackTimer: number | null = null;
+    let started = false;
+
+    function startCanvas() {
+      if (started) return;
+      started = true;
+      resize();
+      if (reduceMotion) {
+        drawFrame(0);
+      } else if (!document.hidden) {
+        rafId = window.requestAnimationFrame(loop);
+      }
+    }
+
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     window.addEventListener("mouseleave", handleMouseLeave, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    if (reduceMotion) {
-      drawFrame(0);
+    if (typeof window.requestIdleCallback === "function") {
+      idleHandle = window.requestIdleCallback(startCanvas, { timeout: 250 });
     } else {
-      rafId = window.requestAnimationFrame(loop);
+      fallbackTimer = window.setTimeout(startCanvas, 120);
     }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (idleHandle !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+      }
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+      }
       themeObserver.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseleave", handleMouseLeave);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 

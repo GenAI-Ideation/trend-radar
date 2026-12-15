@@ -27,7 +27,7 @@ import { BriefingIndex } from "@/components/briefing-index";
 import { BriefingMap } from "@/components/briefing-map";
 import { ScrollProgressLaser } from "@/components/scroll-progress-laser";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

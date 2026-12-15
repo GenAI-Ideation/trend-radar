@@ -27,7 +27,7 @@ import { SignalArtwork } from "@/components/signal-artwork";
 import { SignalIntensityRing } from "@/components/signal-intensity-ring";
 import { TrendCard } from "@/components/trend-card";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

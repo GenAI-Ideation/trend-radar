@@ -6,7 +6,7 @@ import { getArchiveData, type PublishedBriefing } from "@/lib/queries";
 import { ArchiveTelemetry } from "@/components/archive-telemetry";
 import { EditionSlotBadge } from "@/components/badges";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "아카이브 · 시그널 타임라인",

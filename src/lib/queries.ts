@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { and, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
@@ -136,8 +137,37 @@ function serializeBriefing(row: BriefingRecord): PublishedBriefing {
   };
 }
 
+const CACHE_REVALIDATE_SECONDS = 3600;
+
+const TREND_SUMMARY_COLUMNS = {
+  id: trendItems.id,
+  briefingId: trendItems.briefingId,
+  slug: trendItems.slug,
+  title: trendItems.title,
+  originalTitle: trendItems.originalTitle,
+  oneLiner: trendItems.oneLiner,
+  whyItMatters: trendItems.whyItMatters,
+  communityPulse: trendItems.communityPulse,
+  category: trendItems.category,
+  tags: trendItems.tags,
+  importanceScore: trendItems.importanceScore,
+  signalStrength: trendItems.signalStrength,
+  crossSourceCount: trendItems.crossSourceCount,
+  primarySource: trendItems.primarySource,
+  primaryUrl: trendItems.primaryUrl,
+  sources: trendItems.sources,
+  status: trendItems.status,
+  publishedAt: trendItems.publishedAt,
+  createdAt: trendItems.createdAt,
+  updatedAt: trendItems.updatedAt,
+};
+
+type TrendSummaryRow = Omit<TrendItemRecord, "deepDive"> & {
+  deepDive?: string;
+};
+
 function serializeTrendItem(
-  row: TrendItemRecord,
+  row: TrendSummaryRow,
   briefingMeta?: {
     slug: string;
     title: string;
@@ -156,7 +186,7 @@ function serializeTrendItem(
     title: row.title,
     originalTitle: row.originalTitle ?? null,
     oneLiner: row.oneLiner,
-    deepDive: row.deepDive,
+    deepDive: row.deepDive ?? "",
     whyItMatters: row.whyItMatters,
     communityPulse: row.communityPulse ?? null,
     category: row.category,
@@ -173,11 +203,38 @@ function serializeTrendItem(
   };
 }
 
+const getCachedLatestPublishedAt = unstable_cache(
+  async (): Promise<string | null> => {
+    const db = getDb();
+    const [latest] = await db
+      .select({ publishedAt: briefings.publishedAt })
+      .from(briefings)
+      .where(eq(briefings.status, "published"))
+      .orderBy(desc(briefings.publishedAt), desc(briefings.editionDate))
+      .limit(1);
+    return toIso(latest?.publishedAt);
+  },
+  ["latest-published-at"],
+  { tags: ["briefings"], revalidate: CACHE_REVALIDATE_SECONDS }
+);
+
+export const getLatestPublishedAt = cache(async (): Promise<string | null> => {
+  if (!isDatabaseConfigured()) return null;
+  try {
+    return await getCachedLatestPublishedAt();
+  } catch (error) {
+    if (isRelationMissingError(error)) return null;
+    throw error;
+  }
+});
+
 const getCachedHomePageData = unstable_cache(
   async (): Promise<HomePageData> => {
     const db = getDb();
 
-    const [recentRows, briefingCountRows, trendCountRows] = await Promise.all([
+    // Single parallel round-trip (eliminates 2-wave DB waterfall & unused COUNT queries,
+    // and omits heavy `deepDive` Markdown blobs that are never rendered on the homepage).
+    const [recentRows, radarRows] = await Promise.all([
       db
         .select()
         .from(briefings)
@@ -185,50 +242,8 @@ const getCachedHomePageData = unstable_cache(
         .orderBy(desc(briefings.publishedAt), desc(briefings.editionDate))
         .limit(6),
       db
-        .select({ value: count() })
-        .from(briefings)
-        .where(eq(briefings.status, "published")),
-      db
-        .select({ value: count() })
-        .from(trendItems)
-        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
-        .where(
-          and(
-            eq(trendItems.status, "published"),
-            eq(briefings.status, "published")
-          )
-        ),
-    ]);
-
-    const recentBriefings = recentRows.map(serializeBriefing);
-    const latestBriefing = recentBriefings[0] ?? null;
-
-    if (!latestBriefing) {
-      return {
-        dbConfigured: true,
-        latestBriefing: null,
-        latestItems: [],
-        radarItems: [],
-        recentBriefings: [],
-        totalPublishedBriefings: Number(briefingCountRows[0]?.value ?? 0),
-        totalPublishedTrends: Number(trendCountRows[0]?.value ?? 0),
-      };
-    }
-
-    const [latestItemRows, radarRows] = await Promise.all([
-      db
-        .select()
-        .from(trendItems)
-        .where(
-          and(
-            eq(trendItems.briefingId, latestBriefing.id),
-            eq(trendItems.status, "published")
-          )
-        )
-        .orderBy(desc(trendItems.importanceScore), desc(trendItems.publishedAt)),
-      db
         .select({
-          item: trendItems,
+          item: TREND_SUMMARY_COLUMNS,
           briefingSlug: briefings.slug,
           briefingTitle: briefings.title,
           editionDate: briefings.editionDate,
@@ -246,14 +261,20 @@ const getCachedHomePageData = unstable_cache(
         .limit(48),
     ]);
 
-    const latestItems = latestItemRows.map((row) =>
-      serializeTrendItem(row, {
-        slug: latestBriefing.slug,
-        title: latestBriefing.title,
-        editionDate: latestBriefing.editionDate,
-        editionSlot: latestBriefing.editionSlot,
-      })
-    );
+    const recentBriefings = recentRows.map(serializeBriefing);
+    const latestBriefing = recentBriefings[0] ?? null;
+
+    if (!latestBriefing) {
+      return {
+        dbConfigured: true,
+        latestBriefing: null,
+        latestItems: [],
+        radarItems: [],
+        recentBriefings: [],
+        totalPublishedBriefings: 0,
+        totalPublishedTrends: 0,
+      };
+    }
 
     const radarItems = radarRows.map((row) =>
       serializeTrendItem(row.item, {
@@ -264,21 +285,48 @@ const getCachedHomePageData = unstable_cache(
       })
     );
 
+    let latestItems = radarItems
+      .filter((item) => item.briefingId === latestBriefing.id)
+      .sort((a, b) => b.importanceScore - a.importanceScore);
+
+    // Rare fallback only if the latest briefing wasn't fully captured in the top-48 window
+    if (latestItems.length < latestBriefing.itemCount) {
+      const latestItemRows = await db
+        .select(TREND_SUMMARY_COLUMNS)
+        .from(trendItems)
+        .where(
+          and(
+            eq(trendItems.briefingId, latestBriefing.id),
+            eq(trendItems.status, "published")
+          )
+        )
+        .orderBy(desc(trendItems.importanceScore), desc(trendItems.publishedAt));
+
+      latestItems = latestItemRows.map((row) =>
+        serializeTrendItem(row, {
+          slug: latestBriefing.slug,
+          title: latestBriefing.title,
+          editionDate: latestBriefing.editionDate,
+          editionSlot: latestBriefing.editionSlot,
+        })
+      );
+    }
+
     return {
       dbConfigured: true,
       latestBriefing,
       latestItems,
       radarItems,
       recentBriefings,
-      totalPublishedBriefings: Number(briefingCountRows[0]?.value ?? 0),
-      totalPublishedTrends: Number(trendCountRows[0]?.value ?? 0),
+      totalPublishedBriefings: recentBriefings.length,
+      totalPublishedTrends: radarItems.length,
     };
   },
-  ["home-page-data"],
-  { tags: ["briefings", "trends"], revalidate: 300 }
+  ["home-page-data-v2"],
+  { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
-export async function getHomePageData(): Promise<HomePageData> {
+export const getHomePageData = cache(async (): Promise<HomePageData> => {
   if (!isDatabaseConfigured()) {
     return {
       dbConfigured: false,
@@ -306,7 +354,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     }
     throw error;
   }
-}
+});
 
 const getCachedBriefingBySlug = unstable_cache(
   async (slug: string): Promise<BriefingDetailData | null> => {
@@ -322,7 +370,7 @@ const getCachedBriefingBySlug = unstable_cache(
 
     const [itemRows, allPublishedNav] = await Promise.all([
       db
-        .select()
+        .select(TREND_SUMMARY_COLUMNS)
         .from(trendItems)
         .where(
           and(
@@ -368,21 +416,21 @@ const getCachedBriefingBySlug = unstable_cache(
       nextBriefing,
     };
   },
-  ["briefing-by-slug"],
-  { tags: ["briefings", "trends"], revalidate: 300 }
+  ["briefing-by-slug-v2"],
+  { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
-export async function getPublishedBriefingBySlug(
-  slug: string
-): Promise<BriefingDetailData | null> {
-  if (!isDatabaseConfigured()) return null;
-  try {
-    return await getCachedBriefingBySlug(slug);
-  } catch (error) {
-    if (isRelationMissingError(error)) return null;
-    throw error;
+export const getPublishedBriefingBySlug = cache(
+  async (slug: string): Promise<BriefingDetailData | null> => {
+    if (!isDatabaseConfigured()) return null;
+    try {
+      return await getCachedBriefingBySlug(slug);
+    } catch (error) {
+      if (isRelationMissingError(error)) return null;
+      throw error;
+    }
   }
-}
+);
 
 const getCachedTrendBySlug = unstable_cache(
   async (slug: string): Promise<TrendDetailData | null> => {
@@ -416,7 +464,7 @@ const getCachedTrendBySlug = unstable_cache(
 
     const relatedRows = await db
       .select({
-        item: trendItems,
+        item: TREND_SUMMARY_COLUMNS,
         briefingSlug: briefings.slug,
         briefingTitle: briefings.title,
         editionDate: briefings.editionDate,
@@ -453,21 +501,21 @@ const getCachedTrendBySlug = unstable_cache(
       relatedItems,
     };
   },
-  ["trend-by-slug"],
-  { tags: ["briefings", "trends"], revalidate: 300 }
+  ["trend-by-slug-v2"],
+  { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
-export async function getPublishedTrendBySlug(
-  slug: string
-): Promise<TrendDetailData | null> {
-  if (!isDatabaseConfigured()) return null;
-  try {
-    return await getCachedTrendBySlug(slug);
-  } catch (error) {
-    if (isRelationMissingError(error)) return null;
-    throw error;
+export const getPublishedTrendBySlug = cache(
+  async (slug: string): Promise<TrendDetailData | null> => {
+    if (!isDatabaseConfigured()) return null;
+    try {
+      return await getCachedTrendBySlug(slug);
+    } catch (error) {
+      if (isRelationMissingError(error)) return null;
+      throw error;
+    }
   }
-}
+);
 
 const getCachedArchiveData = unstable_cache(
   async (): Promise<ArchiveData> => {
@@ -522,10 +570,10 @@ const getCachedArchiveData = unstable_cache(
     };
   },
   ["archive-data"],
-  { tags: ["briefings", "trends"], revalidate: 300 }
+  { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
-export async function getArchiveData(): Promise<ArchiveData> {
+export const getArchiveData = cache(async (): Promise<ArchiveData> => {
   if (!isDatabaseConfigured()) {
     return {
       dbConfigured: false,
@@ -557,14 +605,14 @@ export async function getArchiveData(): Promise<ArchiveData> {
     }
     throw error;
   }
-}
+});
 
 const getCachedFeedItems = unstable_cache(
   async (limit: number): Promise<PublishedTrendItem[]> => {
     const db = getDb();
     const rows = await db
       .select({
-        item: trendItems,
+        item: TREND_SUMMARY_COLUMNS,
         briefingSlug: briefings.slug,
         briefingTitle: briefings.title,
         editionDate: briefings.editionDate,
@@ -590,8 +638,8 @@ const getCachedFeedItems = unstable_cache(
       })
     );
   },
-  ["rss-feed-items"],
-  { tags: ["briefings", "trends"], revalidate: 300 }
+  ["rss-feed-items-v2"],
+  { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
 export async function getPublishedTrendsForFeed(

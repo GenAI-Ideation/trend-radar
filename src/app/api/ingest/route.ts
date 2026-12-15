@@ -1,10 +1,12 @@
 import crypto from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { sql } from "drizzle-orm";
 import { metric } from "@vercel/functions";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema } from "@/db/ensure-schema";
 import { briefings, ingestRuns, trendItems } from "@/db/schema";
+import { getSiteUrl } from "@/lib/constants";
 import { ingestPayloadSchema } from "@/lib/ingest-schema";
 
 function verifyBearerSecret(authHeader: string | null, expectedSecret: string): boolean {
@@ -83,7 +85,7 @@ export async function POST(request: NextRequest) {
     await ensureSchema();
     const db = getDb();
     const now = new Date();
-    const targetStatus = publish ? "published" : "draft";
+    const targetStatus = publish ? ("published" as const) : ("draft" as const);
     const publishedAt = publish
       ? briefing.publishedAt
         ? new Date(briefing.publishedAt)
@@ -140,7 +142,11 @@ export async function POST(request: NextRequest) {
         status: briefings.status,
       });
 
-    for (const item of items) {
+    const dedupedItems = Array.from(
+      new Map(items.map((item) => [item.slug, item])).values()
+    );
+
+    const itemValues = dedupedItems.map((item) => {
       const uniquePlatforms = new Set<string>([
         item.primarySource,
         ...item.sources.map((s) => s.platform),
@@ -148,50 +154,54 @@ export async function POST(request: NextRequest) {
       const crossSourceCount =
         item.crossSourceCount ?? Math.max(1, uniquePlatforms.size);
 
+      return {
+        briefingId: upsertedBriefing.id,
+        slug: item.slug,
+        title: item.title,
+        originalTitle: item.originalTitle ?? null,
+        oneLiner: item.oneLiner,
+        deepDive: item.deepDive,
+        whyItMatters: item.whyItMatters,
+        communityPulse: item.communityPulse ?? null,
+        category: item.category,
+        tags: item.tags,
+        importanceScore: item.importanceScore,
+        signalStrength: item.signalStrength,
+        crossSourceCount,
+        primarySource: item.primarySource,
+        primaryUrl: item.primaryUrl,
+        sources: item.sources,
+        status: targetStatus,
+        publishedAt,
+        updatedAt: now,
+      };
+    });
+
+    if (itemValues.length > 0) {
       await db
         .insert(trendItems)
-        .values({
-          briefingId: upsertedBriefing.id,
-          slug: item.slug,
-          title: item.title,
-          originalTitle: item.originalTitle ?? null,
-          oneLiner: item.oneLiner,
-          deepDive: item.deepDive,
-          whyItMatters: item.whyItMatters,
-          communityPulse: item.communityPulse ?? null,
-          category: item.category,
-          tags: item.tags,
-          importanceScore: item.importanceScore,
-          signalStrength: item.signalStrength,
-          crossSourceCount,
-          primarySource: item.primarySource,
-          primaryUrl: item.primaryUrl,
-          sources: item.sources,
-          status: targetStatus,
-          publishedAt,
-          updatedAt: now,
-        })
+        .values(itemValues)
         .onConflictDoUpdate({
           target: trendItems.slug,
           set: {
-            briefingId: upsertedBriefing.id,
-            title: item.title,
-            originalTitle: item.originalTitle ?? null,
-            oneLiner: item.oneLiner,
-            deepDive: item.deepDive,
-            whyItMatters: item.whyItMatters,
-            communityPulse: item.communityPulse ?? null,
-            category: item.category,
-            tags: item.tags,
-            importanceScore: item.importanceScore,
-            signalStrength: item.signalStrength,
-            crossSourceCount,
-            primarySource: item.primarySource,
-            primaryUrl: item.primaryUrl,
-            sources: item.sources,
-            status: targetStatus,
-            publishedAt,
-            updatedAt: now,
+            briefingId: sql`excluded.briefing_id`,
+            title: sql`excluded.title`,
+            originalTitle: sql`excluded.original_title`,
+            oneLiner: sql`excluded.one_liner`,
+            deepDive: sql`excluded.deep_dive`,
+            whyItMatters: sql`excluded.why_it_matters`,
+            communityPulse: sql`excluded.community_pulse`,
+            category: sql`excluded.category`,
+            tags: sql`excluded.tags`,
+            importanceScore: sql`excluded.importance_score`,
+            signalStrength: sql`excluded.signal_strength`,
+            crossSourceCount: sql`excluded.cross_source_count`,
+            primarySource: sql`excluded.primary_source`,
+            primaryUrl: sql`excluded.primary_url`,
+            sources: sql`excluded.sources`,
+            status: sql`excluded.status`,
+            publishedAt: sql`excluded.published_at`,
+            updatedAt: sql`excluded.updated_at`,
           },
         });
     }
@@ -222,6 +232,7 @@ export async function POST(request: NextRequest) {
       });
 
     let revalidated = false;
+    let warmedPaths: string[] = [];
     if (publish) {
       revalidateTag("briefings", { expire: 0 });
       revalidateTag("trends", { expire: 0 });
@@ -233,6 +244,48 @@ export async function POST(request: NextRequest) {
         revalidatePath(`/trends/${item.slug}`);
       }
       revalidated = true;
+
+      const topTrendPaths = [...items]
+        .sort((a, b) => (b.importanceScore ?? 70) - (a.importanceScore ?? 70))
+        .slice(0, 3)
+        .map((item) => `/trends/${item.slug}`);
+
+      warmedPaths = [
+        "/",
+        `/briefings/${upsertedBriefing.slug}`,
+        "/archive",
+        "/rss.xml",
+        ...topTrendPaths,
+      ];
+
+      const origin = (request.nextUrl.origin || getSiteUrl()).replace(/\/+$/, "");
+      if (/^https?:\/\//.test(origin)) {
+        const pathsToWarm = [...warmedPaths];
+        after(async () => {
+          const warmStart = performance.now();
+          let okCount = 0;
+          await Promise.allSettled(
+            pathsToWarm.map(async (routePath) => {
+              try {
+                const res = await fetch(`${origin}${routePath}`, {
+                  headers: {
+                    "user-agent": "trend-radar-cache-warmer/1.0",
+                  },
+                  signal: AbortSignal.timeout(15_000),
+                });
+                // Drain body so the route finishes rendering into ISR cache cleanly
+                await res.arrayBuffer();
+                if (res.ok) okCount += 1;
+              } catch (warmErr) {
+                console.warn(`[POST /api/ingest] warmup failed for ${routePath}:`, warmErr);
+              }
+            })
+          );
+          metric("ingest.warmup_duration_ms", Math.round(performance.now() - warmStart), {
+            outcome: okCount === pathsToWarm.length ? "success" : "partial",
+          });
+        });
+      }
     }
 
     outcome = publish ? "published" : "draft_saved";
@@ -247,6 +300,7 @@ export async function POST(request: NextRequest) {
       status: upsertedBriefing.status,
       itemsUpserted: items.length,
       revalidated,
+      warmedPaths,
     });
   } catch (error) {
     outcome = "error";

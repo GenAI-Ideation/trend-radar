@@ -8,7 +8,7 @@ import { HeroStage } from "@/components/hero-stage";
 import { SignalTicker } from "@/components/signal-ticker";
 import { TrendExplorer } from "@/components/trend-explorer";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export default async function HomePage() {
   const data = await getHomePageData();

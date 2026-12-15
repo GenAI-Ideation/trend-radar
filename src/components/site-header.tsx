@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Orbit, Rss } from "lucide-react";
 import { SITE_NAME, formatKstShortTime } from "@/lib/constants";
-import { getHomePageData } from "@/lib/queries";
+import { getLatestPublishedAt } from "@/lib/queries";
 import { ThemeToggle } from "./theme-toggle";
 
 export async function SiteHeader() {
-  const data = await getHomePageData();
-  const latest = data.latestBriefing;
+  const latestPublishedAt = await getLatestPublishedAt();
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border-hairline)] bg-[var(--bg-glass-strong)] backdrop-blur-xl">
@@ -48,14 +47,14 @@ export async function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {latest && (
+          {latestPublishedAt && (
             <div className="hidden items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3 py-1 text-xs md:flex">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
               </span>
               <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
-                {formatKstShortTime(latest.publishedAt)} 업데이트
+                {formatKstShortTime(latestPublishedAt)} 업데이트
               </span>
             </div>
           )}
