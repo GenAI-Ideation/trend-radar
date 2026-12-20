@@ -37,6 +37,8 @@ test("hour, edition slug, and unique story slugs must agree", () => {
   for (const invalid of [
     { ...hourly, briefing: { ...hourly.briefing, editionSlot: "h24" } },
     { ...hourly, briefing: { ...hourly.briefing, editionSlot: "h07" } },
+    { ...hourly, briefing: { ...hourly.briefing, editionSlot: "morning" }, items: legacy.items },
+    { ...legacy, items: hourly.items },
     { ...hourly, items: legacy.items },
     { ...hourly, items: [...hourly.items, ...hourly.items] },
   ]) assert.equal(ingestPayloadSchema.safeParse(invalid).success, false);

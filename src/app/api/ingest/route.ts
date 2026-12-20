@@ -108,10 +108,18 @@ export async function POST(request: NextRequest) {
     };
     const insertEdition = db.insert(briefings).values(edition);
     const newHour = hourly && !existing;
+    // Check the draft status again under the row lock. Only the winning write
+    // returns an ID for the stories, so a competing publisher cannot change them.
     const writeEdition = newHour
       ? insertEdition
-      : insertEdition.onConflictDoUpdate({ target: briefings.slug, set: edition });
-    const briefingId = sql`(select id from briefings where slug = ${briefing.slug})`;
+      : insertEdition.onConflictDoUpdate({
+          target: briefings.slug,
+          set: edition,
+          setWhere: hourly ? eq(briefings.status, "draft") : undefined,
+        });
+    const savedEdition = db.$with("saved_edition").as(
+      writeEdition.returning({ id: briefings.id, slug: briefings.slug, status: briefings.status })
+    );
 
     const itemValues = items.map((item) => {
       const uniquePlatforms = new Set<string>([
@@ -121,7 +129,7 @@ export async function POST(request: NextRequest) {
       const crossSourceCount = hourly ? uniquePlatforms.size : item.crossSourceCount ?? uniquePlatforms.size;
 
       return {
-        briefingId,
+        briefingId: sql`(select id from saved_edition)`,
         slug: item.slug,
         title: item.title,
         originalTitle: item.originalTitle ?? null,
@@ -170,6 +178,8 @@ export async function POST(request: NextRequest) {
           },
         });
 
+    const savedItems = db.$with("saved_items").as(writeItems.returning({ id: trendItems.id }));
+    const briefingId = sql`(select id from briefings where slug = ${briefing.slug})`;
     const runKey = run?.runKey ?? `${briefing.slug}:${targetStatus}`;
     const writeRun = db
       .insert(ingestRuns)
@@ -196,7 +206,10 @@ export async function POST(request: NextRequest) {
       });
 
     // Neon executes the batch in one transaction. No half-published hourly editions.
-    const [[upsertedBriefing]] = await db.batch([writeEdition.returning(), writeItems, writeRun]);
+    const [[upsertedBriefing]] = await db.batch([
+      db.with(savedEdition, savedItems).select().from(savedEdition),
+      writeRun,
+    ]);
 
     let revalidated = false;
     let warmedPaths: string[] = [];
@@ -270,8 +283,15 @@ export async function POST(request: NextRequest) {
       warmedPaths,
     });
   } catch (error) {
-    if ((error as { cause?: { code?: string } }).cause?.code === "23505" ||
-        (error as { code?: string }).code === "23505") {
+    const dbError = (error instanceof Error ? error.cause ?? error : error) as {
+      code?: string;
+      table?: string;
+      column?: string;
+    };
+    // A lost draft race leaves saved_edition empty. The non-null FK aborts the batch.
+    const lostDraftRace = dbError?.code === "23502" &&
+      dbError.table === "trend_items" && dbError.column === "briefing_id";
+    if (dbError?.code === "23505" || lostDraftRace) {
       outcome = "conflict";
       return NextResponse.json({ error: "Edition or story slug already exists." }, { status: 409 });
     }

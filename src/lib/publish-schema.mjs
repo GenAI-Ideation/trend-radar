@@ -124,13 +124,14 @@ export const ingestPayloadSchema = z
   .superRefine((data, ctx) => {
     const { briefing } = data;
     const hourly = briefing.editionSlot.startsWith("h");
-    if (hourly && briefing.slug !== `${briefing.editionDate}-${briefing.editionSlot}`) {
-      ctx.addIssue({ code: "custom", path: ["briefing", "slug"], message: "Use YYYY-MM-DD-hHH for hourly editions (KST)." });
+    const hourKey = /^\d{4}-\d{2}-\d{2}-h\d{2}(?:-|$)/;
+    if (hourly ? briefing.slug !== `${briefing.editionDate}-${briefing.editionSlot}` : hourKey.test(briefing.slug)) {
+      ctx.addIssue({ code: "custom", path: ["briefing", "slug"], message: "Use YYYY-MM-DD-hHH only for the matching hourly edition (KST)." });
     }
     const seen = new Set();
     data.items.forEach((item, index) => {
-      if (hourly && !item.slug.startsWith(`${briefing.slug}-`)) {
-        ctx.addIssue({ code: "custom", path: ["items", index, "slug"], message: "Start the story slug with the hourly edition slug and a hyphen." });
+      if (hourly ? !item.slug.startsWith(`${briefing.slug}-`) : hourKey.test(item.slug)) {
+        ctx.addIssue({ code: "custom", path: ["items", index, "slug"], message: "Only stories from an hourly edition must use its YYYY-MM-DD-hHH- prefix." });
       }
       if (["reddit", "arcalive"].includes(item.primarySource) &&
           !item.sources.some((source) => source.platform === item.primarySource)) {
