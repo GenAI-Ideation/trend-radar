@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LabLinks } from "@/components/lab-links";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -10,10 +11,11 @@ import {
   TrendingUp,
 } from "lucide-react";
 import {
-  EDITION_SLOTS,
+  getEditionSlot,
   formatKoreanDate,
   formatKstDateTime,
 } from "@/lib/constants";
+import { discussionChannel } from "@/lib/communities.mjs";
 import { getPublishedTrendBySlug } from "@/lib/queries";
 import {
   CategoryBadge,
@@ -58,7 +60,7 @@ export default async function TrendDetailPage({
   }
 
   const { item, briefing, relatedItems } = data;
-  const slotMeta = EDITION_SLOTS[briefing.editionSlot] ?? EDITION_SLOTS.special;
+  const slotMeta = getEditionSlot(briefing.editionSlot);
 
   return (
     <div className="mx-auto max-w-3xl space-y-12">
@@ -79,6 +81,8 @@ export default async function TrendDetailPage({
           {formatKstDateTime(item.publishedAt)} KST
         </span>
       </nav>
+
+      <LabLinks trend={item.slug} />
 
       {/* Focused High-Readability Deep-Dive Article */}
       <article className="obs-panel-strong relative overflow-hidden rounded-3xl">
@@ -207,7 +211,12 @@ export default async function TrendDetailPage({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <SourceBadge source={src.platform} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <SourceBadge source={src.platform} />
+                      <span className="text-xs text-[var(--ink-secondary)]">
+                        {discussionChannel(src.platform, src.discussionUrl ?? src.url)?.path}
+                      </span>
+                    </div>
                     <div className="flex items-center gap-2.5 font-mono text-[11px] text-[var(--ink-muted)]">
                       {typeof src.points === "number" && (
                         <span className="inline-flex items-center gap-0.5">

@@ -17,6 +17,7 @@ import {
   CATEGORY_META,
   SIGNAL_META,
   SOURCE_META,
+  SOURCE_LIST,
 } from "@/lib/constants";
 import type { PublishedTrendItem } from "@/lib/queries";
 import { TrendCard } from "./trend-card";
@@ -29,12 +30,7 @@ const TrendQuickDrawer = dynamic(
 const INITIAL_VISIBLE_COUNT = 12;
 const PAGE_INCREMENT = 12;
 
-const FILTER_SOURCES: SourcePlatform[] = [
-  "geeknews",
-  "hackernews",
-  "x",
-  "threads",
-];
+const FILTER_SOURCES = SOURCE_LIST.filter((source) => source !== "web");
 
 export function TrendExplorer({
   initialItems,
@@ -268,7 +264,7 @@ export function TrendExplorer({
 
         <div className="space-y-3.5 p-4 sm:p-5">
           {/* Row 1: Search + Channel Filter */}
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
               <input
@@ -314,6 +310,9 @@ export function TrendExplorer({
                 return (
                   <button
                     key={src}
+                    title={meta.label}
+                    aria-label={meta.label}
+                    aria-pressed={isSelected}
                     type="button"
                     onClick={() => setSource(isSelected ? "all" : src)}
                     className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono text-xs font-semibold transition-all ${
@@ -326,7 +325,7 @@ export function TrendExplorer({
                       className="h-1.5 w-1.5 rounded-full"
                       style={{ backgroundColor: meta.color }}
                     />
-                    {meta.shortLabel}
+                    {src === "reddit" || src === "arcalive" ? meta.label : meta.shortLabel}
                   </button>
                 );
               })}

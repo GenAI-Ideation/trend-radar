@@ -13,13 +13,16 @@ export function SiteFooter() {
             </p>
           </div>
           <p className="text-xs text-[var(--ink-muted)]">
-            GeekNews · Hacker News · X · Threads · 하루 4회 로컬 에이전트 자동 발행
+            GeekNews · Hacker News · Reddit · 아카라이브 · X · Threads · 매시 정각 조사
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-5 text-xs text-[var(--ink-secondary)]">
           <Link href="/" className="transition-colors hover:text-cyan-400">
             오늘의 브리핑
+          </Link>
+          <Link href="/lab" className="transition-colors hover:text-emerald-400">
+            실험실
           </Link>
           <Link href="/archive" className="transition-colors hover:text-cyan-400">
             아카이브

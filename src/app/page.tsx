@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { LabLinks } from "@/components/lab-links";
 import { ArrowRight, Calendar } from "lucide-react";
-import { EDITION_SLOTS, formatKoreanDate } from "@/lib/constants";
+import { getEditionSlot, formatKoreanDate } from "@/lib/constants";
 import { getHomePageData } from "@/lib/queries";
 import { ConvergenceSpotlight } from "@/components/convergence-spotlight";
 import { EmptyEditionState } from "@/components/empty-edition-state";
@@ -31,6 +32,8 @@ export default async function HomePage() {
       {/* Keynote Opening Hero + Interactive Orbital Signal Radar */}
       <HeroStage briefing={latestBriefing} items={heroItems} />
 
+      <LabLinks />
+
       {/* Top 3 Supernova Bento Spotlight */}
       <ConvergenceSpotlight items={heroItems} />
 
@@ -55,8 +58,7 @@ export default async function HomePage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {previousEditions.slice(0, 3).map((edition) => {
-              const slotMeta =
-                EDITION_SLOTS[edition.editionSlot] ?? EDITION_SLOTS.special;
+              const slotMeta = getEditionSlot(edition.editionSlot);
               return (
                 <Link
                   key={edition.id}

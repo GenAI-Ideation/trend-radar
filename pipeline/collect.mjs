@@ -7,7 +7,9 @@
  *  2. Hacker News Firebase API (topstories + beststories)
  *  3. Hacker News Algolia Search API (recent stories with points > 50)
  *
- * Deduplicates canonical URLs across GeekNews & HN, flags cross-channel overlap,
+ *  4. Verified community links from the local agent's public searches
+ *
+ * Deduplicates canonical URLs across sources and recent editions, flags overlap,
  * scores AI/tech relevance + community velocity, and outputs structured JSON.
  *
  * Usage:
@@ -17,6 +19,8 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { communitySearches, discussionChannel } from "../src/lib/communities.mjs";
 
 const USER_AGENT =
   "TrendRadarCollector/1.0 (+https://github.com/GenAI-Ideation/trend-radar)";
@@ -82,6 +86,10 @@ const AI_TECH_KEYWORDS = [
   "인공지능",
   "오픈소스",
   "개발",
+  "quantization",
+  "diffusion",
+  "workflow",
+  "vram",
   "추론",
   "코딩",
   "인프라",
@@ -96,7 +104,11 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--out" && argv[i + 1]) {
+    if (arg === "--site" && argv[i + 1]) {
+      opts.site = argv[++i].replace(/\/+$/, "");
+    } else if (arg === "--community-file" && argv[i + 1]) {
+      opts.communityFile = argv[++i];
+    } else if (arg === "--out" && argv[i + 1]) {
       opts.out = argv[++i];
     } else if (arg === "--limit" && argv[i + 1]) {
       opts.limit = Math.max(1, Math.min(200, Number(argv[++i]) || 50));
@@ -157,7 +169,7 @@ function cleanTrackingUrl(rawUrl) {
   }
 }
 
-function canonicalizeUrl(rawUrl) {
+export function canonicalizeUrl(rawUrl) {
   if (!rawUrl) return "";
   try {
     const url = new URL(rawUrl.trim());
@@ -177,6 +189,12 @@ function canonicalizeUrl(rawUrl) {
     for (const p of dropParams) {
       url.searchParams.delete(p);
     }
+    if (url.hostname === "reddit.com") {
+      const id = url.pathname.match(/^\/r\/[^/]+\/comments\/([a-z0-9]+)/i)?.[1];
+      if (id) return `reddit.com/comments/${id.toLowerCase()}`;
+    }
+    if (url.hostname === "arca.live") url.search = "";
+    url.searchParams.sort();
     const pathname = url.pathname.replace(/\/+$/, "") || "/";
     const search = url.searchParams.toString();
     return `${url.hostname}${pathname}${search ? `?${search}` : ""}`;
@@ -427,7 +445,7 @@ function computeRelevanceScore(candidate) {
   return { score, matchedKeywords };
 }
 
-function mergeCandidates(rawEntries) {
+export function mergeCandidates(rawEntries) {
   const byCanonicalUrl = new Map();
 
   for (const entry of rawEntries) {
@@ -519,10 +537,49 @@ function mergeCandidates(rawEntries) {
   });
 }
 
+export function hourlyEdition(now) {
+  const [editionDate, hour] = new Date(now.getTime() + 9 * 3600_000)
+    .toISOString().slice(0, 13).split("T");
+  return { editionDate, editionSlot: `h${hour}`, slug: `${editionDate}-h${hour}` };
+}
+
+export function communityEntries(posts) {
+  if (!Array.isArray(posts)) throw new Error("Community file must be an array");
+  return posts.map(({ platform, url, discussionUrl = url, title, publishedAt }) => {
+    if (!discussionChannel(platform, discussionUrl) || !/^https?:$/.test(new URL(url).protocol) ||
+        !title?.trim() || !publishedAt || !Number.isFinite(Date.parse(publishedAt))) {
+      throw new Error("Expected a verified community URL, title and publication date");
+    }
+    return { platform, url, discussionUrl, title: title.trim(), publishedAt: new Date(publishedAt).toISOString() };
+  });
+}
+
+export function removePublished(candidates, recent) {
+  const seen = new Set(recent.flatMap((item) => [
+    item.primaryUrl,
+    ...item.sources.flatMap((source) => [source.url, source.discussionUrl]),
+  ]).filter(Boolean).map(canonicalizeUrl));
+  return candidates.filter((item) =>
+    !seen.has(item.canonicalUrl) &&
+    !item.sources.some((source) => seen.has(canonicalizeUrl(source.discussionUrl)))
+  );
+}
+
 async function main() {
   const startedAt = Date.now();
   const opts = parseArgs(process.argv.slice(2));
+  if (process.argv.includes("--searches")) {
+    console.log(JSON.stringify(communitySearches, null, 2));
+    return;
+  }
   const errors = [];
+  const community = opts.communityFile
+    ? communityEntries(JSON.parse(await fs.readFile(opts.communityFile, "utf8")))
+    : [];
+  // An hourly publisher must be able to check for duplicates before proceeding.
+  const recent = opts.site
+    ? (await fetchJson(`${opts.site}/api/trends?limit=50&sort=recent`)).items
+    : [];
 
   const [gnRes, hnFbRes, hnAlgoliaRes] = await Promise.allSettled([
     collectGeekNews(),
@@ -546,7 +603,9 @@ async function main() {
     errors.push({ source: "hn_algolia", message: String(hnAlgoliaRes.reason) });
   }
 
-  const merged = mergeCandidates([...geeknews, ...hnFirebase, ...hnAlgolia])
+  const candidates = mergeCandidates([...geeknews, ...hnFirebase, ...hnAlgolia, ...community]);
+  const fresh = removePublished(candidates, recent);
+  const merged = fresh
     .sort((a, b) => {
       if (b.crossSourceCount !== a.crossSourceCount) {
         return b.crossSourceCount - a.crossSourceCount;
@@ -557,11 +616,16 @@ async function main() {
 
   const output = {
     collectedAt: new Date().toISOString(),
+    edition: hourlyEdition(new Date(startedAt)),
+    communitySearches,
+    recentTopics: recent.map(({ title, briefingSlug }) => ({ title, briefingSlug })),
     durationMs: Date.now() - startedAt,
     counts: {
       geeknewsRaw: geeknews.length,
       hnFirebaseRaw: hnFirebase.length,
       hnAlgoliaRaw: hnAlgolia.length,
+      communityRaw: community.length,
+      alreadyPublished: candidates.length - fresh.length,
       deduplicatedTotal: merged.length,
       crossChannelOverlap: merged.filter((c) => c.crossChannel).length,
     },
@@ -576,18 +640,20 @@ async function main() {
     await fs.mkdir(path.dirname(resolved), { recursive: true });
     await fs.writeFile(resolved, jsonText, "utf8");
     console.error(
-      `[collect] Saved ${merged.length} candidates (GeekNews=${geeknews.length}, HN-FB=${hnFirebase.length}, HN-Algolia=${hnAlgolia.length}, overlap=${output.counts.crossChannelOverlap}) -> ${resolved} in ${output.durationMs}ms`
+      `[collect] Saved ${merged.length} candidates (GeekNews=${geeknews.length}, HN-FB=${hnFirebase.length}, HN-Algolia=${hnAlgolia.length}, communities=${community.length}, seen=${output.counts.alreadyPublished}, overlap=${output.counts.crossChannelOverlap}) -> ${resolved} in ${output.durationMs}ms`
     );
   } else {
     process.stdout.write(`${jsonText}\n`);
   }
 
-  if (merged.length === 0) {
+  if (candidates.length === 0) {
     process.exitCode = 1;
   }
 }
 
-main().catch((err) => {
-  console.error("[collect] Fatal error:", err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error("[collect] Fatal error:", err);
+    process.exit(1);
+  });
+}

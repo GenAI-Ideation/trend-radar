@@ -6,7 +6,7 @@ import type {
 } from "@/db/schema";
 import {
   CATEGORY_META,
-  EDITION_SLOTS,
+  getEditionSlot,
   SIGNAL_META,
   SOURCE_META,
 } from "@/lib/constants";
@@ -64,7 +64,7 @@ export function CategoryBadge({ category }: { category: TrendCategory }) {
 }
 
 export function EditionSlotBadge({ slot }: { slot: EditionSlot }) {
-  const meta = EDITION_SLOTS[slot] ?? EDITION_SLOTS.special;
+  const meta = getEditionSlot(slot);
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cyan-700 dark:border-cyan-400/35 dark:bg-cyan-400/10 dark:text-cyan-300">
       <span>{meta.timeLabel}</span>

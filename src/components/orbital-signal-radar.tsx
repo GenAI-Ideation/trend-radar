@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { SourcePlatform, TrendCategory } from "@/db/schema";
-import { CATEGORY_META, SIGNAL_META, SOURCE_META } from "@/lib/constants";
+import { CATEGORY_META, SIGNAL_META, SOURCE_LIST, SOURCE_META } from "@/lib/constants";
 import type { PublishedTrendItem } from "@/lib/queries";
 
 const CENTER = 200;
@@ -20,16 +20,13 @@ const CATEGORY_ANGLES: Record<TrendCategory, number> = {
   industry: 232,
 };
 
-const CHANNEL_BEACONS: Array<{
-  platform: SourcePlatform;
-  label: string;
-  angleDeg: number;
-}> = [
-  { platform: "geeknews", label: "GN", angleDeg: -135 },
-  { platform: "hackernews", label: "HN", angleDeg: -45 },
-  { platform: "x", label: "X", angleDeg: 45 },
-  { platform: "threads", label: "TH", angleDeg: 135 },
-];
+const CHANNEL_BEACONS = SOURCE_LIST.filter((platform) => platform !== "web").map(
+  (platform, index, channels) => ({
+    platform,
+    label: SOURCE_META[platform].shortLabel,
+    angleDeg: -150 + (360 * index) / channels.length,
+  })
+);
 
 function hashSlug(slug: string): number {
   let h = 2166136261;

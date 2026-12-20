@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
-import { EDITION_SLOTS, formatKoreanDate } from "@/lib/constants";
+import { getEditionSlot, formatKoreanDate } from "@/lib/constants";
 import type { PublishedBriefing, PublishedTrendItem } from "@/lib/queries";
 import { OrbitalSignalRadar } from "./orbital-signal-radar";
 
@@ -46,7 +46,7 @@ export function HeroStage({
 }) {
   const [summaryOpen, setSummaryOpen] = useState(false);
 
-  const slotMeta = EDITION_SLOTS[briefing.editionSlot] ?? EDITION_SLOTS.special;
+  const slotMeta = getEditionSlot(briefing.editionSlot);
   const crossChannelCount = items.filter((i) => i.crossSourceCount >= 2).length;
   const peakScore =
     items.length > 0 ? Math.max(...items.map((i) => i.importanceScore)) : 0;

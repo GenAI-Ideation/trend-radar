@@ -1,18 +1,17 @@
 # Trend Radar Local Agent Pipeline
 
-Zero-paid-API-key local tooling designed to run on the owner's Mac mini (invoked 4x/day via Orca automation: `08:00`, `12:00`, `18:00`, `22:00 KST`).
-
-All scripts use Node.js 22+ built-in `fetch` and standard library modules with **zero external npm dependencies**.
+The existing Orca job runs at the top of each hour in Asia/Seoul. See [the hourly editorial procedure](HOURLY.md). Use Node.js 22+ and install the project's dependencies with `npm ci`. Collection and article reading use built-in modules. The CLI and API share the same Zod publishing schemas.
 
 ## End-to-End Local Curation Workflow
 
-1. **Collect structured candidates from GeekNews + Hacker News**:
+1. **Review technical discussions and collect candidates**. Use `node pipeline/collect.mjs --searches` for the public search targets on Reddit (LocalLLaMA, StableDiffusion, MachineLearning) and Arca Live (AI 그림, AI 채팅). Check the original post and place only verified links in a JSON array as shown in [HOURLY.md](HOURLY.md). Exclude unavailable sources. Do not scrape or bypass restrictions. Then run
    ```bash
-   node pipeline/collect.mjs --out /tmp/trend-candidates.json --limit 50
+   node pipeline/collect.mjs --site "$TREND_RADAR_URL" --community-file /tmp/community.json --out /tmp/trend-candidates.json --limit 150
    ```
    - Fetches GeekNews RSS/Atom (`https://news.hada.io/rss/news`).
    - Fetches Hacker News top + best stories (Firebase API) and recent high-score stories (`points > 50` via Algolia HN API).
-   - Deduplicates canonical URLs across platforms, flags `crossChannel: true` overlaps, and scores AI/tech relevance.
+   - Both flags are optional for standalone collection. `--community-file` merges reviewed discussions into the same pool, counting one platform per network. `--site` excludes canonical URLs and discussion links found in the 50 most recent items and returns their titles for editorial comparison. Review related stories even when URLs differ.
+   - If nothing new is verified, leave the last edition in place and still check the lab.
 
 2. **Supplement with X & Threads signals**:
    - The local agent runs web searches for trending AI/tech discussions on X (`site:x.com`) and Threads (`site:threads.net`), matching them against candidate topics or adding standalone high-signal items.
@@ -33,18 +32,16 @@ All scripts use Node.js 22+ built-in `fetch` and standard library modules with *
    node pipeline/validate-and-publish.mjs --file /tmp/briefing.json --dry-run
 
    # Live publish to Vercel (/api/ingest -> Neon Postgres upsert -> on-demand cache revalidation)
-   TREND_RADAR_URL="https://trend-radar.vercel.app" \
-   INGEST_API_SECRET="your-secret" \
-   node pipeline/validate-and-publish.mjs --file /tmp/briefing.json
+   node --env-file="$HOME/.config/trend-radar/env" pipeline/validate-and-publish.mjs --file /tmp/briefing.json
    ```
 
 ## Payload Contract (`POST /api/ingest`)
 
 - `publish`: `boolean` (default `false`; set `true` to publish immediately and trigger Next.js cache revalidation)
 - `briefing`:
-  - `slug`: lowercase kebab-case unique key (e.g. `2026-12-12-morning`)
+  - `slug`: `YYYY-MM-DD-hHH` for an hourly edition (e.g. `2026-12-20-h09`). Every item slug must start with this key plus `-`. A second publish of that hour returns 409.
   - `editionDate`: `YYYY-MM-DD`
-  - `editionSlot`: `"morning" | "midday" | "evening" | "night" | "special"`
+  - `editionSlot`: `h00` through `h23` in KST. Historical `morning`, `midday`, `evening`, `night` and `special` remain supported.
   - `title`: Korean editorial headline
   - `subtitle`: 1-2 sentence Korean deck
   - `executiveSummary`: 3-5 line Korean editorial overview
@@ -57,13 +54,29 @@ All scripts use Node.js 22+ built-in `fetch` and standard library modules with *
   - `oneLiner`: concise 1-sentence Korean summary
   - `deepDive`: Markdown analysis (context, technical significance, practical takeaways)
   - `whyItMatters`: practical impact callout
-  - `communityPulse` (optional): synthesis of GeekNews / HN / X / Threads reactions
+  - `communityPulse` (optional): synthesis of verified community reactions
   - `category`: `"ai-models" | "agents" | "dev-tools" | "infra" | "product" | "open-source" | "industry"`
   - `tags`: `string[]`
   - `importanceScore`: integer `1..100`
   - `signalStrength`: `"breaking" | "trending" | "notable" | "deep-read"`
   - `crossSourceCount` (optional): integer `1..10` (auto-derived from unique source platforms if omitted)
-  - `primarySource`: `"geeknews" | "hackernews" | "x" | "threads" | "web"`
+  - `primarySource`: `"geeknews" | "hackernews" | "reddit" | "arcalive" | "x" | "threads" | "web"`
+  - Reddit and Arca Live sources require a direct HTTPS discussion URL on a monitored channel, in `discussionUrl` or `url`. Use `arcalive` for both Arca Live boards.
   - `primaryUrl`: valid `http(s)://` URL
   - `sources`: non-empty array of `{ platform, url, discussionUrl?, title?, author?, points?, comments?, excerpt? }`
 - `run` (optional): `{ runKey, status, sourcesScanned, durationMs?, notes? }` for idempotent run telemetry.
+
+## Independent experiment updates
+
+`POST /api/lab` uses the same bearer secret. Only published stories in published editions are eligible. One report per story, with a stable link at `/lab?trend=<trendSlug>`. See [sample-experiment.json](sample-experiment.json).
+
+```sh
+node pipeline/validate-and-publish.mjs --lab --file pipeline/sample-experiment.json --dry-run
+node --env-file="$HOME/.config/trend-radar/env" pipeline/validate-and-publish.mjs --lab --file "$WORK/lab.json"
+```
+
+- Submit `{ trendSlug, revision, experiment }`. Use revision 0 for a new idea. For updates, read `GET /api/lab?trend=<trendSlug>` and pass the current revision. A stale write or reopening a completed report returns 409. Never republish the parent edition for lab updates.
+- Each experiment includes `status`, `title`, `hypothesis`, `method` (one to eight steps), `criterion`. The `idea` status has no results. Both `running` and `blocked` require `progress`.
+- For `completed`, remove `progress`, supply `result`, `limitations`, and a `verdict` of `supported`, `refuted` or `inconclusive`. Include actual conditions and sample size. Optional `comparison` is `{ metric, unit, baseline: { label, value }, variant: { label, value } }` using nonnegative numbers in the same unit. Optional `codeUrl` links to a script under this repo's `pipeline/experiments/`. No API executes code.
+- `GET /api/lab?status=running&page=1` lists active experiments (12 per page, `hasMore` for the next page). Use the same endpoint to verify stored results. Only the experiment is updated. `GET /api/trends?source=reddit` also matches secondary sources.
+- Reproduce the local JSX context experiment from the repository root with `node pipeline/experiments/jsx-context.mjs` (Git history through 7f295e3 required). Reproduce the numerical tile-boundary experiment with `node pipeline/experiments/tile-boundary.mjs`. Run regression tests with `node --test pipeline/*.test.mjs`.

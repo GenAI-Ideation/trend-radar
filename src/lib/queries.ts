@@ -4,6 +4,7 @@ import { and, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
 import {
   briefings,
+  labExperiments,
   trendItems,
   type BriefingRecord,
   type EditionSlot,
@@ -13,7 +14,7 @@ import {
   type TrendItemRecord,
   type TrendSourceLink,
 } from "@/db/schema";
-import type { TrendsQuery } from "@/lib/ingest-schema";
+import type { LabQuery, TrendsQuery } from "@/lib/ingest-schema";
 
 export interface PublishedBriefing {
   id: string;
@@ -672,7 +673,10 @@ export async function queryPublishedTrends(params: TrendsQuery): Promise<{
     conditions.push(eq(trendItems.category, params.category));
   }
   if (params.source) {
-    conditions.push(eq(trendItems.primarySource, params.source));
+    const source = JSON.stringify([{ platform: params.source }]);
+    conditions.push(
+      sql`(${trendItems.primarySource} = ${params.source} OR ${trendItems.sources} @> ${source}::jsonb)`
+    );
   }
   if (params.signal) {
     conditions.push(eq(trendItems.signalStrength, params.signal));
@@ -740,6 +744,52 @@ export async function queryPublishedTrends(params: TrendsQuery): Promise<{
     throw error;
   }
 }
+
+const getCachedExperiments = unstable_cache(
+  async ({ trend, status, page, briefing, limit }: LabQuery & { briefing?: string; limit: number }) => {
+    const rows = await getDb()
+      .select({
+        trendSlug: trendItems.slug,
+        trendTitle: trendItems.title,
+        briefingSlug: briefings.slug,
+        experiment: labExperiments.experiment,
+        revision: labExperiments.revision,
+        updatedAt: labExperiments.updatedAt,
+      })
+      .from(labExperiments)
+      .innerJoin(trendItems, eq(labExperiments.trendId, trendItems.id))
+      .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+      .where(and(
+        eq(trendItems.status, "published"),
+        eq(briefings.status, "published"),
+        trend ? eq(trendItems.slug, trend) : undefined,
+        briefing ? eq(briefings.slug, briefing) : undefined,
+        status ? sql`${labExperiments.experiment}->>'status' = ${status}` : undefined
+      ))
+      .orderBy(desc(labExperiments.updatedAt), desc(labExperiments.trendId))
+      .limit(limit + 1)
+      .offset((page - 1) * limit);
+    return {
+      experiments: rows.slice(0, limit).map((row) => ({ ...row, updatedAt: row.updatedAt.toISOString() })),
+      hasMore: rows.length > limit,
+    };
+  },
+  ["lab-experiments"],
+  { tags: ["lab", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
+);
+
+export async function getExperiments(query: Partial<LabQuery> & { briefing?: string; limit?: number } = {}) {
+  const empty = { experiments: [], hasMore: false };
+  if (!isDatabaseConfigured()) return empty;
+  try {
+    return await getCachedExperiments({ page: 1, limit: 12, ...query });
+  } catch (error) {
+    if (isRelationMissingError(error)) return empty;
+    throw error;
+  }
+}
+
+export type LabEntry = Awaited<ReturnType<typeof getExperiments>>["experiments"][number];
 
 export async function getHealthStatus(): Promise<{
   ok: boolean;
