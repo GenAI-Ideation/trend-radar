@@ -8,6 +8,7 @@ import { briefings, ingestRuns, trendItems } from "@/db/schema";
 import { getSiteUrl } from "@/lib/constants";
 import { verifyBearerSecret } from "@/lib/ingest-auth";
 import { ingestPayloadSchema } from "@/lib/ingest-schema";
+import { dispatchBriefingNotifications } from "@/lib/notifications";
 
 export async function POST(request: NextRequest) {
   const startedAt = performance.now();
@@ -239,33 +240,82 @@ export async function POST(request: NextRequest) {
       ];
 
       const origin = (request.nextUrl.origin || getSiteUrl()).replace(/\/+$/, "");
-      if (/^https?:\/\//.test(origin)) {
-        const pathsToWarm = [...warmedPaths];
-        after(async () => {
-          const warmStart = performance.now();
-          let okCount = 0;
-          await Promise.allSettled(
-            pathsToWarm.map(async (routePath) => {
-              try {
-                const res = await fetch(`${origin}${routePath}`, {
-                  headers: {
-                    "user-agent": "trend-radar-cache-warmer/1.0",
-                  },
-                  signal: AbortSignal.timeout(15_000),
-                });
-                // Drain body so the route finishes rendering into ISR cache cleanly
-                await res.arrayBuffer();
-                if (res.ok) okCount += 1;
-              } catch (warmErr) {
-                console.warn(`[POST /api/ingest] warmup failed for ${routePath}:`, warmErr);
-              }
-            })
+      const notificationPayload = {
+        id: upsertedBriefing.id,
+        slug: upsertedBriefing.slug,
+        editionDate: briefing.editionDate,
+        editionSlot: briefing.editionSlot,
+        title: briefing.title,
+        subtitle: briefing.subtitle,
+        executiveSummary: briefing.executiveSummary,
+        keyTakeaways: briefing.keyTakeaways,
+        itemCount: items.length,
+        items: items.map((item) => {
+          const uniquePlatforms = new Set<string>([
+            item.primarySource,
+            ...item.sources.map((s) => s.platform),
+          ]);
+          return {
+            slug: item.slug,
+            title: item.title,
+            oneLiner: item.oneLiner,
+            category: item.category,
+            importanceScore: item.importanceScore,
+            crossSourceCount: hourly
+              ? uniquePlatforms.size
+              : item.crossSourceCount ?? uniquePlatforms.size,
+          };
+        }),
+      };
+
+      const pathsToWarm = [...warmedPaths];
+      after(async () => {
+        const tasks: Array<Promise<unknown>> = [
+          dispatchBriefingNotifications(notificationPayload, {
+            baseUrl: /^https?:\/\//.test(origin) ? origin : getSiteUrl(),
+          }).catch((dispatchErr) => {
+            console.error("[POST /api/ingest] notification dispatch failed:", dispatchErr);
+          }),
+        ];
+
+        if (/^https?:\/\//.test(origin)) {
+          tasks.push(
+            (async () => {
+              const warmStart = performance.now();
+              let okCount = 0;
+              await Promise.allSettled(
+                pathsToWarm.map(async (routePath) => {
+                  try {
+                    const res = await fetch(`${origin}${routePath}`, {
+                      headers: {
+                        "user-agent": "trend-radar-cache-warmer/1.0",
+                      },
+                      signal: AbortSignal.timeout(15_000),
+                    });
+                    // Drain body so the route finishes rendering into ISR cache cleanly
+                    await res.arrayBuffer();
+                    if (res.ok) okCount += 1;
+                  } catch (warmErr) {
+                    console.warn(
+                      `[POST /api/ingest] warmup failed for ${routePath}:`,
+                      warmErr
+                    );
+                  }
+                })
+              );
+              metric(
+                "ingest.warmup_duration_ms",
+                Math.round(performance.now() - warmStart),
+                {
+                  outcome: okCount === pathsToWarm.length ? "success" : "partial",
+                }
+              );
+            })()
           );
-          metric("ingest.warmup_duration_ms", Math.round(performance.now() - warmStart), {
-            outcome: okCount === pathsToWarm.length ? "success" : "partial",
-          });
-        });
-      }
+        }
+
+        await Promise.allSettled(tasks);
+      });
     }
 
     outcome = publish ? "published" : "draft_saved";

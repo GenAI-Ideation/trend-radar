@@ -94,6 +94,43 @@ async function runSchemaMigrations(databaseUrl: string): Promise<void> {
   await sql`CREATE INDEX IF NOT EXISTS "trend_items_status_score_idx" ON "trend_items" USING btree ("status", "importance_score")`;
 
   await sql`CREATE INDEX IF NOT EXISTS "ingest_runs_briefing_id_idx" ON "ingest_runs" USING btree ("briefing_id")`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS "subscribers" (
+      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+      "email" text NOT NULL,
+      "status" text DEFAULT 'pending' NOT NULL,
+      "cadence" text DEFAULT 'daily_morning' NOT NULL,
+      "verify_token" text NOT NULL,
+      "unsubscribe_token" text NOT NULL,
+      "verified_at" timestamp with time zone,
+      "unsubscribed_at" timestamp with time zone,
+      "last_sent_edition_date" text,
+      "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+      "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+      CONSTRAINT "subscribers_email_unique" UNIQUE("email"),
+      CONSTRAINT "subscribers_verify_token_unique" UNIQUE("verify_token"),
+      CONSTRAINT "subscribers_unsubscribe_token_unique" UNIQUE("unsubscribe_token")
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS "subscribers_status_cadence_idx" ON "subscribers" USING btree ("status", "cadence")`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS "delivery_logs" (
+      "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+      "briefing_id" uuid NOT NULL,
+      "channel" text NOT NULL,
+      "recipient_key" text NOT NULL,
+      "status" text NOT NULL,
+      "provider_message_id" text,
+      "error_message" text,
+      "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+      CONSTRAINT "delivery_logs_briefing_id_briefings_id_fk"
+        FOREIGN KEY ("briefing_id") REFERENCES "briefings"("id") ON DELETE CASCADE ON UPDATE NO ACTION
+    )
+  `;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS "delivery_logs_briefing_channel_recipient_uidx" ON "delivery_logs" ("briefing_id", "channel", "recipient_key")`;
+  await sql`CREATE INDEX IF NOT EXISTS "delivery_logs_briefing_id_idx" ON "delivery_logs" USING btree ("briefing_id")`;
 }
 
 /**

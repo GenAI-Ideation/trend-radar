@@ -2,11 +2,13 @@ import Link from "next/link";
 import { LabLinks } from "@/components/lab-links";
 import { ArrowRight, Calendar } from "lucide-react";
 import { getEditionSlot, formatKoreanDate } from "@/lib/constants";
+import { getPublicTelegramUrl } from "@/lib/notifications";
 import { getHomePageData } from "@/lib/queries";
 import { ConvergenceSpotlight } from "@/components/convergence-spotlight";
 import { EmptyEditionState } from "@/components/empty-edition-state";
 import { HeroStage } from "@/components/hero-stage";
 import { SignalTicker } from "@/components/signal-ticker";
+import { SubscribeBanner } from "@/components/subscribe-banner";
 import { TrendExplorer } from "@/components/trend-explorer";
 
 export const revalidate = 3600;
@@ -39,6 +41,9 @@ export default async function HomePage() {
 
       {/* Visual Signal Spectrum + Interactive Card/List Explorer + Quick-Read Drawer */}
       <TrendExplorer initialItems={radarItems} />
+
+      {/* Email (Resend) & Telegram Auto-Briefing Subscription */}
+      <SubscribeBanner telegramUrl={getPublicTelegramUrl()} />
 
       {/* Previous Editions Strip (Only shown when past editions exist to avoid duplication) */}
       {previousEditions.length > 0 && (

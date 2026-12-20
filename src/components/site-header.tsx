@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FlaskConical, Orbit, Rss } from "lucide-react";
+import { Bell, FlaskConical, Orbit, Rss } from "lucide-react";
 import { SITE_NAME, formatKstShortTime } from "@/lib/constants";
 import { getLatestPublishedAt } from "@/lib/queries";
 import { ThemeToggle } from "./theme-toggle";
@@ -65,6 +65,13 @@ export async function SiteHeader() {
               </span>
             </div>
           )}
+          <Link
+            href="/#subscribe"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-700 transition-colors hover:border-cyan-400 hover:bg-cyan-500/15 dark:text-cyan-300"
+          >
+            <Bell className="h-3.5 w-3.5" />
+            <span>구독</span>
+          </Link>
           <ThemeToggle />
         </div>
       </div>

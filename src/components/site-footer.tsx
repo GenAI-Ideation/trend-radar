@@ -27,6 +27,9 @@ export function SiteFooter() {
           <Link href="/archive" className="transition-colors hover:text-cyan-400">
             아카이브
           </Link>
+          <Link href="/#subscribe" className="transition-colors hover:text-cyan-400">
+            구독하기
+          </Link>
           <a href="/rss.xml" className="font-mono transition-colors hover:text-amber-400">
             RSS
           </a>
