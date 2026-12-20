@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LabLinks } from "@/components/lab-links";
 import { notFound } from "next/navigation";
 import {
   ArrowDown,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import {
   CATEGORY_META,
-  EDITION_SLOTS,
+  getEditionSlot,
   SIGNAL_META,
   SOURCE_META,
   formatKoreanDate,
@@ -58,8 +59,8 @@ export default async function BriefingDetailPage({
   }
 
   const { briefing, items, previousBriefing, nextBriefing } = data;
-  const slot = EDITION_SLOTS[briefing.editionSlot];
-  const SlotIcon = ["night", "evening"].includes(briefing.editionSlot) ? Moon : Sun;
+  const slot = getEditionSlot(briefing.editionSlot);
+  const SlotIcon = /^(night|evening|h0[0-5]|h1[89]|h2[0-3])$/.test(briefing.editionSlot) ? Moon : Sun;
   const publishedTime =
     briefing.publishedAt &&
     new Date(briefing.publishedAt).toLocaleTimeString("ko-KR", {
@@ -162,6 +163,8 @@ export default async function BriefingDetailPage({
           </p>
         </details>
       </section>
+
+      <LabLinks briefing={briefing.slug} />
 
       {items.length > 0 && (
         <div

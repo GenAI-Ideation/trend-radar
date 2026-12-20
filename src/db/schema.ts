@@ -7,8 +7,9 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Experiment, IngestPayload } from "@/lib/ingest-schema";
 
-export type EditionSlot = "morning" | "midday" | "evening" | "night" | "special";
+export type EditionSlot = IngestPayload["briefing"]["editionSlot"];
 export type BriefingStatus = "draft" | "published" | "archived";
 export type TrendItemStatus = "draft" | "published";
 export type TrendCategory =
@@ -20,7 +21,7 @@ export type TrendCategory =
   | "open-source"
   | "industry";
 export type SignalStrength = "breaking" | "trending" | "notable" | "deep-read";
-export type SourcePlatform = "geeknews" | "hackernews" | "x" | "threads" | "web";
+export type SourcePlatform = IngestPayload["items"][number]["primarySource"];
 export type IngestRunStatus = "success" | "partial" | "failed";
 
 export interface TrendSourceLink {
@@ -96,6 +97,17 @@ export const trendItems = pgTable(
     index("trend_items_status_idx").on(table.status),
     index("trend_items_status_score_idx").on(table.status, table.importanceScore),
   ]
+);
+
+export const labExperiments = pgTable(
+  "lab_experiments",
+  {
+    trendId: uuid("trend_id").primaryKey().references(() => trendItems.id, { onDelete: "cascade" }),
+    experiment: jsonb("experiment").$type<Experiment>().notNull(),
+    revision: integer("revision").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("lab_experiments_updated_at_idx").on(table.updatedAt)]
 );
 
 export const ingestRuns = pgTable(

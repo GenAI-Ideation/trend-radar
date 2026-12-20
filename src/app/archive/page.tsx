@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Calendar } from "lucide-react";
-import { EDITION_SLOTS, formatKoreanDate } from "@/lib/constants";
+import { getEditionSlot, formatKoreanDate } from "@/lib/constants";
 import { getArchiveData, type PublishedBriefing } from "@/lib/queries";
 import { ArchiveTelemetry } from "@/components/archive-telemetry";
 import { EditionSlotBadge } from "@/components/badges";
@@ -82,9 +82,7 @@ export default async function ArchivePage() {
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {groupedByDate[dateStr].map((briefing) => {
-                    const slotMeta =
-                      EDITION_SLOTS[briefing.editionSlot] ??
-                      EDITION_SLOTS.special;
+                    const slotMeta = getEditionSlot(briefing.editionSlot);
                     return (
                       <Link
                         key={briefing.id}

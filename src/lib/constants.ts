@@ -8,7 +8,7 @@ import type {
 export const SITE_NAME = "TREND RADAR";
 export const SITE_TAGLINE = "지능 폭발의 최전선을 관측하는 AI · 기술 시그널 관측소";
 export const SITE_DESCRIPTION =
-  "GeekNews, Hacker News, X, Threads에서 터져 나오는 AI·에이전트·인프라 특이점 신호를 로컬 에이전트가 직접 읽고 실시간 한국어로 큐레이션하는 Intelligence Explosion Observatory.";
+  "GeekNews, Hacker News, Reddit, 아카라이브, X, Threads의 기술 소식을 매시간 살펴봅니다. 한국어 브리핑과 직접 검증한 실험 결과를 만나보세요.";
 
 export function getSiteUrl(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -24,10 +24,7 @@ export function getSiteUrl(): string {
   return "http://localhost:3000";
 }
 
-export const EDITION_SLOTS: Record<
-  EditionSlot,
-  { label: string; timeLabel: string; shortLabel: string; code: string }
-> = {
+const EDITION_SLOTS = {
   morning: {
     label: "모닝 에디션",
     timeLabel: "08:00 KST",
@@ -59,6 +56,17 @@ export const EDITION_SLOTS: Record<
     code: "SPECIAL",
   },
 };
+
+export function getEditionSlot(slot: EditionSlot) {
+  if (slot in EDITION_SLOTS) return EDITION_SLOTS[slot as keyof typeof EDITION_SLOTS];
+  const hour = slot.slice(1);
+  return {
+    label: `${hour}시 브리핑`,
+    timeLabel: `${hour}:00 KST`,
+    shortLabel: `${hour}시`,
+    code: slot.toUpperCase(),
+  };
+}
 
 export const CATEGORY_META: Record<
   TrendCategory,
@@ -141,6 +149,20 @@ export const SOURCE_META: Record<
     badgeClass:
       "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-300",
   },
+  reddit: {
+    label: "Reddit",
+    shortLabel: "RD",
+    color: "#FB923C",
+    badgeClass:
+      "border-orange-500/35 bg-orange-500/10 text-orange-700 dark:text-orange-300",
+  },
+  arcalive: {
+    label: "아카라이브",
+    shortLabel: "AR",
+    color: "#818CF8",
+    badgeClass:
+      "border-indigo-500/35 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
+  },
   x: {
     label: "X",
     shortLabel: "X",
@@ -167,6 +189,8 @@ export const SOURCE_META: Record<
 export const SOURCE_LIST: SourcePlatform[] = [
   "geeknews",
   "hackernews",
+  "reddit",
+  "arcalive",
   "x",
   "threads",
   "web",

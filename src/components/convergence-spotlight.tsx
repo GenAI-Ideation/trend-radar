@@ -48,7 +48,7 @@ export function ConvergenceSpotlight({
   if (items.length === 0) return null;
 
   const crossItems = items.filter((item) => item.crossSourceCount >= 2);
-  const featured = (crossItems.length > 0 ? crossItems : items).slice(0, 3);
+  const featured = [...crossItems, ...items.filter((item) => item.crossSourceCount < 2)].slice(0, 3);
   const [lead, ...flanking] = featured;
   const leadSignal = SIGNAL_META[lead.signalStrength] ?? SIGNAL_META.notable;
 
@@ -74,7 +74,7 @@ export function ConvergenceSpotlight({
           viewport={{ once: true, margin: "-40px" }}
           transition={{ duration: 0.4 }}
           onMouseMove={handleSpotlightMove}
-          className="spotlight-card group relative flex flex-col justify-between overflow-hidden rounded-3xl hover:-translate-y-1 lg:col-span-7"
+          className={`spotlight-card group relative flex flex-col justify-between overflow-hidden rounded-3xl hover:-translate-y-1 ${flanking.length ? "lg:col-span-7" : "lg:col-span-12 lg:grid lg:grid-cols-2 lg:items-center"}`}
         >
           {/* Full-Bleed Editorial SVG Thumbnail */}
           <Link
@@ -151,7 +151,7 @@ export function ConvergenceSpotlight({
         </motion.article>
 
         {/* Flanking 2 Visual Feature Cards */}
-        <div className="flex flex-col gap-5 lg:col-span-5">
+        <div className="flex flex-col gap-5 empty:hidden lg:col-span-5">
           {flanking.map((item, idx) => {
             const sig = SIGNAL_META[item.signalStrength] ?? SIGNAL_META.notable;
             return (
@@ -166,7 +166,7 @@ export function ConvergenceSpotlight({
               >
                 <Link
                   href={`/trends/${item.slug}`}
-                  className="relative block h-36 w-full"
+                  className={`relative block w-full ${flanking.length === 1 ? "aspect-[24/11]" : "h-36"}`}
                 >
                   <SignalArtwork
                     slug={item.slug}

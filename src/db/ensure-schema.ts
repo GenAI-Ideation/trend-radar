@@ -57,6 +57,16 @@ async function runSchemaMigrations(databaseUrl: string): Promise<void> {
   `;
 
   await sql`
+    CREATE TABLE IF NOT EXISTS "lab_experiments" (
+      "trend_id" uuid PRIMARY KEY REFERENCES "trend_items"("id") ON DELETE CASCADE,
+      "experiment" jsonb NOT NULL,
+      "revision" integer DEFAULT 1 NOT NULL,
+      "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS "lab_experiments_updated_at_idx" ON "lab_experiments" ("updated_at")`;
+
+  await sql`
     CREATE TABLE IF NOT EXISTS "ingest_runs" (
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
       "run_key" text NOT NULL,

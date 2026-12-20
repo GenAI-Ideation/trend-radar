@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Orbit, Rss } from "lucide-react";
+import { FlaskConical, Orbit, Rss } from "lucide-react";
 import { SITE_NAME, formatKstShortTime } from "@/lib/constants";
 import { getLatestPublishedAt } from "@/lib/queries";
 import { ThemeToggle } from "./theme-toggle";
@@ -15,7 +15,7 @@ export async function SiteHeader() {
             <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-500/35 bg-cyan-500/10 text-cyan-600 shadow-[0_0_20px_-6px_rgba(34,211,238,0.6)] transition-transform duration-300 group-hover:scale-105 dark:border-cyan-400/40 dark:text-cyan-300">
               <Orbit className="h-4 w-4 transition-transform duration-700 group-hover:rotate-90" />
             </span>
-            <span className="font-display text-xs font-bold tracking-widest text-[var(--ink-primary)] max-[365px]:sr-only sm:text-sm sm:tracking-[0.18em]">
+            <span className="font-display text-xs font-bold tracking-widest text-[var(--ink-primary)] max-[455px]:sr-only sm:text-sm sm:tracking-[0.18em]">
               {SITE_NAME}
             </span>
           </Link>
@@ -29,6 +29,13 @@ export async function SiteHeader() {
               className="rounded-lg px-3 py-1.5 text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-cyan-600 dark:hover:text-cyan-300"
             >
               <span className="max-sm:sr-only">오늘의 </span>브리핑
+            </Link>
+            <Link
+              href="/lab"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+            >
+              <FlaskConical className="hidden size-4 text-emerald-700 sm:block dark:text-emerald-300" />
+              실험실
             </Link>
             <Link
               href="/archive"
@@ -48,7 +55,7 @@ export async function SiteHeader() {
 
         <div className="flex items-center gap-2.5">
           {latestPublishedAt && (
-            <div className="hidden items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3 py-1 text-xs md:flex">
+            <div className="hidden items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3 py-1 text-xs lg:flex">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />

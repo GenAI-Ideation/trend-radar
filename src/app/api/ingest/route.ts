@@ -1,28 +1,13 @@
-import crypto from "node:crypto";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { metric } from "@vercel/functions";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema } from "@/db/ensure-schema";
 import { briefings, ingestRuns, trendItems } from "@/db/schema";
 import { getSiteUrl } from "@/lib/constants";
+import { verifyBearerSecret } from "@/lib/ingest-auth";
 import { ingestPayloadSchema } from "@/lib/ingest-schema";
-
-function verifyBearerSecret(authHeader: string | null, expectedSecret: string): boolean {
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false;
-  }
-  const token = authHeader.slice("Bearer ".length).trim();
-  if (!token) return false;
-
-  const actualBuf = Buffer.from(token, "utf8");
-  const expectedBuf = Buffer.from(expectedSecret, "utf8");
-  if (actualBuf.length !== expectedBuf.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(actualBuf, expectedBuf);
-}
 
 export async function POST(request: NextRequest) {
   const startedAt = performance.now();
@@ -92,8 +77,9 @@ export async function POST(request: NextRequest) {
         : now
       : null;
 
+    const hourly = briefing.editionSlot.startsWith("h");
     const derivedSourcesCovered =
-      briefing.sourcesCovered && briefing.sourcesCovered.length > 0
+      !hourly && briefing.sourcesCovered && briefing.sourcesCovered.length > 0
         ? briefing.sourcesCovered
         : Array.from(
             new Set(
@@ -104,58 +90,38 @@ export async function POST(request: NextRequest) {
             )
           );
 
-    const [upsertedBriefing] = await db
-      .insert(briefings)
-      .values({
-        slug: briefing.slug,
-        editionDate: briefing.editionDate,
-        editionSlot: briefing.editionSlot,
-        title: briefing.title,
-        subtitle: briefing.subtitle,
-        executiveSummary: briefing.executiveSummary,
-        keyTakeaways: briefing.keyTakeaways,
-        sourcesCovered: derivedSourcesCovered,
-        itemCount: items.length,
-        status: targetStatus,
-        publishedAt,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: briefings.slug,
-        set: {
-          editionDate: briefing.editionDate,
-          editionSlot: briefing.editionSlot,
-          title: briefing.title,
-          subtitle: briefing.subtitle,
-          executiveSummary: briefing.executiveSummary,
-          keyTakeaways: briefing.keyTakeaways,
-          sourcesCovered: derivedSourcesCovered,
-          itemCount: items.length,
-          status: targetStatus,
-          publishedAt,
-          updatedAt: now,
-        },
-      })
-      .returning({
-        id: briefings.id,
-        slug: briefings.slug,
-        status: briefings.status,
-      });
+    const [existing] = hourly
+      ? await db.select({ status: briefings.status }).from(briefings).where(eq(briefings.slug, briefing.slug))
+      : [];
+    if (existing?.status === "published") {
+      outcome = "conflict";
+      return NextResponse.json({ error: "Hourly edition already published." }, { status: 409 });
+    }
 
-    const dedupedItems = Array.from(
-      new Map(items.map((item) => [item.slug, item])).values()
-    );
+    const edition = {
+      ...briefing,
+      sourcesCovered: derivedSourcesCovered,
+      itemCount: items.length,
+      status: targetStatus,
+      publishedAt,
+      updatedAt: now,
+    };
+    const insertEdition = db.insert(briefings).values(edition);
+    const newHour = hourly && !existing;
+    const writeEdition = newHour
+      ? insertEdition
+      : insertEdition.onConflictDoUpdate({ target: briefings.slug, set: edition });
+    const briefingId = sql`(select id from briefings where slug = ${briefing.slug})`;
 
-    const itemValues = dedupedItems.map((item) => {
+    const itemValues = items.map((item) => {
       const uniquePlatforms = new Set<string>([
         item.primarySource,
         ...item.sources.map((s) => s.platform),
       ]);
-      const crossSourceCount =
-        item.crossSourceCount ?? Math.max(1, uniquePlatforms.size);
+      const crossSourceCount = hourly ? uniquePlatforms.size : item.crossSourceCount ?? uniquePlatforms.size;
 
       return {
-        briefingId: upsertedBriefing.id,
+        briefingId,
         slug: item.slug,
         title: item.title,
         originalTitle: item.originalTitle ?? null,
@@ -177,11 +143,10 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    if (itemValues.length > 0) {
-      await db
-        .insert(trendItems)
-        .values(itemValues)
-        .onConflictDoUpdate({
+    const insertItems = db.insert(trendItems).values(itemValues);
+    const writeItems = newHour
+      ? insertItems
+      : insertItems.onConflictDoUpdate({
           target: trendItems.slug,
           set: {
             briefingId: sql`excluded.briefing_id`,
@@ -204,14 +169,13 @@ export async function POST(request: NextRequest) {
             updatedAt: sql`excluded.updated_at`,
           },
         });
-    }
 
     const runKey = run?.runKey ?? `${briefing.slug}:${targetStatus}`;
-    await db
+    const writeRun = db
       .insert(ingestRuns)
       .values({
         runKey,
-        briefingId: upsertedBriefing.id,
+        briefingId,
         status: run?.status ?? "success",
         sourcesScanned: run?.sourcesScanned ?? {},
         itemsIngested: items.length,
@@ -221,7 +185,7 @@ export async function POST(request: NextRequest) {
       .onConflictDoUpdate({
         target: ingestRuns.runKey,
         set: {
-          briefingId: upsertedBriefing.id,
+          briefingId,
           status: run?.status ?? "success",
           sourcesScanned: run?.sourcesScanned ?? {},
           itemsIngested: items.length,
@@ -230,6 +194,9 @@ export async function POST(request: NextRequest) {
           notes: run?.notes ?? null,
         },
       });
+
+    // Neon executes the batch in one transaction. No half-published hourly editions.
+    const [[upsertedBriefing]] = await db.batch([writeEdition.returning(), writeItems, writeRun]);
 
     let revalidated = false;
     let warmedPaths: string[] = [];
@@ -303,6 +270,11 @@ export async function POST(request: NextRequest) {
       warmedPaths,
     });
   } catch (error) {
+    if ((error as { cause?: { code?: string } }).cause?.code === "23505" ||
+        (error as { code?: string }).code === "23505") {
+      outcome = "conflict";
+      return NextResponse.json({ error: "Edition or story slug already exists." }, { status: 409 });
+    }
     outcome = "error";
     console.error("[POST /api/ingest] unexpected error:", error);
     return NextResponse.json(

@@ -1,10 +1,8 @@
 import { Clock, Cpu, Globe, Layers, Orbit } from "lucide-react";
 
 const SCHEDULE_SLOTS = [
-  { time: "08:00", name: "모닝 에디션", desc: "밤사이 글로벌 AI · HN 특이점 신호 정리" },
-  { time: "12:00", name: "미드데이 에디션", desc: "오전 GeekNews · 커뮤니티 급상승 포착" },
-  { time: "18:00", name: "이브닝 에디션", desc: "실무 · 오픈소스 · 에이전트 핵심 브리핑" },
-  { time: "22:00", name: "나이트 에디션", desc: "오늘의 다중 채널 교차 수렴 심층 리캡" },
+  { time: "매시 정각", name: "기술 브리핑", desc: "원문과 커뮤니티 토론을 읽고 새로 확인한 소식을 발행합니다." },
+  { time: "수시", name: "브레인스토밍 랩", desc: "기사에서 뽑은 가설을 실험하고 결과가 나오는 대로 공유합니다." },
 ];
 
 export function EmptyEditionState({ dbConfigured }: { dbConfigured: boolean }) {
@@ -28,7 +26,7 @@ export function EmptyEditionState({ dbConfigured }: { dbConfigured: boolean }) {
         <p className="mt-3 max-w-2xl break-keep text-base leading-relaxed text-[var(--ink-secondary)]">
           Trend Radar는 로컬 Mac mini 에이전트가{" "}
           <strong className="font-semibold text-[var(--ink-primary)]">
-            GeekNews, Hacker News, X, Threads
+            GeekNews, Hacker News, Reddit, 아카라이브, X, Threads
           </strong>
           의 원문과 댓글 논쟁을 직접 읽고 지능 폭발의 핵심 신호를 실시간 한국어로
           전송하는 Intelligence Explosion Observatory입니다.
@@ -42,7 +40,7 @@ export function EmptyEditionState({ dbConfigured }: { dbConfigured: boolean }) {
             >
               <div className="flex items-center gap-2 font-mono text-xs font-semibold text-cyan-600 dark:text-cyan-300">
                 <Clock className="h-3.5 w-3.5" />
-                <span>{slot.time} KST</span>
+                <span>{slot.time}</span>
                 <span className="opacity-40">/</span>
                 <span className="font-sans text-[var(--ink-primary)]">
                   {slot.name}
@@ -60,7 +58,7 @@ export function EmptyEditionState({ dbConfigured }: { dbConfigured: boolean }) {
             <Globe className="mt-0.5 h-4 w-4 shrink-0 text-cyan-500 dark:text-cyan-400" />
             <div>
               <p className="text-xs font-semibold text-[var(--ink-primary)]">
-                4대 테크 채널 교차 관측
+                6개 플랫폼 교차 관측
               </p>
               <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                 2개 이상 채널 동시 수렴 시그널을 초신성 우선 추적
