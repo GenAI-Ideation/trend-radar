@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { Experiment, IngestPayload } from "@/lib/ingest-schema";
@@ -23,6 +24,10 @@ export type TrendCategory =
 export type SignalStrength = "breaking" | "trending" | "notable" | "deep-read";
 export type SourcePlatform = IngestPayload["items"][number]["primarySource"];
 export type IngestRunStatus = "success" | "partial" | "failed";
+export type SubscriberStatus = "pending" | "active" | "unsubscribed";
+export type SubscriberCadence = "daily_morning" | "every_edition";
+export type DeliveryChannel = "email" | "telegram";
+export type DeliveryStatus = "sent" | "failed" | "skipped";
 
 export interface TrendSourceLink {
   platform: SourcePlatform;
@@ -131,8 +136,57 @@ export const ingestRuns = pgTable(
   (table) => [index("ingest_runs_briefing_id_idx").on(table.briefingId)]
 );
 
+export const subscribers = pgTable(
+  "subscribers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    email: text("email").notNull().unique(),
+    status: text("status").$type<SubscriberStatus>().notNull().default("pending"),
+    cadence: text("cadence")
+      .$type<SubscriberCadence>()
+      .notNull()
+      .default("daily_morning"),
+    verifyToken: text("verify_token").notNull().unique(),
+    unsubscribeToken: text("unsubscribe_token").notNull().unique(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
+    lastSentEditionDate: text("last_sent_edition_date"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("subscribers_status_cadence_idx").on(table.status, table.cadence),
+  ]
+);
+
+export const deliveryLogs = pgTable(
+  "delivery_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    briefingId: uuid("briefing_id")
+      .notNull()
+      .references(() => briefings.id, { onDelete: "cascade" }),
+    channel: text("channel").$type<DeliveryChannel>().notNull(),
+    recipientKey: text("recipient_key").notNull(),
+    status: text("status").$type<DeliveryStatus>().notNull(),
+    providerMessageId: text("provider_message_id"),
+    errorMessage: text("error_message"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("delivery_logs_briefing_channel_recipient_uidx").on(
+      table.briefingId,
+      table.channel,
+      table.recipientKey
+    ),
+    index("delivery_logs_briefing_id_idx").on(table.briefingId),
+  ]
+);
+
 export type BriefingRecord = typeof briefings.$inferSelect;
 export type NewBriefingRecord = typeof briefings.$inferInsert;
 export type TrendItemRecord = typeof trendItems.$inferSelect;
 export type NewTrendItemRecord = typeof trendItems.$inferInsert;
 export type IngestRunRecord = typeof ingestRuns.$inferSelect;
+export type SubscriberRecord = typeof subscribers.$inferSelect;
+export type DeliveryLogRecord = typeof deliveryLogs.$inferSelect;
