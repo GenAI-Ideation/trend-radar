@@ -1,0 +1,58 @@
+name: iOS TestFlight Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      changelog:
+        description: "TestFlight What's New notes"
+        required: false
+        default: "Bug fixes and stability improvements."
+        type: string
+  push:
+    tags:
+      - "ios-v*"
+
+jobs:
+  ios-testflight:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Ruby & Fastlane
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: mobile/fastlane
+
+      - name: Verify committed native config & sync Capacitor iOS
+        run: |
+          npm install
+          npm run sync
+
+      - name: Install CocoaPods
+        working-directory: mobile/ios/App
+        run: pod install --repo-update
+
+      - name: Build & Upload to TestFlight via Fastlane
+        working-directory: mobile/fastlane
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          ASC_KEY_IS_BASE64: ${{ vars.ASC_KEY_IS_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          TESTFLIGHT_CHANGELOG: ${{ inputs.changelog || 'Automated TestFlight build from GitHub Actions.' }}
+        run: bundle exec fastlane ios beta

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "pipeline/**",
     ".agents/**",
+    "mobile/**",
+    ".monetize-generated/**",
   ]),
 ]);
 

@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { SubscriberCadence } from "@/db/schema";
+import { getNativeShell, trackMonetizeEvent } from "@/lib/monetize";
 
 interface SubscribeResponse {
   ok: boolean;
@@ -70,6 +71,11 @@ export function SubscribeBanner({
         text: data.message || "구독 신청이 접수되었습니다. 메일함을 확인해 주세요.",
       });
       setEmail("");
+      void getNativeShell().haptic("success");
+      trackMonetizeEvent("core_action", {
+        actionName: "newsletter_subscribe",
+        screen: "home",
+      });
     } catch {
       setFeedback({
         kind: "error",

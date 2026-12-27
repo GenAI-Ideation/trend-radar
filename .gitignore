@@ -42,3 +42,17 @@ next-env.d.ts
 # local pipeline scratch outputs
 /pipeline/tmp/
 /pipeline/*.tmp.json
+
+# monetize-kit staging & Capacitor native outputs
+/.monetize-generated/
+/mobile/node_modules/
+/mobile/ios/
+/mobile/android/
+/mobile/fastlane/report.xml
+/mobile/fastlane/Preview.html
+/mobile/fastlane/screenshots/
+/mobile/fastlane/test_output/
+*.p8
+*.jks
+*.keystore
+play-service-account.json

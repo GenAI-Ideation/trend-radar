@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "monetize:sync": "node scripts/monetize-sync.mjs",
+    "monetize:doctor": "node scripts/monetize-doctor.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "latest",

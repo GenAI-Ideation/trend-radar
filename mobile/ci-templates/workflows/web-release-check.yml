@@ -1,0 +1,68 @@
+name: Web Release Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live_base_url:
+        description: "Optional live deployment URL to smoke-check (e.g. https://trend-radar-xi-taupe.vercel.app)"
+        required: false
+        type: string
+
+jobs:
+  validate-and-smoke-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, Lint & Production Build
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run build
+
+      - name: Run pipeline tests
+        run: node --test pipeline/*.test.mjs
+
+      - name: Live deployment compliance smoke check
+        env:
+          LIVE_URL: ${{ inputs.live_base_url || vars.LIVE_BASE_URL }}
+        if: env.LIVE_URL != ''
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const config = JSON.parse(fs.readFileSync("monetize.config.json", "utf8"));
+            const base = process.env.LIVE_URL.replace(/\/+$/, "");
+            const paths = ["/", "/app-ads.txt", "/ads.txt", "/privacy", "/terms", "/support", config.compliance.accountDeletePath, "/robots.txt", "/sitemap.xml"];
+            (async () => {
+              for (const p of paths) {
+                const res = await fetch(base + p);
+                const text = await res.text();
+                if (res.status !== 200 || text.trim().length === 0) {
+                  throw new Error(`GET ${p} failed: HTTP ${res.status}`);
+                }
+                if (p === "/app-ads.txt" && config.monetization.admob.enabled) {
+                  const pub = config.monetization.admob.publisherId;
+                  if (!text.includes(pub) || !text.includes("f08c47fec0942fa0")) {
+                    throw new Error(`/app-ads.txt missing expected publisherId (${pub}) or Google DIRECT tag`);
+                  }
+                }
+                console.log(`PASS ${p} (${res.status}, ${text.length} bytes)`);
+              }
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
