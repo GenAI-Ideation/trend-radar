@@ -7,6 +7,7 @@ import { getHomePageData } from "@/lib/queries";
 import { ConvergenceSpotlight } from "@/components/convergence-spotlight";
 import { EmptyEditionState } from "@/components/empty-edition-state";
 import { HeroStage } from "@/components/hero-stage";
+import { AdSlot } from "@/components/monetize/ad-slot";
 import { SignalTicker } from "@/components/signal-ticker";
 import { SubscribeBanner } from "@/components/subscribe-banner";
 import { TrendExplorer } from "@/components/trend-explorer";
@@ -41,6 +42,9 @@ export default async function HomePage() {
 
       {/* Visual Signal Spectrum + Interactive Card/List Explorer + Quick-Read Drawer */}
       <TrendExplorer initialItems={radarItems} />
+
+      {/* Optional Web AdSense Placement (renders null unless client & slot IDs are configured) */}
+      <AdSlot placement="home" format="horizontal" />
 
       {/* Email (Resend) & Telegram Auto-Briefing Subscription */}
       <SubscribeBanner telegramUrl={getPublicTelegramUrl()} />

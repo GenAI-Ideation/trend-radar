@@ -26,6 +26,8 @@ import { getPublishedBriefingBySlug } from "@/lib/queries";
 import { CrossChannelBadge, SourceBadge } from "@/components/badges";
 import { BriefingIndex } from "@/components/briefing-index";
 import { BriefingMap } from "@/components/briefing-map";
+import { AdSlot } from "@/components/monetize/ad-slot";
+import { NativeShareButton } from "@/components/monetize/native-share-button";
 import { ScrollProgressLaser } from "@/components/scroll-progress-laser";
 
 export const revalidate = 3600;
@@ -43,6 +45,15 @@ export async function generateMetadata({
   return {
     title: data.briefing.title,
     description: data.briefing.subtitle,
+    alternates: {
+      canonical: `/briefings/${data.briefing.slug}`,
+    },
+    openGraph: {
+      type: "article",
+      title: data.briefing.title,
+      description: data.briefing.subtitle,
+      url: `/briefings/${data.briefing.slug}`,
+    },
   };
 }
 
@@ -93,15 +104,23 @@ export default async function BriefingDetailPage({
               {formatKoreanDate(briefing.editionDate)} · {slot.label}
             </span>
           </div>
-          {publishedTime && (
-            <time
-              dateTime={briefing.publishedAt ?? undefined}
-              className="font-mono"
-              title={formatKstDateTime(briefing.publishedAt)}
-            >
-              {publishedTime} KST 발행
-            </time>
-          )}
+          <div className="flex items-center gap-2.5">
+            {publishedTime && (
+              <time
+                dateTime={briefing.publishedAt ?? undefined}
+                className="font-mono"
+                title={formatKstDateTime(briefing.publishedAt)}
+              >
+                {publishedTime} KST 발행
+              </time>
+            )}
+            <NativeShareButton
+              title={briefing.title}
+              text={briefing.subtitle}
+              path={`/briefings/${briefing.slug}`}
+              screen="briefing_detail"
+            />
+          </div>
         </div>
 
         <h1 className="mt-4 text-[23px] font-bold leading-[1.3] tracking-[-0.035em] min-[365px]:text-[25px] sm:text-4xl sm:text-balance lg:text-[38px]">
@@ -304,6 +323,8 @@ export default async function BriefingDetailPage({
           </section>
         </div>
       )}
+
+      <AdSlot placement="briefing" format="horizontal" />
 
       {(previousBriefing || nextBriefing) && (
         <nav

@@ -24,6 +24,8 @@ import {
   SourceBadge,
 } from "@/components/badges";
 import { MarkdownArticle } from "@/components/markdown-article";
+import { AdSlot } from "@/components/monetize/ad-slot";
+import { NativeShareButton } from "@/components/monetize/native-share-button";
 import { ScrollProgressLaser } from "@/components/scroll-progress-laser";
 import { SignalArtwork } from "@/components/signal-artwork";
 import { SignalIntensityRing } from "@/components/signal-intensity-ring";
@@ -44,6 +46,15 @@ export async function generateMetadata({
   return {
     title: data.item.title,
     description: data.item.oneLiner,
+    alternates: {
+      canonical: `/trends/${data.item.slug}`,
+    },
+    openGraph: {
+      type: "article",
+      title: data.item.title,
+      description: data.item.oneLiner,
+      url: `/trends/${data.item.slug}`,
+    },
   };
 }
 
@@ -77,9 +88,17 @@ export default async function TrendDetailPage({
             {formatKoreanDate(briefing.editionDate)} {slotMeta.label}
           </span>
         </Link>
-        <span className="font-mono text-xs text-[var(--ink-muted)]">
-          {formatKstDateTime(item.publishedAt)} KST
-        </span>
+        <div className="flex items-center gap-2.5">
+          <span className="font-mono text-xs text-[var(--ink-muted)]">
+            {formatKstDateTime(item.publishedAt)} KST
+          </span>
+          <NativeShareButton
+            title={item.title}
+            text={item.oneLiner}
+            path={`/trends/${item.slug}`}
+            screen="trend_detail"
+          />
+        </div>
       </nav>
 
       <LabLinks trend={item.slug} />
@@ -268,6 +287,8 @@ export default async function TrendDetailPage({
         </section>
         </div>
       </article>
+
+      <AdSlot placement="trend" format="horizontal" />
 
       {/* Related Signals */}
       {relatedItems.length > 0 && (

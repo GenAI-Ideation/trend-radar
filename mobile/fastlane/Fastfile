@@ -1,0 +1,59 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Build and upload Trend Radar iOS app to TestFlight using App Store Connect API Key"
+  lane :beta do
+    setup_ci if is_ci
+
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_CONTENT"),
+      is_key_content_base64: ENV["ASC_KEY_IS_BASE64"] == "true",
+      duration: 1200,
+      in_house: false
+    )
+
+    if ENV["MATCH_GIT_URL"] && !ENV["MATCH_GIT_URL"].empty?
+      match(
+        type: "appstore",
+        readonly: is_ci,
+        api_key: api_key
+      )
+    end
+
+    increment_build_number(
+      xcodeproj: "../ios/App/App.xcodeproj",
+      build_number: ENV.fetch("GITHUB_RUN_NUMBER", Time.now.strftime("%Y%m%d%H%M"))
+    )
+
+    build_app(
+      workspace: "../ios/App/App.xcworkspace",
+      scheme: "App",
+      export_method: "app-store",
+      clean: true
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      skip_waiting_for_build_processing: true,
+      changelog: ENV.fetch("TESTFLIGHT_CHANGELOG", "New Trend Radar build from CI")
+    )
+  end
+end
+
+platform :android do
+  desc "Upload signed Trend Radar Android AAB to Google Play Internal (or configured) Track"
+  lane :internal do
+    upload_to_play_store(
+      package_name: ENV.fetch("ANDROID_PACKAGE_NAME"),
+      json_key: ENV.fetch("PLAY_JSON_KEY_PATH"),
+      track: ENV.fetch("PLAY_TRACK", "internal"),
+      aab: ENV.fetch("AAB_PATH", "../android/app/build/outputs/bundle/release/app-release.aab"),
+      release_status: "draft",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

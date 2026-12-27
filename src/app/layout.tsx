@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Noto_Sans_KR, Space_Grotesk } from "next/font/google";
 import {
   SITE_DESCRIPTION,
@@ -6,6 +6,7 @@ import {
   SITE_TAGLINE,
   getSiteUrl,
 } from "@/lib/constants";
+import { MonetizeRuntime } from "@/components/monetize/monetize-runtime";
 import { SingularityField } from "@/components/singularity-field";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -32,6 +33,12 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
@@ -42,6 +49,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "ko_KR",
+    url: getSiteUrl(),
     siteName: SITE_NAME,
     title: `${SITE_NAME} — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
@@ -52,6 +60,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   alternates: {
+    canonical: "/",
     types: {
       "application/rss+xml": "/rss.xml",
     },
@@ -77,6 +86,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="relative min-h-screen font-sans antialiased">
+        <MonetizeRuntime />
         <SingularityField />
         <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />

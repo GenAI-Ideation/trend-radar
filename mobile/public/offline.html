@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>오프라인 상태 — TREND RADAR</title>
+  <link rel="stylesheet" href="./safe-area.css" />
+  <style>
+    .offline-card {
+      max-width: 360px;
+      width: 100%;
+      background: var(--mk-surface);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .offline-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--mk-accent);
+      margin-bottom: 12px;
+    }
+    .offline-btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #22d3ee, #34d399);
+      color: #04060d;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="mk-safe-screen" style="display:flex;align-items:center;justify-content:center;">
+    <section class="offline-card">
+      <div class="offline-badge">TREND RADAR · OFFLINE</div>
+      <h1 id="offline-title" style="font-size:1.25rem;margin:0 0 10px;">인터넷 연결을 확인해 주세요</h1>
+      <p id="offline-message" style="color:var(--mk-muted);margin:0;font-size:0.92rem;line-height:1.65;">현재 오프라인 상태입니다. 네트워크에 다시 연결되면 최신 AI · 기술 트렌드 브리핑을 자동으로 불러옵니다.</p>
+      <button class="offline-btn" type="button" onclick="window.location.reload()">다시 시도</button>
+    </section>
+  </main>
+  <script>
+    window.addEventListener('online', () => {
+      window.location.reload();
+    });
+  </script>
+</body>
+</html>

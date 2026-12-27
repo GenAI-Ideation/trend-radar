@@ -1,0 +1,86 @@
+{
+  "app": {
+    "name": "TREND RADAR",
+    "slug": "trend-radar",
+    "bundleId": "app.trendradar.mobile",
+    "domain": "trend-radar-xi-taupe.vercel.app",
+    "webUrl": "https://trend-radar-xi-taupe.vercel.app",
+    "supportEmail": "support@trend-radar.app",
+    "makerName": "Trend Radar Editorial",
+    "defaultLocale": "ko"
+  },
+  "track": "ads",
+  "monetization": {
+    "admob": {
+      "enabled": true,
+      "publisherId": "pub-3940256099942544",
+      "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+      "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+      "units": {
+        "banner": {
+          "ios": "ca-app-pub-3940256099942544/2934735716",
+          "android": "ca-app-pub-3940256099942544/6300978111"
+        },
+        "interstitial": {
+          "ios": "ca-app-pub-3940256099942544/4411468910",
+          "android": "ca-app-pub-3940256099942544/1033173712"
+        }
+      },
+      "forceTestAdsInNonProd": true,
+      "interstitialCooldownSec": 120
+    },
+    "adsense": {
+      "enabled": true,
+      "publisherId": "pub-3940256099942544",
+      "clientId": "ca-pub-3940256099942544"
+    },
+    "payments": {
+      "web": {
+        "provider": "none"
+      },
+      "iap": {
+        "provider": "none"
+      }
+    },
+    "analytics": {
+      "provider": "ga4"
+    }
+  },
+  "compliance": {
+    "collectsPersonalData": true,
+    "hasUserAccounts": false,
+    "hasAds": true,
+    "privacyEffectiveDate": "2026-12-27",
+    "accountDeletePath": "/account-delete",
+    "attUsageDescriptionKo": "무료 AI · 기술 트렌드 브리핑 운영을 위한 맞춤형 광고 제공 및 앱 품질 개선을 위해 활동 추적 권한을 요청합니다.",
+    "attUsageDescriptionEn": "This identifier will be used to deliver personalized ads that keep Trend Radar briefings free and improve app reliability.",
+    "dataCollectedTypes": [
+      "email_newsletter",
+      "device_id",
+      "advertising_data",
+      "usage_data",
+      "diagnostics"
+    ]
+  },
+  "shell": {
+    "nativeTabs": [
+      { "id": "briefings", "label": "브리핑", "path": "/", "icon": "radar" },
+      { "id": "lab", "label": "실험실", "path": "/lab", "icon": "flask" },
+      { "id": "archive", "label": "아카이브", "path": "/archive", "icon": "archive" },
+      { "id": "support", "label": "안내", "path": "/support", "icon": "info" }
+    ],
+    "offlineTitle": "인터넷 연결을 확인해 주세요",
+    "offlineMessage": "현재 오프라인 상태입니다. 네트워크에 다시 연결되면 최신 AI · 기술 트렌드 브리핑을 자동으로 불러옵니다.",
+    "enableHaptics": true,
+    "enableShare": true,
+    "enablePush": false,
+    "backgroundColor": "#04060D",
+    "statusBarStyle": "light"
+  },
+  "release": {
+    "iosTeamId": "YOUR_TEAM10",
+    "ascAppId": "0000000000",
+    "androidPackageName": "app.trendradar.mobile",
+    "playTrack": "internal"
+  }
+}
