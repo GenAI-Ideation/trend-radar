@@ -1,0 +1,755 @@
+import type { CardNewsDeck, CardNewsThemeSpec } from "@/lib/card-news";
+
+export const SLIDE_TABS = [
+  { index: 0, num: "01", label: "표지" },
+  { index: 1, num: "02", label: "대조" },
+  { index: 2, num: "03", label: "쟁점" },
+  { index: 3, num: "04", label: "원칙" },
+  { index: 4, num: "05", label: "지표" },
+  { index: 5, num: "06", label: "체크" },
+] as const;
+
+function getSlideKicker(deck: CardNewsDeck, slideIndex: number): string {
+  switch (slideIndex) {
+    case 0:
+      return deck.slides.slide01.kicker;
+    case 1:
+      return deck.slides.slide02.kicker;
+    case 2:
+      return deck.slides.slide03.kicker;
+    case 3:
+      return deck.slides.slide04.kicker;
+    case 4:
+      return deck.slides.slide05.kicker;
+    default:
+      return deck.slides.slide06.kicker;
+  }
+}
+
+export function CardNewsSlide({
+  deck,
+  slideIndex,
+  theme,
+  priority = false,
+}: {
+  deck: CardNewsDeck;
+  slideIndex: number;
+  theme: CardNewsThemeSpec;
+  priority?: boolean;
+}) {
+  const kicker = getSlideKicker(deck, slideIndex);
+  const scrim =
+    slideIndex === 0
+      ? theme.coverScrim
+      : slideIndex === 5
+        ? theme.closerScrim
+        : theme.innerScrim;
+
+  const glassStyle = {
+    backgroundColor: theme.surface,
+    borderColor: theme.border,
+    boxShadow: theme.innerHighlight,
+  };
+
+  const elevatedGlassStyle = {
+    backgroundColor: theme.surfaceElevated,
+    borderColor: theme.border,
+    boxShadow: theme.innerHighlight,
+  };
+
+  return (
+    <article
+      aria-label={`카드뉴스 ${slideIndex + 1}번 슬라이드: ${SLIDE_TABS[slideIndex]?.label ?? ""}`}
+      data-slide-index={slideIndex}
+      className="relative aspect-[4/5] w-full shrink-0 snap-center overflow-hidden rounded-[26px] border select-none"
+      style={{
+        backgroundColor: theme.bg,
+        borderColor: theme.border,
+        color: theme.textPrimary,
+      }}
+    >
+      {/* Real Studio Artwork Background */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={theme.studioImage}
+        alt=""
+        aria-hidden="true"
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
+
+      {/* Theme Readability Scrim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ background: scrim }}
+      />
+
+      {/* Subtle Optical Texture Rib Highlight for Fluted Glass */}
+      {theme.id === "fluted-glass" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 22px)",
+          }}
+        />
+      )}
+
+      {/* Content Layer */}
+      <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep sm:p-7">
+        {/* Slide Header */}
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className="inline-flex max-w-[78%] truncate rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-[0.08em] backdrop-blur-md sm:text-[11px]"
+            style={{
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              color: theme.accent,
+            }}
+          >
+            {kicker}
+          </span>
+          <span
+            className="shrink-0 font-mono text-[11px] font-bold tabular-nums"
+            style={{ color: theme.textSubtle }}
+          >
+            {String(slideIndex + 1).padStart(2, "0")} / 06
+          </span>
+        </div>
+
+        {/* Slide Body */}
+        <div className="my-auto flex flex-1 flex-col justify-center py-3 sm:py-4">
+          {slideIndex === 0 && (
+            <Slide01Body
+              deck={deck}
+              theme={theme}
+              elevatedGlassStyle={elevatedGlassStyle}
+            />
+          )}
+          {slideIndex === 1 && (
+            <Slide02Body
+              deck={deck}
+              theme={theme}
+              glassStyle={glassStyle}
+              elevatedGlassStyle={elevatedGlassStyle}
+            />
+          )}
+          {slideIndex === 2 && (
+            <Slide03Body
+              deck={deck}
+              theme={theme}
+              glassStyle={glassStyle}
+              elevatedGlassStyle={elevatedGlassStyle}
+            />
+          )}
+          {slideIndex === 3 && (
+            <Slide04Body
+              deck={deck}
+              theme={theme}
+              glassStyle={glassStyle}
+              elevatedGlassStyle={elevatedGlassStyle}
+            />
+          )}
+          {slideIndex === 4 && (
+            <Slide05Body
+              deck={deck}
+              theme={theme}
+              glassStyle={glassStyle}
+              elevatedGlassStyle={elevatedGlassStyle}
+            />
+          )}
+          {slideIndex === 5 && (
+            <Slide06Body
+              deck={deck}
+              theme={theme}
+              elevatedGlassStyle={elevatedGlassStyle}
+            />
+          )}
+        </div>
+
+        {/* Slide Footer */}
+        <footer
+          className="flex items-center justify-between border-t pt-2.5 text-[10px] sm:pt-3 sm:text-[11px]"
+          style={{ borderColor: theme.borderSubtle }}
+        >
+          <span className="font-display font-bold tracking-[0.14em]">
+            {deck.brand.name}
+          </span>
+          <div className="flex items-center gap-1" aria-hidden="true">
+            {SLIDE_TABS.map((tab) => (
+              <span
+                key={tab.index}
+                className="h-1.5 rounded-full transition-all"
+                style={{
+                  width: tab.index === slideIndex ? 16 : 5,
+                  backgroundColor:
+                    tab.index === slideIndex ? theme.accent : theme.border,
+                }}
+              />
+            ))}
+          </div>
+          <span className="font-mono" style={{ color: theme.textSubtle }}>
+            {deck.brand.handle}
+          </span>
+        </footer>
+      </div>
+    </article>
+  );
+}
+
+function cleanCardCopy(text: string): string {
+  return String(text || "")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function Slide01Body({
+  deck,
+  theme,
+  elevatedGlassStyle,
+}: {
+  deck: CardNewsDeck;
+  theme: CardNewsThemeSpec;
+  elevatedGlassStyle: React.CSSProperties;
+}) {
+  const s = deck.slides.slide01;
+  const hookLines = s.powerHook
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-4">
+      <div className="space-y-2.5 pt-2 sm:space-y-3.5 sm:pt-4">
+        <p
+          className="text-sm font-semibold sm:text-base"
+          style={{ color: theme.textMuted }}
+        >
+          {s.leadIn}
+        </p>
+
+        <h3 className="font-display text-[32px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[44px]">
+          {hookLines.map((line, idx) => {
+            const isHighlighted =
+              idx === 1 || (s.accentHighlight && line.includes(s.accentHighlight));
+            return (
+              <span
+                key={idx}
+                className="block"
+                style={{
+                  color: isHighlighted ? theme.accent : theme.textPrimary,
+                }}
+              >
+                {line}
+              </span>
+            );
+          })}
+        </h3>
+
+        <div className="pt-1">
+          <span
+            className="inline-flex rounded-full border px-3 py-1 text-xs font-bold backdrop-blur-md sm:px-3.5 sm:py-1.5 sm:text-sm"
+            style={{
+              backgroundColor: theme.accentSoft,
+              borderColor: theme.accentBorder,
+              color: theme.textPrimary,
+            }}
+          >
+            {s.subTag}
+          </span>
+        </div>
+      </div>
+
+      {/* Bottom Frosted Summary Dock */}
+      <div
+        className="space-y-2.5 rounded-2xl border p-4 backdrop-blur-md sm:p-5"
+        style={elevatedGlassStyle}
+      >
+        <p className="line-clamp-2 text-sm font-bold leading-snug sm:text-[15px]">
+          {cleanCardCopy(deck.title)}
+        </p>
+        <p
+          className="line-clamp-2 text-xs leading-relaxed sm:text-[13px]"
+          style={{ color: theme.textSubtle }}
+        >
+          {cleanCardCopy(deck.oneLiner)}
+        </p>
+        <div className="pt-0.5">
+          <span
+            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[11px] font-extrabold sm:text-xs"
+            style={{
+              background: theme.ctaGradient ?? theme.ctaBg,
+              color: theme.ctaInk,
+            }}
+          >
+            {s.swipeCue}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Slide02Body({
+  deck,
+  theme,
+  glassStyle,
+  elevatedGlassStyle,
+}: {
+  deck: CardNewsDeck;
+  theme: CardNewsThemeSpec;
+  glassStyle: React.CSSProperties;
+  elevatedGlassStyle: React.CSSProperties;
+}) {
+  const s = deck.slides.slide02;
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-3">
+      <div>
+        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+          {s.leadIn}
+        </p>
+        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+          {s.title}
+        </h3>
+      </div>
+
+      {/* Full-width TOP Before Band */}
+      <div
+        className="space-y-2 rounded-2xl border p-3.5 backdrop-blur-md sm:p-4"
+        style={{
+          ...glassStyle,
+          borderColor: theme.errorBorder,
+        }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className="rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold sm:text-[11px]"
+            style={{
+              backgroundColor: theme.errorSoft,
+              borderColor: theme.errorBorder,
+              color: theme.error,
+            }}
+          >
+            {s.before.label}
+          </span>
+          <span className="font-mono text-[10px]" style={{ color: theme.textSubtle }}>
+            {s.before.uiTitle}
+          </span>
+        </div>
+        <ul className="space-y-1.5">
+          {s.before.points.slice(0, 3).map((point, idx) => (
+            <li
+              key={idx}
+              className="flex items-center justify-between gap-2 text-xs font-semibold sm:text-[13.5px]"
+            >
+              <span>
+                <span className="mr-1.5 font-mono" style={{ color: theme.error }}>
+                  ×
+                </span>
+                {point}
+              </span>
+              {s.before.uiLines[idx] && (
+                <span
+                  className="hidden shrink-0 font-mono text-[10px] sm:inline"
+                  style={{ color: theme.textSubtle }}
+                >
+                  {s.before.uiLines[idx]}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Full-width BOTTOM After Band */}
+      <div
+        className="space-y-2 rounded-2xl border p-3.5 backdrop-blur-md sm:p-4"
+        style={{
+          ...elevatedGlassStyle,
+          borderColor: theme.accentBorder,
+        }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className="rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold sm:text-[11px]"
+            style={{
+              backgroundColor: theme.accentSoft,
+              borderColor: theme.accentBorder,
+              color: theme.accent,
+            }}
+          >
+            {s.after.label}
+          </span>
+          <span className="font-mono text-[10px]" style={{ color: theme.textSubtle }}>
+            {s.after.uiTitle}
+          </span>
+        </div>
+        <ul className="space-y-1.5">
+          {s.after.points.slice(0, 3).map((point, idx) => (
+            <li
+              key={idx}
+              className="flex items-center justify-between gap-2 text-xs font-semibold sm:text-[13.5px]"
+            >
+              <span>
+                <span className="mr-1.5 font-mono" style={{ color: theme.accent }}>
+                  ✓
+                </span>
+                {point}
+              </span>
+              {s.after.uiLines[idx] && (
+                <span
+                  className="hidden shrink-0 font-mono text-[10px] font-semibold sm:inline"
+                  style={{ color: theme.accent }}
+                >
+                  {s.after.uiLines[idx]}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p
+        className="rounded-xl border px-3 py-2 text-xs font-bold backdrop-blur-sm sm:text-[13px]"
+        style={{
+          ...glassStyle,
+          color: theme.accent,
+        }}
+      >
+        {s.footer}
+      </p>
+    </div>
+  );
+}
+
+function Slide03Body({
+  deck,
+  theme,
+  glassStyle,
+  elevatedGlassStyle,
+}: {
+  deck: CardNewsDeck;
+  theme: CardNewsThemeSpec;
+  glassStyle: React.CSSProperties;
+  elevatedGlassStyle: React.CSSProperties;
+}) {
+  const s = deck.slides.slide03;
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-3">
+      <div>
+        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+          {s.leadIn}
+        </p>
+        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+          {s.title}
+        </h3>
+      </div>
+
+      <div className="grid flex-1 grid-cols-2 gap-2.5 sm:gap-3">
+        {s.items.slice(0, 4).map((item, idx) => (
+          <div
+            key={`${item.name}-${idx}`}
+            className="flex flex-col justify-between rounded-2xl border p-3 backdrop-blur-md sm:p-4"
+            style={idx === 0 ? elevatedGlassStyle : glassStyle}
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-1">
+                <span
+                  className="font-mono text-[10px] font-bold"
+                  style={{ color: theme.textSubtle }}
+                >
+                  0{idx + 1}
+                </span>
+                <span
+                  className="truncate rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold sm:text-[11px]"
+                  style={{
+                    backgroundColor: theme.accentSoft,
+                    borderColor: theme.accentBorder,
+                    color: theme.accent,
+                  }}
+                >
+                  {item.verdict}
+                </span>
+              </div>
+              <h4 className="text-sm font-extrabold leading-snug sm:text-base">
+                {item.name}
+              </h4>
+            </div>
+            <p
+              className="mt-1.5 text-[11.5px] leading-snug sm:text-xs"
+              style={{ color: theme.textMuted }}
+            >
+              {item.detail}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <p
+        className="rounded-xl border px-3 py-2 text-xs font-bold backdrop-blur-sm sm:text-[13px]"
+        style={{
+          ...glassStyle,
+          borderColor: theme.accentBorder,
+          color: theme.accent,
+        }}
+      >
+        {s.cliffhangerFooter}
+      </p>
+    </div>
+  );
+}
+
+function Slide04Body({
+  deck,
+  theme,
+  glassStyle,
+  elevatedGlassStyle,
+}: {
+  deck: CardNewsDeck;
+  theme: CardNewsThemeSpec;
+  glassStyle: React.CSSProperties;
+  elevatedGlassStyle: React.CSSProperties;
+}) {
+  const s = deck.slides.slide04;
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-3">
+      <div>
+        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+          {s.leadIn}
+        </p>
+        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+          {s.title}
+        </h3>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-center gap-2.5 sm:gap-3">
+        {s.bands.slice(0, 3).map((band, idx) => (
+          <div
+            key={band.step}
+            className="rounded-2xl border p-3.5 backdrop-blur-md sm:p-4"
+            style={{
+              ...(idx === 0 ? elevatedGlassStyle : glassStyle),
+              borderColor: idx === 0 ? theme.accentBorder : theme.border,
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className="rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold"
+                style={{
+                  backgroundColor: theme.accentSoft,
+                  borderColor: theme.accentBorder,
+                  color: theme.accent,
+                }}
+              >
+                {band.step}
+              </span>
+              <h4 className="text-sm font-extrabold sm:text-base">{band.label}</h4>
+            </div>
+            <p
+              className="mt-1.5 text-xs leading-relaxed sm:text-[13.5px]"
+              style={{ color: theme.textMuted }}
+            >
+              {band.formula}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <p
+        className="rounded-xl border px-3 py-2 font-mono text-[11px] font-bold backdrop-blur-sm sm:text-xs"
+        style={{
+          backgroundColor: theme.accentSoft,
+          borderColor: theme.accentBorder,
+          color: theme.accent,
+        }}
+      >
+        {s.lockRule}
+      </p>
+    </div>
+  );
+}
+
+function Slide05Body({
+  deck,
+  theme,
+  glassStyle,
+  elevatedGlassStyle,
+}: {
+  deck: CardNewsDeck;
+  theme: CardNewsThemeSpec;
+  glassStyle: React.CSSProperties;
+  elevatedGlassStyle: React.CSSProperties;
+}) {
+  const s = deck.slides.slide05;
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-3">
+      <div>
+        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+          {s.leadIn}
+        </p>
+        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+          {s.title}
+        </h3>
+      </div>
+
+      {/* 3-Step Flow */}
+      <div className="grid grid-cols-3 gap-2">
+        {s.steps.slice(0, 3).map((step) => (
+          <div
+            key={step.num}
+            className="rounded-xl border p-2.5 backdrop-blur-md sm:p-3"
+            style={glassStyle}
+          >
+            <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>
+              {step.num}
+            </p>
+            <p className="mt-0.5 text-xs font-extrabold sm:text-sm">{step.title}</p>
+            <p
+              className="mt-1 font-mono text-[10px] font-semibold"
+              style={{ color: theme.textSubtle }}
+            >
+              {step.metric}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Hero KPI + 4 Progress Bars */}
+      <div
+        className="flex flex-1 flex-col justify-between rounded-2xl border p-4 backdrop-blur-md sm:p-5"
+        style={{
+          ...elevatedGlassStyle,
+          borderColor: theme.accentBorder,
+        }}
+      >
+        <div>
+          <p className="font-mono text-[10px] font-bold tracking-wider" style={{ color: theme.accent }}>
+            {s.hud.label}
+          </p>
+          <div className="mt-1 flex items-baseline gap-2.5">
+            <span className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+              {s.hud.primaryStat}
+            </span>
+            <span className="text-xs font-semibold sm:text-sm" style={{ color: theme.textMuted }}>
+              {s.hud.primaryUnit}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-3 space-y-2">
+          {s.hud.bars.slice(0, 4).map((bar) => (
+            <div key={bar.label} className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-semibold sm:text-xs">
+                <span>{bar.label}</span>
+                <span
+                  className="font-mono tabular-nums"
+                  style={{ color: bar.highlight ? theme.accent : theme.textMuted }}
+                >
+                  {bar.value}%
+                </span>
+              </div>
+              <div
+                className="h-2 w-full overflow-hidden rounded-full"
+                style={{ backgroundColor: theme.borderSubtle }}
+              >
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.max(8, Math.min(100, bar.value))}%`,
+                    backgroundColor: bar.highlight ? theme.accent : theme.textMuted,
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <p className="text-[11px] font-semibold" style={{ color: theme.textSubtle }}>
+        {s.footer}
+      </p>
+    </div>
+  );
+}
+
+function Slide06Body({
+  deck,
+  theme,
+  elevatedGlassStyle,
+}: {
+  deck: CardNewsDeck;
+  theme: CardNewsThemeSpec;
+  elevatedGlassStyle: React.CSSProperties;
+}) {
+  const s = deck.slides.slide06;
+  const titleLines = s.title
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-3.5">
+      <div>
+        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textMuted }}>
+          {s.leadIn}
+        </p>
+        <h3 className="mt-1 font-display text-2xl font-extrabold leading-[1.15] tracking-tight sm:text-3xl">
+          {titleLines.map((line, idx) => (
+            <span
+              key={idx}
+              className="block"
+              style={{ color: idx === 1 ? theme.accent : theme.textPrimary }}
+            >
+              {line}
+            </span>
+          ))}
+        </h3>
+      </div>
+
+      <ol className="space-y-2 sm:space-y-2.5">
+        {s.checklist.slice(0, 3).map((item, idx) => (
+          <li
+            key={idx}
+            className="flex items-center gap-3 rounded-2xl border p-3 backdrop-blur-md sm:p-3.5"
+            style={elevatedGlassStyle}
+          >
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-extrabold"
+              style={{
+                backgroundColor: theme.accentSoft,
+                borderColor: theme.accentBorder,
+                color: theme.accent,
+              }}
+            >
+              0{idx + 1}
+            </span>
+            <span className="text-xs font-bold leading-snug sm:text-sm">{item}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="space-y-1.5 text-center">
+        <div
+          className="flex w-full items-center justify-center rounded-2xl px-4 py-3 text-xs font-extrabold sm:py-3.5 sm:text-sm"
+          style={{
+            background: theme.ctaGradient ?? theme.ctaBg,
+            color: theme.ctaInk,
+          }}
+        >
+          {s.ctaText}
+        </div>
+        <p className="text-[11px] font-medium" style={{ color: theme.textMuted }}>
+          {s.ctaSub}
+        </p>
+      </div>
+    </div>
+  );
+}
