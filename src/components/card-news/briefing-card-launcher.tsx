@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Layers, X } from "lucide-react";
 import {
   DEFAULT_CARD_NEWS_THEME,
+  assignGridCardStyles,
   type CardNewsDeck,
   type CardNewsThemeId,
 } from "@/lib/card-news";
@@ -11,13 +12,20 @@ import { CardNewsCoverCard } from "./card-news-cover-card";
 import { CardNewsDeckViewer } from "./card-news-deck-viewer";
 
 export function BriefingCardStrip({ decks }: { decks: CardNewsDeck[] }) {
-  const [activeDeck, setActiveDeck] = useState<CardNewsDeck | null>(null);
-  const [themeId, setThemeId] = useState<CardNewsThemeId>(DEFAULT_CARD_NEWS_THEME);
+  const [modalState, setModalState] = useState<{
+    deck: CardNewsDeck;
+    initialTheme: CardNewsThemeId;
+  } | null>(null);
+  const stripDecks = useMemo(() => decks.slice(0, 3), [decks]);
+  const stripAssignments = useMemo(
+    () => assignGridCardStyles(stripDecks, "mix"),
+    [stripDecks]
+  );
 
   useEffect(() => {
-    if (!activeDeck) return;
+    if (!modalState) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setActiveDeck(null);
+      if (e.key === "Escape") setModalState(null);
     }
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -26,7 +34,7 @@ export function BriefingCardStrip({ decks }: { decks: CardNewsDeck[] }) {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [activeDeck]);
+  }, [modalState]);
 
   if (decks.length === 0) return null;
 
@@ -45,43 +53,49 @@ export function BriefingCardStrip({ decks }: { decks: CardNewsDeck[] }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {decks.slice(0, 3).map((deck) => (
-          <CardNewsCoverCard
-            key={deck.slug}
-            deck={deck}
-            themeId={themeId}
-            onOpenDeck={setActiveDeck}
-          />
-        ))}
+        {stripDecks.map((deck, idx) => {
+          const assignment = stripAssignments[idx];
+          return (
+            <CardNewsCoverCard
+              key={deck.slug}
+              deck={deck}
+              themeId={assignment?.themeId ?? DEFAULT_CARD_NEWS_THEME}
+              templateId={assignment?.templateId ?? "hero-hook"}
+              pattern={assignment?.pattern}
+              onOpenDeck={(selectedDeck, assignedTheme) =>
+                setModalState({ deck: selectedDeck, initialTheme: assignedTheme })
+              }
+            />
+          );
+        })}
       </div>
 
-      {activeDeck && (
+      {modalState && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`${activeDeck.title} 6장 카드뉴스`}
+          aria-label={`${modalState.deck.title} 6장 카드뉴스`}
           className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6"
         >
           <div
-            onClick={() => setActiveDeck(null)}
+            onClick={() => setModalState(null)}
             className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
           />
           <div className="relative z-10 max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl">
             <button
               type="button"
-              onClick={() => setActiveDeck(null)}
+              onClick={() => setModalState(null)}
               aria-label="카드뉴스 닫기"
               className="absolute top-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-slate-950/75 text-white backdrop-blur-md hover:bg-slate-900"
             >
               <X className="h-4 w-4" />
             </button>
             <CardNewsDeckViewer
-              key={activeDeck.slug}
-              deck={activeDeck}
-              initialTheme={themeId}
+              key={`${modalState.deck.slug}-${modalState.initialTheme}`}
+              deck={modalState.deck}
+              initialTheme={modalState.initialTheme}
               mode="modal"
               screen="briefing_card_modal"
-              onThemeChange={setThemeId}
             />
           </div>
         </div>

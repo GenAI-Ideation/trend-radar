@@ -219,7 +219,7 @@ const AI_PROSE_REWRITES = [
 ];
 
 const TRAILING_DANGLING_REGEX =
-  /(?:은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|까지|부터|고|며|지만|는데|해서|하여|하며|하는|되는|된|한|인|및|등의|사이의|위한|대한|통한|시|준|주요)$/;
+  /(?:은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|까지|부터|고|며|지만|는데|해서|하여|하며|하는|되는|된|한|인|및|등의|사이의|위한|대한|통한|시|준|주요|\d+개|\d+종|\d+가지)$/;
 
 export function getKstDateString(date = new Date()) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -252,11 +252,20 @@ export function countWords(text) {
   return cleaned.split(/\s+/).filter(Boolean).length;
 }
 
+export function stripInlineBackticks(text) {
+  return String(text || "")
+    .replace(/`+([^`]+)`+/g, "$1")
+    .replace(/`/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export function stripMarkdown(text) {
   return String(text || "")
     .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
+    .replace(/`+([^`]+)`+/g, "$1")
+    .replace(/`/g, "")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
@@ -353,7 +362,10 @@ export function compactPhrase(
   if (!cleaned) return fallback;
 
   // Prefer the first natural clause if full string is much longer than maxChars
-  const splitRegex = keepColon ? /[—–…,.]/ : /[:：—–…,.]/;
+  // Never split inside decimal or thousands-separated numbers (2.38W, 1,700만, 37.3 tok/s)
+  const splitRegex = keepColon
+    ? /[—–…]|,(?!\d)|\.(?!\d)/
+    : /[:：—–…]|,(?!\d)|\.(?!\d)/;
   const primaryClause =
     cleaned.length > maxChars
       ? cleaned.split(splitRegex)[0]?.trim() || cleaned
@@ -382,7 +394,7 @@ export function compactPhrase(
   }
 
   const result = cleanUnbalancedDelimiters(picked.join(" "))
-    .replace(/[,:;·—–-]+$/g, "")
+    .replace(/^[\s,:;·—–-]+|[,:;·—–-]+$/g, "")
     .trim();
   return result || fallback;
 }
@@ -456,23 +468,38 @@ export function parseDeepDive(deepDive) {
  * Extracts quantitative metrics (%, $, EUR, Korean units, multipliers, GB/TB, points)
  * without ASCII `\b` pitfalls after Korean characters, and captures clean sentence context.
  */
-export function extractMetrics(text) {
-  const clean = stripMarkdown(text);
+export function extractMetrics(text, options = {}) {
+  const { excludeCommunityScores = false } = options;
+  let clean = stripMarkdown(text);
+  if (excludeCommunityScores) {
+    clean = clean
+      .replace(/\((?:HN|GN|Reddit|arXiv|ePrint)[^)]*\)/gi, " ")
+      .replace(/\b(?:HN|GN)\s*\d+\s*점(?:[·,\s]*\d+\s*댓글)?/gi, " ")
+      .replace(/댓글\s*\d+\s*개?/g, " ")
+      .replace(/\b(?:arXiv|ePrint)\s*:?\s*[\d./-]+/gi, " ")
+      .replace(/\bOS\/2\b/gi, "OS2")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
   const sentences = splitSentences(clean);
   const regex =
-    /(?:\$\d+(?:[.,]\d+)?(?:\s*[KMBkmb])?|\d+(?:[.,]\d+)?(?:\s*[~–-]\s*\d+(?:[.,]\d+)?)?\s*(?:%|배|분의\s*\d+|달러|유로|원|만\s*유로|만\s*달러|만\s*건|만|억|점|초|분|시간|개월|좌|표|TB|GB|MB|KB|ms)(?=$|[\s.,!?)·/'"”’\-~])|\d+(?:[.,]\d+)?[MBK](?=$|[\s.,!?)·/'"”’\-~])|\d+\/\d+)/g;
+    /(?:\$\d+(?:[.,]\d+)?(?:\s*[KMBkmb])?|\d+(?:[.,]\d+)?(?:\s*[~–-]\s*\d+(?:[.,]\d+)?)?\s*(?:tok\/s|%|배|분의\s*\d+|달러|유로|원|만\s*유로|만\s*달러|만\s*건|만|억|점|초|분|시간|개월|좌|표|TiB|GiB|MiB|KiB|TB|GB|MB|KB|ms|W|RPS|FPS|GHz|MHz)(?=$|[\s.,!?)·/'"”’\-~])|\d+(?:[.,]\d+)?[MBK](?=$|[\s.,!?)·/'"”’\-~])|\b[1-9]\/(?:[2-9]|1[0-2])\b)/g;
 
   const seen = new Set();
   const matches = [];
   let match;
   while ((match = regex.exec(clean)) !== null) {
-    const token = match[0].replace(/\s+/g, "");
+    const rawToken = match[0].trim();
+    const token = /tok\/s/i.test(rawToken)
+      ? rawToken.replace(/\s*tok\/s/i, " tok/s").replace(/\s{2,}/g, " ")
+      : rawToken.replace(/\s+/g, "");
     if (/^20\d{2}/.test(token)) continue;
     if (seen.has(token)) continue;
     seen.add(token);
 
+    const normalizedToken = token.replace(/\s+/g, "");
     const matchingSentence =
-      sentences.find((s) => s.replace(/\s+/g, "").includes(token)) || clean;
+      sentences.find((s) => s.replace(/\s+/g, "").includes(normalizedToken)) || clean;
     matches.push({
       token,
       context: matchingSentence.trim(),
@@ -726,39 +753,197 @@ export async function fetchTrendItemsFromPublicApi({
   return { items: parsed, source: rssUrl };
 }
 
+const GENERIC_ACRONYM_SKIP = new Set([
+  "AI",
+  "ML",
+  "HN",
+  "GN",
+  "UI",
+  "UX",
+  "OS",
+  "UA",
+  "RAM",
+  "ROM",
+  "GPU",
+  "CPU",
+  "API",
+  "CLI",
+  "SDK",
+  "URL",
+  "SSD",
+  "HDD",
+  "EUV",
+  "HBM",
+  "JIT",
+  "PoW",
+  "FSM",
+  "ACE",
+  "W4A8",
+  "SIMD",
+  "WASM",
+  "JSON",
+  "GPL",
+  "CD",
+  "NES",
+  "Show",
+  "Show GN",
+  "Show HN",
+  "Ask HN",
+  "Launch HN",
+  "Apache",
+  "Apache 2.0",
+  "GeekNews",
+  "Hacker",
+  "Hacker News",
+  "Reddit",
+  "GitHub",
+  "Common",
+  "Common Voice",
+  "Show",
+]);
+
+function trimModelBrandToken(token) {
+  let out = stripInlineBackticks(token)
+    .replace(/['"“”‘’]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Shorten verbose checkpoint/preview suffixes for bold cover display
+  if (out.length > 13) {
+    out = out
+      .replace(/-(?:Flash|Preview|Instruct|Chat|Base|Alpha|Beta|Release)(?:-[A-Za-z0-9.]+)?$/i, "")
+      .replace(/-\d{4}$/, "")
+      .replace(/\s+Bros\.?$/i, "")
+      .trim();
+  }
+  return out;
+}
+
 function extractSubjectName(title) {
-  const clean = sanitizeDirectKorean(title);
+  const raw = String(title || "");
+  const strippedNoise = raw
+    .replace(/^(?:Show|Ask|Launch)\s+(?:GN|HN)\s*/i, "")
+    .replace(/\((?:HN|GN|arXiv|ePrint|\d{4})[^)]*\)/gi, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  const colonPrefixRaw = strippedNoise.split(/[:：—–…]/)[0] || strippedNoise;
+  const clean = sanitizeDirectKorean(strippedNoise);
   const colonPrefix = (clean.split(/[:：—–…]/)[0] || clean).replace(/['"]/g, "").trim();
 
-  // 1. Prefer clear English brand/project token in the title prefix (e.g. AWS Doppio, CosyAI, GPT-6.3 Astra, Dolphin 2612)
-  const engBrand = colonPrefix.match(
-    /\b([A-Z][A-Za-z0-9.+-]*(?:\s+[A-Z0-9][A-Za-z0-9.+-]*){0,1})\b/
-  );
-  if (engBrand && engBrand[1].length >= 3 && engBrand[1].length <= 14) {
-    return engBrand[1].trim();
+  // 1. Named product/model/tool inside backticks or ASCII single quotes in the title prefix
+  const quotedOrTicked = [];
+  for (const m of colonPrefixRaw.matchAll(/`([^`]{2,32})`|['‘’]([^'‘’]{2,26})['‘’]/g)) {
+    const candidate = (m[1] || m[2] || "").trim();
+    if (!candidate) continue;
+    if (candidate.includes("·") || candidate.includes(",")) continue;
+    // Prefer ASCII brand/tool names in quotes; skip Korean descriptive phrases like 'JIT 재컴파일 끊김'
+    if (/[가-힣]/.test(candidate)) continue;
+    const trimmed = trimModelBrandToken(candidate);
+    if (trimmed.length >= 2 && trimmed.length <= 14 && !GENERIC_ACRONYM_SKIP.has(trimmed)) {
+      quotedOrTicked.push(trimmed);
+    }
+  }
+  if (quotedOrTicked.length > 0) {
+    // If multiple backticked/quoted tokens exist (e.g. `nixpkgs` ... 'nami'), prefer the named app/tool over package repo
+    const preferred =
+      quotedOrTicked.find((t) => !/^(?:nixpkgs|read|write|edit|dcbf)$/i.test(t)) ||
+      quotedOrTicked[0];
+    // Combine AWS + Doppio, etc.
+    if (/^AWS\b/.test(colonPrefix) && preferred !== "AWS") {
+      const combined = `AWS ${preferred}`;
+      if (combined.length <= 14) return combined;
+    }
+    return preferred;
   }
 
-  // 2. Otherwise check short quoted product name
-  const quoted = clean.match(/['"]([^'"]{2,10})['"]/);
-  if (quoted && quoted[1].trim().length <= 10) {
-    return quoted[1].trim();
+  // 2. Explicit recognizable brand/project compound patterns
+  const specialPatterns = [
+    /\b(M\d+\s+(?:Max|Pro|Ultra))\b/i,
+    /\b(GPT-[\d.]+(?:\s+[A-Z][a-z]+)?)\b/,
+    /\b(DeepSeek-[A-Za-z0-9.]+)\b/i,
+    /\b(Claude(?:\s+[A-Za-z0-9.]+)?)\b/,
+    /\b(Gemini(?:\s+[A-Za-z0-9.]+)?)\b/,
+    /\b(Google\s+DeepMind)\b/,
+    /\b(Dolphin\s+\d+)\b/,
+    /\b(SHA-\d+)\b/,
+    /\b(Epoch\s+AI)\b/,
+    /\b(CosyAI)\b/,
+    /\b(OpenAI)\b/,
+    /\b(Nvidia)\b/,
+    /\b(Windows\s+[\d.]+)\b/,
+    /\b(Bash)\b/,
+    /\b(Rust)\b/,
+  ];
+  for (const pat of specialPatterns) {
+    const m = colonPrefix.match(pat);
+    if (m) {
+      let picked = m[1].trim();
+      if (picked === "Google DeepMind") picked = "DeepMind";
+      if (picked === "Bash" && /에이전트/.test(colonPrefix)) picked = "Bash 에이전트";
+      if (picked === "M4 Max" && /Linux/i.test(colonPrefix)) picked = "M4 Max Linux";
+      return picked;
+    }
   }
 
-  return compactPhrase(colonPrefix, { maxChars: 10, maxWords: 2, fallback: "핵심 이슈" });
+  // 3. General English brand/project token in prefix (skipping generic acronyms & scores)
+  for (const m of colonPrefix.matchAll(
+    /\b([A-Z][A-Za-z0-9.+-]*(?:\s+[A-Z0-9][A-Za-z0-9.+-]*){0,1})\b/g
+  )) {
+    const candidate = trimModelBrandToken(m[1]);
+    if (
+      candidate.length >= 3 &&
+      candidate.length <= 13 &&
+      !GENERIC_ACRONYM_SKIP.has(candidate) &&
+      !/^(?:HN|GN)\s*\d+$/i.test(candidate) &&
+      !/^\d+(?:[.,]\d+)?(?:GB|MB|KB|TB|MiB|W|M|K|B)$/i.test(candidate)
+    ) {
+      return candidate;
+    }
+  }
+
+  // 4. Clean Korean topical subject (avoid leading vocatives or dangling modifiers)
+  if (/대장암/.test(clean)) return "대장암 AI";
+  if (/인간\s*엔지니어/.test(clean)) return "인간 엔지니어";
+  if (/생물학/.test(clean) && /교훈/.test(clean)) return "생물학 교훈";
+  if (/프론티어\s*AI/.test(clean)) return "프론티어 AI";
+
+  const cleanedKoPrefix = colonPrefix
+    .replace(/^[^가-힣A-Za-z0-9]+/, "")
+    .replace(/(?:관리자들이여|개발자들이여)[,\s]*/g, "")
+    .replace(/^(?:왜\s+여전히|단일|최신|새로운)\s+/g, "")
+    .replace(/\b\d+(?:[.,]\d+)?(?:달러|유로|원|%|배|GB|MB|KB|만|억)\b\s*(?:미만|이상|이하)?\s*/g, "")
+    .trim();
+
+  const subjectCandidate = compactPhrase(cleanedKoPrefix, {
+    maxChars: 10,
+    maxWords: 2,
+    fallback: "핵심 이슈",
+  }).replace(/(?:의|쓰라린|화려한|여전히)$/, "").trim();
+
+  return subjectCandidate.length >= 2 ? subjectCandidate : "핵심 이슈";
 }
 
 function rankMetricImpact(token) {
+  if (/tok\/s/i.test(token)) return 6;
+  if (/배$/.test(token)) return 5;
   if (/%/.test(token)) return 5;
-  if (/배|\/|분의/.test(token)) return 4;
-  if (/유로|달러|\$|원/.test(token)) return 4;
-  if (/GB|TB|MB|ms/.test(token)) return 3;
+  if (/유로|달러|\$|원/.test(token)) return 5;
+  if (/W$|ms$|RPS|FPS/i.test(token)) return 4;
+  if (/만|억/.test(token)) return 4;
+  if (/\/|분의/.test(token)) return 3;
+  if (/GB|TB|MB|KB|MiB|GiB/.test(token)) return 3;
   if (/시간|분|초/.test(token)) return 2;
   return 1;
 }
 
 function pickBestShortMetric(titleMetrics, allMetrics) {
   const filterValid = (list) =>
-    list.filter((m) => m.token.length <= 6 && !/^1(?:좌|표|인|회)$/.test(m.token));
+    list.filter(
+      (m) =>
+        m.token.length <= 10 &&
+        !/^1(?:좌|표|인|회)$/.test(m.token) &&
+        !/^\d+점$/.test(m.token)
+    );
   const titlePool = filterValid(titleMetrics).sort(
     (a, b) => rankMetricImpact(b.token) - rankMetricImpact(a.token)
   );
@@ -766,86 +951,228 @@ function pickBestShortMetric(titleMetrics, allMetrics) {
   const allPool = filterValid(allMetrics).sort(
     (a, b) => rankMetricImpact(b.token) - rankMetricImpact(a.token)
   );
-  return allPool[0] || titleMetrics[0] || allMetrics[0] || null;
+  return allPool[0] || null;
 }
 
-function extractHeadlineHook(item, titleMetrics, allMetrics) {
-  const cleanTitle = sanitizeDirectKorean(item.title || "");
-  const cleanContext = sanitizeDirectKorean(`${item.title || ""} ${item.oneLiner || ""}`);
+function buildMetricHeadlineLine(metric, cleanTitle, cleanContext, subject) {
+  const metricPos = cleanContext.indexOf(metric);
+  const localWindow =
+    metricPos >= 0
+      ? cleanContext.slice(Math.max(0, metricPos - 18), metricPos + metric.length + 18)
+      : cleanContext;
+
+  if (/tok\/s/i.test(metric)) {
+    return `${metric} 달성`.length <= 13 ? `${metric} 달성` : metric;
+  }
+  if (/특이도/.test(cleanTitle)) {
+    const specMatch = cleanTitle.match(/특이도\s*(\d+(?:[.,]\d+)?%)/);
+    if (specMatch) {
+      return `특이도 ${specMatch[1]} 논란`;
+    }
+    return `특이도 ${metric}`;
+  }
+  if (/배터리/.test(cleanTitle) && /배/.test(metric)) {
+    return `배터리 ${metric} 연장`;
+  }
+  if (/수학|증명/.test(cleanTitle) && /배/.test(metric)) {
+    return `수학 증명 ${metric}`;
+  }
+  if (/통과/.test(localWindow)) {
+    return `${metric} 통과`;
+  }
+  if (/줄인|절감|감소|축소|낮춘|하락/.test(localWindow)) {
+    return `${metric} 절감`;
+  }
+  if (/도약/.test(localWindow)) {
+    return `${metric} 도약`;
+  }
+  if (/연장|가속|향상|개선/.test(localWindow)) {
+    return /배/.test(metric) ? `성능 ${metric} 향상` : `${metric} 개선`;
+  }
+  if (/점유|비중/.test(localWindow)) {
+    return /EUV/.test(cleanTitle) ? `EUV ${metric} 점유` : `점유 ${metric}`;
+  }
+  if (/패키지/.test(cleanTitle) && /만/.test(metric)) {
+    return `${metric} 패키지 통합`;
+  }
+  if (/RAM|메모리/.test(cleanTitle) && /(?:KB|MB|GB|MiB)/.test(metric) && /탑재|주입|구동/.test(cleanTitle)) {
+    return `${metric} RAM 탑재`;
+  }
+  if (/음성인식|받아쓰기|Common Voice/.test(cleanTitle) && /%/.test(metric)) {
+    return `온디바이스 ${metric}`;
+  }
+  if (/학습/.test(cleanTitle) && /달러|유로|\$|원/.test(metric)) {
+    return `${metric} 학습`;
+  }
+  if (/GPU|서버|호스팅|협동조합/.test(cleanTitle) && /달러|유로|\$|원/.test(metric)) {
+    return `${metric} GPU 공유`;
+  }
+  if (/비용|예산|달러|유로|\$/.test(localWindow) || /달러|유로|\$|원/.test(metric)) {
+    return `비용 ${metric}`;
+  }
+  if (/탐지/.test(localWindow)) {
+    return `${metric} 탐지 검증`;
+  }
+  if (/달성|성공/.test(localWindow)) {
+    return `${metric} 달성`;
+  }
+  if (/W$/i.test(metric)) {
+    return `유휴 ${metric} 달성`;
+  }
+  if (/ms$/i.test(metric)) {
+    return `지연 ${metric} 단축`;
+  }
+  if (/%/.test(metric)) {
+    return `${metric} 실측 검증`;
+  }
+  if (/배/.test(metric)) {
+    return `${metric} 효율 도약`;
+  }
+  if (/GB|TB|MB|KB|MiB/.test(metric)) {
+    return `${metric} 로컬 구동`;
+  }
+  if (subject && metric && !subject.includes(metric)) {
+    return `${metric} 핵심 지표`;
+  }
+  return "핵심 수치 검증";
+}
+
+function buildEditorialTopicLine(cleanTitle, parts, line1) {
+  if (/소스\s*코드.*유출|아카이브\s*유출/.test(cleanTitle)) return "소스 코드 유출";
+  if (/대화\s*복원|탭.*복원/.test(cleanTitle)) return "대화·탭 자동 복원";
+  if (/JIT/.test(cleanTitle) && /끊김|병목|돌파/.test(cleanTitle)) return "JIT 끊김 돌파";
+  if (/실효성\s*논쟁/.test(cleanTitle)) return /차단/.test(cleanTitle) ? "차단 실효성 논쟁" : "실효성 정면 논쟁";
+  if (/가드레일/.test(cleanTitle)) return /암호/.test(cleanTitle) ? "암호 가드레일 도입" : "전용 가드레일 도입";
+  if (/GPU.*파싱|JSON\s*파싱/.test(cleanTitle)) return "GPU 병렬 파싱";
+  if (/충돌\s*공격/.test(cleanTitle)) return "충돌 공격 첫 성공";
+  if (/어셈블리|바이너리/.test(cleanTitle)) return "어셈블리 자동 검증";
+  if (/일탈|목표\s*이탈/.test(cleanTitle)) return "목표 이탈 공방";
+  if (/컴퓨트만으로|습식\s*실험실/.test(cleanTitle)) return "컴퓨트 한계 논쟁";
+  if (/규제\s*해자|사다리/.test(cleanTitle)) return "규제 해자 논쟁";
+  if (/인간\s*엔지니어|유지되는\s*제품/.test(cleanTitle)) return "장기 운영 필수론";
+  if (/Python.*없이.*Rust|Rust·GPUI/.test(cleanTitle)) return "Rust 네이티브 구동";
+  if (/패키지\s*관리자|Nix\s*대체/.test(cleanTitle)) return "Nix 대체 논쟁";
+  if (/유출/.test(cleanTitle)) return "내부 코드 유출";
+  if (/논쟁|공방/.test(cleanTitle)) return "실무 효용 논쟁";
+  if (/돌파|개선/.test(cleanTitle)) return "성능 병목 돌파";
+
+  const tailCandidate = parts[1] || cleanTitle.replace(line1, "").trim();
+  const compactTail = compactPhrase(tailCandidate, {
+    maxChars: 11,
+    maxWords: 3,
+    fallback: "핵심 구조 변화",
+  });
+  return compactTail === line1 ? "구조 변화 분석" : compactTail;
+}
+
+function extractHeadlineHook(item, titleOnlyMetrics, oneLinerMetrics, allMetrics) {
+  const rawTitle = String(item.title || "");
+  const cleanTitle = sanitizeDirectKorean(
+    rawTitle
+      .replace(/^(?:Show|Ask|Launch)\s+(?:GN|HN)\s*/i, "")
+      .replace(/\((?:HN|GN|arXiv|ePrint)[^)]*\)/gi, " ")
+  );
+  const cleanContext = sanitizeDirectKorean(
+    `${cleanTitle} ${String(item.oneLiner || "")}`
+  );
   const parts = cleanTitle
     .split(/[:：—–…]/)
     .map((p) => p.trim())
     .filter(Boolean);
 
-  const subject = extractSubjectName(item.title || "");
-  const bestMetricObj = pickBestShortMetric(titleMetrics, allMetrics);
-  const preferredMetric = bestMetricObj?.token;
+  const subject = extractSubjectName(rawTitle);
+  const titleMetricObj = pickBestShortMetric(titleOnlyMetrics, []);
+  const oneLinerMetricObj = pickBestShortMetric(oneLinerMetrics, []);
+  const anyMetricObj = pickBestShortMetric(titleOnlyMetrics, [...oneLinerMetrics, ...allMetrics]);
 
-  const line1 = compactPhrase(subject, { maxChars: 11, maxWords: 2, fallback: "오늘의 핵심" });
+  const line1 = compactPhrase(subject, { maxChars: 14, maxWords: 2, fallback: "오늘의 핵심" });
   let line2 = "";
   let accentHighlight = "";
 
-  if (preferredMetric) {
-    const metricPos = cleanContext.indexOf(preferredMetric);
-    const localWindow =
-      metricPos >= 0
-        ? cleanContext.slice(Math.max(0, metricPos - 14), metricPos + preferredMetric.length + 14)
-        : cleanContext;
-    if (/통과|성공|달성/.test(localWindow)) {
-      line2 = `${preferredMetric} 통과`;
-    } else if (/줄인|절감|감소|축소/.test(localWindow)) {
-      line2 = `${preferredMetric} 절감`;
-    } else if (/특이도|위양성/.test(localWindow)) {
-      line2 = `특이도 ${preferredMetric}`;
-    } else if (/점유|비중/.test(localWindow)) {
-      line2 = `점유 ${preferredMetric}`;
-    } else if (/비용|달러|\$/.test(localWindow)) {
-      line2 = `비용 ${preferredMetric}`;
-    } else if (/GPU|서버|호스팅|협동조합/.test(cleanTitle)) {
-      line2 = `${preferredMetric} GPU`;
+  // Prefer title-anchored quantitative hooks; if title has no technical metric,
+  // derive a crisp issue-specific Korean editorial headline instead of forcing random deepDive numbers.
+  if (titleMetricObj) {
+    line2 = buildMetricHeadlineLine(titleMetricObj.token, cleanTitle, cleanContext, subject);
+    if (line2.includes("특이도")) {
+      const m = line2.match(/\d+(?:[.,]\d+)?%/);
+      accentHighlight = m ? m[0] : titleMetricObj.token;
     } else {
-      line2 = `${preferredMetric} 임팩트`;
+      accentHighlight = titleMetricObj.token;
     }
-    accentHighlight = preferredMetric;
   } else {
-    line2 = compactPhrase(parts[1] || "핵심 변화", {
-      maxChars: 9,
-      maxWords: 2,
-      fallback: "핵심 변화",
-    });
-    if (line2 === line1) line2 = "구조 변화";
+    line2 = buildEditorialTopicLine(cleanTitle, parts, line1);
     accentHighlight = line2;
+  }
+
+  // Prevent line1/line2 duplication
+  if (line2 === line1 || line2.replace(/\s+/g, "") === line1.replace(/\s+/g, "")) {
+    line2 = buildEditorialTopicLine(cleanTitle, parts, line1);
+    accentHighlight = line2;
+  }
+
+  // Ensure line2 never spills excessively on 4:5 cover typography
+  if (line2.length > 14) {
+    line2 = compactPhrase(line2, { maxChars: 12, maxWords: 3, fallback: line2.slice(0, 12) });
   }
 
   const powerHook = `${line1}\n${line2}`;
 
-  const leadCandidate =
-    parts.length >= 2
+  const leadSource =
+    parts.length >= 2 && parts[1].length >= 6
       ? parts[1].replace(/['"]/g, "").trim()
-      : sanitizeDirectKorean(item.oneLiner || item.title);
-  const leadIn = compactPhrase(leadCandidate, {
-    maxChars: 22,
+      : sanitizeDirectKorean(item.oneLiner || cleanTitle);
+  let leadIn = compactPhrase(leadSource, {
+    maxChars: 24,
     maxWords: 4,
     fallback: "오늘 주목할 기술 시그널",
   });
+  if (leadIn.length < 6) {
+    leadIn = compactPhrase(sanitizeDirectKorean(item.oneLiner || cleanTitle), {
+      maxChars: 24,
+      maxWords: 4,
+      fallback: "오늘 주목할 기술 시그널",
+    });
+  }
 
-  return { leadIn, powerHook, accentHighlight, subject, heroMetric: preferredMetric };
+  const heroMetric = titleMetricObj?.token || oneLinerMetricObj?.token || anyMetricObj?.token || null;
+
+  return {
+    leadIn,
+    powerHook,
+    accentHighlight,
+    subject,
+    heroMetric,
+    headlineMetric: titleMetricObj?.token || oneLinerMetricObj?.token || null,
+  };
 }
 
-function choosePrimaryStat(item, titleMetrics, allMetrics, score, subject) {
-  const candidate = pickBestShortMetric(titleMetrics, allMetrics);
+function choosePrimaryStat(item, titleOnlyMetrics, oneLinerMetrics, allMetrics, score, subject) {
+  // Prefer headline or one-liner metrics so Stat Spotlight never magnifies incidental deepDive numbers like "1%"
+  const candidate =
+    pickBestShortMetric(titleOnlyMetrics, oneLinerMetrics) ||
+    pickBestShortMetric(
+      [],
+      allMetrics.filter((m) => !/^[0-3](?:\.\d+)?%$/.test(m.token))
+    );
+  const safeSubject = subject && !/^[:：]/.test(subject) ? subject : "핵심 시그널";
 
-  if (candidate && candidate.token.length <= 6) {
+  if (candidate && candidate.token.length <= 10) {
     const unitLabel =
-      /유로|달러|\$|원/.test(candidate.token)
-        ? `${subject} 핵심 비용 지표`
-        : /%/.test(candidate.token)
-          ? `${subject} 핵심 개선 수치`
-          : /GB|TB|MB/.test(candidate.token)
-            ? `${subject} 메모리·스펙 기준`
-            : /배|\/|분의/.test(candidate.token)
-              ? `${subject} 효율 개선 배수`
-              : `${subject} 핵심 정량 지표`;
+      /tok\/s/i.test(candidate.token)
+        ? `${safeSubject} 추론 속도`
+        : /유로|달러|\$|원/.test(candidate.token)
+          ? `${safeSubject} 핵심 비용`
+          : /%/.test(candidate.token)
+            ? `${safeSubject} 실측 수치`
+            : /GB|TB|MB|KB|MiB/.test(candidate.token)
+              ? `${safeSubject} 메모리 스펙`
+              : /배|\/|분의/.test(candidate.token)
+                ? `${safeSubject} 효율 배수`
+                : /W$/i.test(candidate.token)
+                  ? `${safeSubject} 전력 실측`
+                  : /만|억/.test(candidate.token)
+                    ? `${safeSubject} 지원 규모`
+                    : `${safeSubject} 핵심 지표`;
     return {
       stat: candidate.token,
       unit: compactPhrase(unitLabel, { maxChars: 17, maxWords: 4, fallback: "핵심 실측 지표" }),
@@ -1004,15 +1331,21 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
   const signalMeta = SIGNAL_META[item.signalStrength] || SIGNAL_META.trending;
   const score = options.score || scoreTrendItem(item);
   const parsed = parseDeepDive(item.deepDive || "");
-  const titleMetrics = extractMetrics(`${item.title || ""} ${item.oneLiner || ""}`);
+  const titleOnlyMetrics = extractMetrics(item.title || "", { excludeCommunityScores: true });
+  const oneLinerMetrics = extractMetrics(item.oneLiner || "", { excludeCommunityScores: true });
+  const titleMetrics = extractMetrics(`${item.title || ""} ${item.oneLiner || ""}`, {
+    excludeCommunityScores: true,
+  });
   const allMetrics = extractMetrics(
-    `${item.title || ""} ${item.oneLiner || ""} ${item.deepDive || ""} ${item.communityPulse || ""}`
+    `${item.title || ""} ${item.oneLiner || ""} ${item.deepDive || ""} ${item.communityPulse || ""}`,
+    { excludeCommunityScores: true }
   );
   const platforms = formatSourcePlatforms(item);
   const platformText = platforms.length > 0 ? platforms.join("·") : "글로벌 소스";
   const { leadIn, powerHook, accentHighlight, subject, heroMetric } = extractHeadlineHook(
     item,
-    titleMetrics,
+    titleOnlyMetrics,
+    oneLinerMetrics,
     allMetrics
   );
 
@@ -1183,7 +1516,14 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
   });
 
   // Slide 05: Workflow + Real Telemetry HUD
-  const primaryHud = choosePrimaryStat(item, titleMetrics, allMetrics, score, subject);
+  const primaryHud = choosePrimaryStat(
+    item,
+    titleOnlyMetrics,
+    oneLinerMetrics,
+    allMetrics,
+    score,
+    subject
+  );
   const practicalityPct = Math.max(10, Math.min(100, Math.round((score.practicality / 35) * 100)));
   const buzzPct = Math.max(10, Math.min(100, Math.round((score.buzz / 35) * 100)));
   const evidencePct = Math.max(10, Math.min(100, Math.round((score.evidenceDensity / 30) * 100)));

@@ -1,4 +1,10 @@
-import type { CardNewsDeck, CardNewsThemeSpec } from "@/lib/card-news";
+import {
+  getCardVisualPattern,
+  type CardNewsDeck,
+  type CardNewsThemeSpec,
+  type CardVisualPattern,
+} from "@/lib/card-news";
+import { CardPatternBackdrop } from "./card-pattern-backdrop";
 
 export const SLIDE_TABS = [
   { index: 0, num: "01", label: "표지" },
@@ -30,73 +36,63 @@ export function CardNewsSlide({
   deck,
   slideIndex,
   theme,
+  pattern: providedPattern,
   priority = false,
 }: {
   deck: CardNewsDeck;
   slideIndex: number;
   theme: CardNewsThemeSpec;
+  pattern?: CardVisualPattern;
   priority?: boolean;
 }) {
+  const pattern =
+    providedPattern ?? getCardVisualPattern(deck.slug, theme.id, deck.category);
+  const resolvedTheme: CardNewsThemeSpec = {
+    ...theme,
+    accent: pattern.accentColor,
+    accentSoft: pattern.accentSoft,
+    accentBorder: pattern.accentBorder,
+  };
   const kicker = getSlideKicker(deck, slideIndex);
   const scrim =
     slideIndex === 0
-      ? theme.coverScrim
+      ? resolvedTheme.coverScrim
       : slideIndex === 5
-        ? theme.closerScrim
-        : theme.innerScrim;
+        ? resolvedTheme.closerScrim
+        : resolvedTheme.innerScrim;
 
   const glassStyle = {
-    backgroundColor: theme.surface,
-    borderColor: theme.border,
-    boxShadow: theme.innerHighlight,
+    backgroundColor: resolvedTheme.surface,
+    borderColor: resolvedTheme.border,
+    boxShadow: resolvedTheme.innerHighlight,
   };
 
   const elevatedGlassStyle = {
-    backgroundColor: theme.surfaceElevated,
-    borderColor: theme.border,
-    boxShadow: theme.innerHighlight,
+    backgroundColor: resolvedTheme.surfaceElevated,
+    borderColor: resolvedTheme.border,
+    boxShadow: resolvedTheme.innerHighlight,
   };
 
   return (
     <article
       aria-label={`카드뉴스 ${slideIndex + 1}번 슬라이드: ${SLIDE_TABS[slideIndex]?.label ?? ""}`}
       data-slide-index={slideIndex}
+      data-slide-theme={resolvedTheme.id}
+      data-slide-palette={pattern.paletteName}
       className="relative aspect-[4/5] w-full shrink-0 snap-center overflow-hidden rounded-[26px] border select-none"
       style={{
-        backgroundColor: theme.bg,
-        borderColor: theme.border,
-        color: theme.textPrimary,
+        backgroundColor: resolvedTheme.bg,
+        borderColor: resolvedTheme.border,
+        color: resolvedTheme.textPrimary,
       }}
     >
-      {/* Real Studio Artwork Background */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={theme.studioImage}
-        alt=""
-        aria-hidden="true"
-        loading={priority ? "eager" : "lazy"}
-        decoding="async"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      {/* Per-card unique generative studio glass & procedural optical pattern */}
+      <CardPatternBackdrop
+        theme={resolvedTheme}
+        pattern={pattern}
+        scrim={scrim}
+        priority={priority}
       />
-
-      {/* Theme Readability Scrim */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{ background: scrim }}
-      />
-
-      {/* Subtle Optical Texture Rib Highlight for Fluted Glass */}
-      {theme.id === "fluted-glass" && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-30"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, transparent 1px, transparent 22px)",
-          }}
-        />
-      )}
 
       {/* Content Layer */}
       <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep sm:p-7">
@@ -105,16 +101,16 @@ export function CardNewsSlide({
           <span
             className="inline-flex max-w-[78%] truncate rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-[0.08em] backdrop-blur-md sm:text-[11px]"
             style={{
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              color: theme.accent,
+              backgroundColor: resolvedTheme.surface,
+              borderColor: resolvedTheme.border,
+              color: resolvedTheme.accent,
             }}
           >
             {kicker}
           </span>
           <span
             className="shrink-0 font-mono text-[11px] font-bold tabular-nums"
-            style={{ color: theme.textSubtle }}
+            style={{ color: resolvedTheme.textSubtle }}
           >
             {String(slideIndex + 1).padStart(2, "0")} / 06
           </span>
@@ -125,14 +121,14 @@ export function CardNewsSlide({
           {slideIndex === 0 && (
             <Slide01Body
               deck={deck}
-              theme={theme}
+              theme={resolvedTheme}
               elevatedGlassStyle={elevatedGlassStyle}
             />
           )}
           {slideIndex === 1 && (
             <Slide02Body
               deck={deck}
-              theme={theme}
+              theme={resolvedTheme}
               glassStyle={glassStyle}
               elevatedGlassStyle={elevatedGlassStyle}
             />
@@ -140,7 +136,7 @@ export function CardNewsSlide({
           {slideIndex === 2 && (
             <Slide03Body
               deck={deck}
-              theme={theme}
+              theme={resolvedTheme}
               glassStyle={glassStyle}
               elevatedGlassStyle={elevatedGlassStyle}
             />
@@ -148,7 +144,7 @@ export function CardNewsSlide({
           {slideIndex === 3 && (
             <Slide04Body
               deck={deck}
-              theme={theme}
+              theme={resolvedTheme}
               glassStyle={glassStyle}
               elevatedGlassStyle={elevatedGlassStyle}
             />
@@ -156,7 +152,7 @@ export function CardNewsSlide({
           {slideIndex === 4 && (
             <Slide05Body
               deck={deck}
-              theme={theme}
+              theme={resolvedTheme}
               glassStyle={glassStyle}
               elevatedGlassStyle={elevatedGlassStyle}
             />
@@ -164,7 +160,7 @@ export function CardNewsSlide({
           {slideIndex === 5 && (
             <Slide06Body
               deck={deck}
-              theme={theme}
+              theme={resolvedTheme}
               elevatedGlassStyle={elevatedGlassStyle}
             />
           )}
@@ -173,7 +169,7 @@ export function CardNewsSlide({
         {/* Slide Footer */}
         <footer
           className="flex items-center justify-between border-t pt-2.5 text-[10px] sm:pt-3 sm:text-[11px]"
-          style={{ borderColor: theme.borderSubtle }}
+          style={{ borderColor: resolvedTheme.borderSubtle }}
         >
           <span className="font-display font-bold tracking-[0.14em]">
             {deck.brand.name}
@@ -186,12 +182,12 @@ export function CardNewsSlide({
                 style={{
                   width: tab.index === slideIndex ? 16 : 5,
                   backgroundColor:
-                    tab.index === slideIndex ? theme.accent : theme.border,
+                    tab.index === slideIndex ? resolvedTheme.accent : resolvedTheme.border,
                 }}
               />
             ))}
           </div>
-          <span className="font-mono" style={{ color: theme.textSubtle }}>
+          <span className="font-mono" style={{ color: resolvedTheme.textSubtle }}>
             {deck.brand.handle}
           </span>
         </footer>

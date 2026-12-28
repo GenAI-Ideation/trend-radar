@@ -11,7 +11,10 @@ import {
   countWords,
   scoreTrendItem,
   selectTopTrendItem,
+  stripInlineBackticks,
 } from "./brief-builder.mjs";
+import { assignGridCardLayout } from "./grid-layout.ts";
+import { getCardVisualPattern } from "./visual-pattern.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../../..");
@@ -151,4 +154,185 @@ test("studio glass artworks and Korean OG fonts are bundled on disk", () => {
     assert.equal(fs.existsSync(abs), true, `Missing OG font: ${rel}`);
     assert.ok(fs.statSync(abs).size > 100_000, `OG font too small: ${rel}`);
   }
+});
+
+test("extractHeadlineHook eliminates repetitive 임팩트 fallback spam across diverse items", () => {
+  const diverseItems = [
+    {
+      ...richItem,
+      slug: "item-1-deepseek",
+      title: "단일 GB10(128GB)에서 510GB `DeepSeek-V4.1-Flash-1214` 37.3 tok/s 달성: 2비트 전문가 양자화",
+      oneLiner: "128GB 통합 메모리로 510GB 모델을 37.3 tok/s까지 끌어올린 실측 기록입니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-2-bash",
+      title: "“코딩 에이전트에 `read·write·edit` 빼고 Bash 하나면 충분” 실증: 240회 100% 통과",
+      oneLiner: "전용 파일 도구를 빼고 Bash만 남겨도 성공률 100%와 입력 토큰 20~38% 절감을 기록했습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-3-riemann",
+      title: "`Riemann-8K`(arXiv:2612.32252): 1,700만 줄 리만 가설 Lean 증명에서 채굴한 데이터로 수학 증명 2배 도약",
+      oneLiner: "8,058건의 Lean 검증 데이터로 오픈웨이트 수학 증명 성능을 2배 끌어올렸습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-4-m4max",
+      title: "M4 Max MacBook Pro에서 Linux 배터리 수명 최대 2.8배 연장: 유휴 2.38W 달성",
+      oneLiner: "18개 커널 패치로 소비전력을 32~64% 줄이고 유휴 전력을 2.38W까지 낮췄습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-5-tinyasr",
+      title: "텔레그램발 온디바이스 음성인식 `TinyASR`·`tinylid` 공개: 36MiB 팩으로 Common Voice 5.1%",
+      oneLiner: "46MB RAM으로 75개 언어 실시간 음성인식을 처리하며 GPL-3.0으로 공개됐습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-6-pipden",
+      title: "Show GN `pipden`: Ghostty 엔진·네이티브 Swift macOS 터미널, 재부팅 후 탭·Claude Code 대화 복원",
+      oneLiner: "재부팅 후에도 Claude Code 대화와 작업공간을 자동 복원하는 macOS 터미널입니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-7-win31",
+      title: "IBM OS/2 2.x 내장 `Windows 3.1` 소스 코드 아카이브 유출: 클린룸 오염 경고",
+      oneLiner: "IBM OS/2용 Windows 3.1 소스 코드 덤프가 유출되며 오픈소스 클린룸 오염 위험이 부각됐습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-8-mario",
+      title: "`Super Mario Bros.`(1985) 컨트롤러 입력만으로 NES 2KB RAM에 W4A8 트랜스포머 탑재",
+      oneLiner: "컨트롤러 입력 시퀀스만으로 1,797바이트 RAM에 초소형 트랜스포머를 주입했습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-9-cancer",
+      title: "“대변 미생물 아종 ML로 대장암 90% 탐지” 보도, HN·GeekNews 교차 검증서 ‘특이도 33%’ 논란",
+      oneLiner: "보도자료에 위양성률이 빠져 있고 공개 코드 재계산상 특이도가 크게 낮다는 지적이 쏟아졌습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-10-dolphin",
+      title: "Dolphin 2612, 셰이더 다음 병목 ‘JIT 재컴파일 끊김’ 정면 돌파: `dcbf` 우회 제거",
+      oneLiner: "데이터 지향 설계로 JIT 재컴파일 지연을 줄였습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-11-anubis",
+      title: "AI 크롤러 차단 PoW 미들웨어 ‘Anubis’ 실효성 논쟁: 기본 설정의 `Mozilla` UA 조건",
+      oneLiner: "기본 설정에서는 일반 브라우저만 지연시키고 전용 스크래퍼는 거의 막지 못한다는 반론이 충돌했습니다.",
+    },
+    {
+      ...richItem,
+      slug: "item-12-alloy",
+      title: "100달러 미만 예산으로 처음부터 학습한 161M 하이브리드 모델 ‘Alloy-161M-Preview’ Apache 2.0 공개",
+      oneLiner: "100달러 미만 연산비로 161M 하이브리드 언어모델을 학습해 Apache 2.0으로 공개했습니다.",
+    },
+  ];
+
+  const hooks = [];
+  for (const candidate of diverseItems) {
+    const brief = buildContentBriefFromTrend(candidate, {});
+    const hook = brief.slides.slide01.powerHook;
+    hooks.push(hook);
+    assert.equal(hook.includes("임팩트"), false, `Unexpected 임팩트 spam in: ${hook}`);
+    assert.equal(hook.includes("`"), false, `Raw backtick leaked in hook: ${hook}`);
+    assert.equal(brief.slides.slide01.leadIn.includes("`"), false, `Raw backtick leaked in leadIn`);
+    assert.ok(countWords(hook) <= SLIDE_WORD_HARD_LIMIT);
+  }
+
+  // Every card should have a distinct headline hook
+  assert.equal(new Set(hooks).size, diverseItems.length);
+});
+
+test("stripInlineBackticks removes markdown code fences and stray backticks cleanly", () => {
+  assert.equal(
+    stripInlineBackticks("단일 GB10에서 `DeepSeek-V4.1`과 `tinylid` 실행"),
+    "단일 GB10에서 DeepSeek-V4.1과 tinylid 실행"
+  );
+  assert.equal(stripInlineBackticks("``nested`` and stray ` tick"), "nested and stray tick");
+});
+
+test("mix grid assignment guarantees even distribution and zero adjacent duplicate themes or templates in 3-col and 2-col grids", () => {
+  const sampleDecks = Array.from({ length: 12 }, (_, idx) => ({
+    slug: `2026-12-28-deck-${idx + 1}`,
+    category: idx % 2 === 0 ? "ai-models" : "infra",
+    slides: {
+      slide05: {
+        hud: {
+          primaryStat: idx % 3 === 0 ? `${(idx + 1) * 10}%` : `${85 + (idx % 10)}점`,
+        },
+      },
+    },
+  }));
+
+  const layout = assignGridCardLayout(sampleDecks, "mix");
+  assert.equal(layout.length, 12);
+
+  // Even distribution across all 4 studio textures and all 4 cover templates
+  const themeCounts = new Map();
+  const templateCounts = new Map();
+  for (const slot of layout) {
+    themeCounts.set(slot.themeId, (themeCounts.get(slot.themeId) ?? 0) + 1);
+    templateCounts.set(slot.templateId, (templateCounts.get(slot.templateId) ?? 0) + 1);
+  }
+  assert.equal(themeCounts.size, 4);
+  for (const count of themeCounts.values()) {
+    assert.equal(count, 3);
+  }
+  assert.equal(templateCounts.size, 4);
+
+  // Verify zero horizontal or vertical adjacency in BOTH 3-column and 2-column grids
+  for (const cols of [3, 2]) {
+    for (let i = 0; i < layout.length; i += 1) {
+      if (i % cols !== 0) {
+        assert.notEqual(
+          layout[i].themeId,
+          layout[i - 1].themeId,
+          `Horizontal theme duplicate at idx ${i} (${cols}-col)`
+        );
+        assert.notEqual(
+          layout[i].templateId,
+          layout[i - 1].templateId,
+          `Horizontal template duplicate at idx ${i} (${cols}-col)`
+        );
+      }
+      if (i >= cols) {
+        assert.notEqual(
+          layout[i].themeId,
+          layout[i - cols].themeId,
+          `Vertical theme duplicate at idx ${i} (${cols}-col)`
+        );
+        assert.notEqual(
+          layout[i].templateId,
+          layout[i - cols].templateId,
+          `Vertical template duplicate at idx ${i} (${cols}-col)`
+        );
+      }
+    }
+  }
+});
+
+test("getCardVisualPattern generates distinct, deterministic patterns per slug even within a single theme", () => {
+  const slugs = [
+    "2026-12-28-alpha",
+    "2026-12-28-beta",
+    "2026-12-28-gamma",
+    "2026-12-28-delta",
+    "2026-12-28-epsilon",
+    "2026-12-28-zeta",
+  ];
+
+  const signatures = new Set();
+  for (const slug of slugs) {
+    const p1 = getCardVisualPattern(slug, "fluted-glass", "ai-models");
+    const p2 = getCardVisualPattern(slug, "fluted-glass", "ai-models");
+    assert.deepEqual(p1, p2, "Pattern must be deterministic for SSR/CSR hydration");
+
+    const sig = `${p1.objectPositionX}:${p1.objectPositionY}:${p1.zoom}:${p1.flipX}:${p1.hueRotateDeg}:${p1.fluted.ribPitchPx}:${p1.fluted.prismBandX}`;
+    signatures.add(sig);
+  }
+  assert.equal(signatures.size, slugs.length, "Every card in the same theme must have a distinct generated pattern");
 });

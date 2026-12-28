@@ -23,6 +23,8 @@ import {
   formatInstagramCaption,
   formatReelsScript,
   formatXPost,
+  getCardVisualPattern,
+  stripInlineBackticks,
   type CardNewsDeck,
   type CardNewsThemeId,
 } from "@/lib/card-news";
@@ -73,6 +75,9 @@ export function CardNewsDeckViewer({
   }, [deck.slug]);
 
   const theme = CARD_NEWS_THEMES[themeId];
+  const pattern = getCardVisualPattern(deck.slug, theme.id, deck.category);
+  const cleanTitle = stripInlineBackticks(deck.title);
+  const cleanOneLiner = stripInlineBackticks(deck.oneLiner);
   const categoryMeta = CATEGORY_META[deck.category];
   const signalMeta = SIGNAL_META[deck.signalStrength];
 
@@ -223,6 +228,7 @@ export function CardNewsDeckViewer({
                     deck={deck}
                     slideIndex={tab.index}
                     theme={theme}
+                    pattern={pattern}
                     priority={tab.index === 0}
                   />
                 </div>
@@ -312,20 +318,20 @@ export function CardNewsDeckViewer({
             {mode === "hero" ? (
               <h1 className="break-keep text-2xl font-bold leading-[1.28] tracking-tight text-[var(--ink-primary)] sm:text-[30px]">
                 <Link
-                  href={`/trends/${deck.slug}`}
+                  href={`/trends/${deck.slug}?theme=${themeId}`}
                   className="transition-colors hover:text-sky-500 dark:hover:text-sky-300"
                 >
-                  {deck.title}
+                  {cleanTitle}
                 </Link>
               </h1>
             ) : (
               <h2 className="break-keep text-xl font-bold leading-[1.3] tracking-tight text-[var(--ink-primary)] sm:text-2xl">
-                {deck.title}
+                {cleanTitle}
               </h2>
             )}
 
             <p className="break-keep text-sm leading-relaxed text-[var(--ink-secondary)]">
-              {deck.oneLiner}
+              {cleanOneLiner}
             </p>
           </div>
 
@@ -507,9 +513,9 @@ export function CardNewsDeckViewer({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3.5">
               <NativeShareButton
-                title={deck.title}
-                text={deck.oneLiner}
-                path={`/trends/${deck.slug}`}
+                title={cleanTitle}
+                text={cleanOneLiner}
+                path={`/trends/${deck.slug}?theme=${themeId}`}
                 screen={screen}
               />
 
@@ -523,7 +529,7 @@ export function CardNewsDeckViewer({
                 </a>
               ) : (
                 <Link
-                  href={`/trends/${deck.slug}`}
+                  href={`/trends/${deck.slug}?theme=${themeId}`}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-sky-300 px-4 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:scale-[1.01] hover:bg-sky-200"
                 >
                   <span>심층 분석 · 비교표 전문 보기</span>
