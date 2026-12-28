@@ -185,6 +185,8 @@ test("sanitizer strips AI prose endings, marketing emojis, and short affiliate U
   assert.equal((slidesBlob.match(AI_PROSE_PATTERN) || []).length, 0);
   assert.equal((slidesBlob.match(MARKETING_EMOJI_PATTERN) || []).length, 0);
   assert.equal(slidesBlob.includes("bit.ly"), false);
+  assert.equal(brief.brand.preset, "fluted-glass");
+  assert.equal(brief.brand.accentColor, "#7DD3FC");
   assert.ok(brief.brand.ctaUrl.includes("/trends/2026-12-28-h08-agent-cost-benchmark"));
   assert.ok(brief.blog.firstPartyEvidence.length >= 2);
   assert.ok(brief.blog.comparisonRows.length >= 3);

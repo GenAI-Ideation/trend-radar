@@ -91,8 +91,8 @@ npm run monetize:content:daily -- --no-render
 
 카드뉴스 테마, 포인트 색상, SNS 계정 핸들, 안내 문구는 프로젝트 루트의 `monetize.config.json` 파일 안 `content` 항목에서 한 번에 관리합니다.
 
-- `themePreset`: `"dark-tech"` (기본 다크 테크 테마)
-- `accentColor`: `"#D4FF00"` (네온 포인트 색 1종)
+- `themePreset`: `"fluted-glass"` (기본 리브드 글래스 오로라 테마)
+- `accentColor`: `"#7DD3FC"` (아이스 시안 포인트 색 1종)
 - `brandHandle`: `"@trendradar.kr"`
 - `ctaUrl`: `"https://trend-radar-xi-taupe.vercel.app"`
 - `disclosureText`: 블로그·뉴스레터 하단에 자동으로 붙는 안내 문구

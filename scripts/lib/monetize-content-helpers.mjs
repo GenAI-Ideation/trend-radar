@@ -188,6 +188,10 @@ const AI_PROSE_REWRITES = [
   [/해결됩니다/g, "해결"],
   [/차단됩니다/g, "차단"],
   [/시작했습니다/g, "시작"],
+  [/통과했습니다/g, "통과"],
+  [/줄였습니다/g, "절감"],
+  [/낮아졌습니다/g, "하락"],
+  [/높아졌습니다/g, "상승"],
   [/발표했습니다/g, "발표"],
   [/공개했습니다/g, "공개"],
   [/낮췄습니다/g, "절감"],
@@ -198,6 +202,8 @@ const AI_PROSE_REWRITES = [
   [/논의됐습니다/g, "논의"],
   [/제기됐습니다/g, "제기"],
   [/평가됐습니다/g, "평가"],
+  [/했습니다/g, "완료"],
+  [/됐습니다/g, "전환"],
   [/있습니다/g, "존재"],
   [/없습니다/g, "부재"],
   [/합니다/g, "실행"],
@@ -210,7 +216,7 @@ const AI_PROSE_REWRITES = [
 ];
 
 const TRAILING_DANGLING_REGEX =
-  /(?:은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|까지|부터|고|며|지만|는데|해서|하여|하며|하는|되는|된|한|인|및|등의|사이의|위한|대한|통한)$/;
+  /(?:은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|까지|부터|고|며|지만|는데|해서|하여|하며|하는|되는|된|한|인|및|등의|사이의|위한|대한|통한|시|준|주요)$/;
 
 export function getKstDateString(date = new Date()) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -827,16 +833,23 @@ function extractHeadlineHook(item, titleMetrics, allMetrics) {
   let accentHighlight = "";
 
   if (preferredMetric) {
-    if (/GPU|서버|호스팅|협동조합/.test(cleanTitle)) {
-      line2 = `${preferredMetric} GPU`;
-    } else if (/줄인|절감|감소|축소/.test(cleanContext)) {
+    const metricPos = cleanContext.indexOf(preferredMetric);
+    const localWindow =
+      metricPos >= 0
+        ? cleanContext.slice(Math.max(0, metricPos - 14), metricPos + preferredMetric.length + 14)
+        : cleanContext;
+    if (/통과|성공|달성/.test(localWindow)) {
+      line2 = `${preferredMetric} 통과`;
+    } else if (/줄인|절감|감소|축소/.test(localWindow)) {
       line2 = `${preferredMetric} 절감`;
-    } else if (/비용|달러|\$/.test(cleanTitle)) {
-      line2 = `비용 ${preferredMetric}`;
-    } else if (/특이도|위양성/.test(cleanTitle)) {
+    } else if (/특이도|위양성/.test(localWindow)) {
       line2 = `특이도 ${preferredMetric}`;
-    } else if (/점유|비중/.test(cleanTitle)) {
+    } else if (/점유|비중/.test(localWindow)) {
       line2 = `점유 ${preferredMetric}`;
+    } else if (/비용|달러|\$/.test(localWindow)) {
+      line2 = `비용 ${preferredMetric}`;
+    } else if (/GPU|서버|호스팅|협동조합/.test(cleanTitle)) {
+      line2 = `${preferredMetric} GPU`;
     } else {
       line2 = `${preferredMetric} 임팩트`;
     }
@@ -980,12 +993,16 @@ function enforceSlideWordBudgets(slides) {
     slides.slide02.after.points = slides.slide02.after.points.map((p) => shrink(p, 2, 12));
   }
   if (counts.slide03 > SLIDE_WORD_TARGET_MAX) {
-    slides.slide03.items = slides.slide03.items.map((item) => ({
-      ...item,
-      name: shrink(item.name, 2, 9),
-      verdict: shrink(item.verdict, 2, 9),
-      detail: shrink(item.detail, 2, 13),
-    }));
+    slides.slide03.items = slides.slide03.items.map((item) => {
+      const nextName = shrink(item.name, 2, 9);
+      const nextDetail = shrink(item.detail, 2, 13);
+      return {
+        ...item,
+        name: nextName,
+        verdict: shrink(item.verdict, 2, 9),
+        detail: nextDetail === nextName ? "실무 영향 점검" : nextDetail,
+      };
+    });
   }
   if (counts.slide04 > SLIDE_WORD_TARGET_MAX) {
     slides.slide04.bands = slides.slide04.bands.map((band) => ({
@@ -1024,8 +1041,8 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
 
   const brandName = String(config?.app?.name || "TREND RADAR").slice(0, 60);
   const brandHandle = config?.content?.brandHandle || "@trendradar.kr";
-  const themePreset = config?.content?.themePreset || "dark-tech";
-  const accentColor = config?.content?.accentColor || "#D4FF00";
+  const themePreset = config?.content?.themePreset || "fluted-glass";
+  const accentColor = config?.content?.accentColor || "#7DD3FC";
   const disclosureText =
     config?.content?.disclosureText ||
     "이 콘텐츠에는 자체 운영 서비스 TREND RADAR 브리핑 및 무료 구독 안내가 포함되어 있습니다.";
@@ -1117,8 +1134,11 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
       (m) => m.token.length <= 8 && !usedVerdicts.has(m.token)
     )?.token;
     const verdict = uniqueMetric || `포인트 0${breakdownItems.length + 1}`;
-    const detailSource = b.detail || b.raw.replace(b.lead, "").trim();
-    const detail = compactPhrase(detailSource, {
+    const rawDetail = b.detail || b.raw.replace(b.lead, "").trim();
+    const strippedDetail = rawDetail.startsWith(name)
+      ? rawDetail.slice(name.length).replace(/^[\s:：·—–-]+/, "").trim()
+      : rawDetail;
+    const detail = compactPhrase(strippedDetail || rawDetail, {
       maxChars: 13,
       maxWords: 3,
       fallback: "실무 영향 점검",
@@ -1362,7 +1382,7 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
   const reelsScript = [
     {
       timeRange: "0-3초",
-      visual: `다크 테크 표지 '${powerHook.replace(/\n/g, " ")}' 네온 볼트 강조 줌인`,
+      visual: `리브드 글래스 오로라 표지 '${powerHook.replace(/\n/g, " ")}' 아이스 시안 강조 줌인`,
       voiceover: `${leadIn}. ${powerHook.replace(/\n/g, " ")} 핵심만 30초 정리.`,
     },
     {

@@ -84,8 +84,8 @@
     "playTrack": "internal"
   },
   "content": {
-    "themePreset": "dark-tech",
-    "accentColor": "#D4FF00",
+    "themePreset": "fluted-glass",
+    "accentColor": "#7DD3FC",
     "brandHandle": "@trendradar.kr",
     "ctaUrl": "https://trend-radar-xi-taupe.vercel.app",
     "defaultChannels": ["instagram", "threads", "x", "blog", "newsletter"],
