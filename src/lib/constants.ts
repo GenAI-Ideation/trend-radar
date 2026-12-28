@@ -6,9 +6,9 @@ import type {
 } from "@/db/schema";
 
 export const SITE_NAME = "TREND RADAR";
-export const SITE_TAGLINE = "지능 폭발의 최전선을 관측하는 AI · 기술 시그널 관측소";
+export const SITE_TAGLINE = "AI · 기술 트렌드 6장 카드뉴스 & 심층 브리핑 허브";
 export const SITE_DESCRIPTION =
-  "GeekNews, Hacker News, Reddit, 아카라이브, X, Threads의 기술 소식을 매시간 살펴봅니다. 한국어 브리핑과 직접 검증한 실험 결과를 만나보세요.";
+  "GeekNews, Hacker News, Reddit, 아카라이브, X, Threads의 핵심 AI·기술 소식을 매시간 교차 검증해 6장 카드뉴스와 심층 브리핑으로 정리합니다.";
 
 export function getSiteUrl(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();

@@ -1,0 +1,151 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Layers, X } from "lucide-react";
+import {
+  DEFAULT_CARD_NEWS_THEME,
+  type CardNewsDeck,
+  type CardNewsThemeId,
+} from "@/lib/card-news";
+import { CardNewsCoverCard } from "./card-news-cover-card";
+import { CardNewsDeckViewer } from "./card-news-deck-viewer";
+
+export function BriefingCardStrip({ decks }: { decks: CardNewsDeck[] }) {
+  const [activeDeck, setActiveDeck] = useState<CardNewsDeck | null>(null);
+  const [themeId, setThemeId] = useState<CardNewsThemeId>(DEFAULT_CARD_NEWS_THEME);
+
+  useEffect(() => {
+    if (!activeDeck) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setActiveDeck(null);
+    }
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [activeDeck]);
+
+  if (decks.length === 0) return null;
+
+  return (
+    <section aria-label="이 브리핑의 카드뉴스" className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 text-sky-400" />
+          <h2 className="text-lg font-bold tracking-tight text-[var(--ink-primary)] sm:text-xl">
+            카드뉴스로 빠르게 보기
+          </h2>
+        </div>
+        <span className="font-mono text-xs text-[var(--ink-muted)]">
+          {decks.length}개 덱 · 각 6장
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {decks.slice(0, 3).map((deck) => (
+          <CardNewsCoverCard
+            key={deck.slug}
+            deck={deck}
+            themeId={themeId}
+            onOpenDeck={setActiveDeck}
+          />
+        ))}
+      </div>
+
+      {activeDeck && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeDeck.title} 6장 카드뉴스`}
+          className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6"
+        >
+          <div
+            onClick={() => setActiveDeck(null)}
+            className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
+          />
+          <div className="relative z-10 max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl">
+            <button
+              type="button"
+              onClick={() => setActiveDeck(null)}
+              aria-label="카드뉴스 닫기"
+              className="absolute top-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-slate-950/75 text-white backdrop-blur-md hover:bg-slate-900"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <CardNewsDeckViewer
+              key={activeDeck.slug}
+              deck={activeDeck}
+              initialTheme={themeId}
+              mode="modal"
+              screen="briefing_card_modal"
+              onThemeChange={setThemeId}
+            />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function BriefingInlineCardButton({ deck }: { deck: CardNewsDeck }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-400/10 px-3 py-1.5 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-400/20 dark:text-sky-200"
+      >
+        <Layers className="h-3.5 w-3.5" />
+        <span>카드뉴스 6장</span>
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${deck.title} 6장 카드뉴스`}
+          className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6"
+        >
+          <div
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
+          />
+          <div className="relative z-10 max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="카드뉴스 닫기"
+              className="absolute top-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-slate-950/75 text-white backdrop-blur-md hover:bg-slate-900"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <CardNewsDeckViewer
+              deck={deck}
+              mode="modal"
+              screen="briefing_item_modal"
+            />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

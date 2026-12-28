@@ -15,6 +15,11 @@ import {
   type TrendSourceLink,
 } from "@/db/schema";
 import type { LabQuery, TrendsQuery } from "@/lib/ingest-schema";
+import {
+  buildCardNewsDeck,
+  selectFeaturedCardDeck,
+  type CardNewsDeck,
+} from "@/lib/card-news";
 
 export interface PublishedBriefing {
   id: string;
@@ -64,6 +69,8 @@ export interface HomePageData {
   latestBriefing: PublishedBriefing | null;
   latestItems: PublishedTrendItem[];
   radarItems: PublishedTrendItem[];
+  featuredDeck: CardNewsDeck | null;
+  cardDecks: CardNewsDeck[];
   recentBriefings: PublishedBriefing[];
   totalPublishedBriefings: number;
   totalPublishedTrends: number;
@@ -72,6 +79,7 @@ export interface HomePageData {
 export interface BriefingDetailData {
   briefing: PublishedBriefing;
   items: PublishedTrendItem[];
+  cardDecks: Record<string, CardNewsDeck>;
   previousBriefing: Pick<
     PublishedBriefing,
     "slug" | "title" | "editionDate" | "editionSlot"
@@ -85,7 +93,9 @@ export interface BriefingDetailData {
 export interface TrendDetailData {
   item: PublishedTrendItem;
   briefing: PublishedBriefing;
+  deck: CardNewsDeck;
   relatedItems: PublishedTrendItem[];
+  relatedDecks: CardNewsDeck[];
 }
 
 export interface ArchiveData {
@@ -204,37 +214,127 @@ function serializeTrendItem(
   };
 }
 
-const getCachedLatestPublishedAt = unstable_cache(
-  async (): Promise<string | null> => {
+const getCachedLatestHeaderMeta = unstable_cache(
+  async (): Promise<{ slug: string | null; publishedAt: string | null }> => {
     const db = getDb();
     const [latest] = await db
-      .select({ publishedAt: briefings.publishedAt })
+      .select({
+        slug: briefings.slug,
+        publishedAt: briefings.publishedAt,
+      })
       .from(briefings)
       .where(eq(briefings.status, "published"))
       .orderBy(desc(briefings.publishedAt), desc(briefings.editionDate))
       .limit(1);
-    return toIso(latest?.publishedAt);
+    return {
+      slug: latest?.slug ?? null,
+      publishedAt: toIso(latest?.publishedAt),
+    };
   },
-  ["latest-published-at"],
+  ["latest-header-meta-v1"],
   { tags: ["briefings"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
-export const getLatestPublishedAt = cache(async (): Promise<string | null> => {
-  if (!isDatabaseConfigured()) return null;
-  try {
-    return await getCachedLatestPublishedAt();
-  } catch (error) {
-    if (isRelationMissingError(error)) return null;
-    throw error;
+function getFallbackApiBaseUrl(): string | null {
+  const raw = process.env.TREND_RADAR_FALLBACK_API_URL?.trim();
+  if (!raw || !/^https?:\/\//.test(raw)) return null;
+  return raw.replace(/\/+$/, "");
+}
+
+async function fetchFallbackItems(limit = 48): Promise<PublishedTrendItem[]> {
+  const base = getFallbackApiBaseUrl();
+  if (!base) return [];
+  const res = await fetch(`${base}/api/trends?sort=recent&limit=${limit}`, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 300 },
+  });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { items?: PublishedTrendItem[] };
+  return Array.isArray(json.items) ? json.items : [];
+}
+
+function synthesizeBriefingFromItems(
+  slug: string,
+  items: PublishedTrendItem[]
+): PublishedBriefing {
+  const first = items[0];
+  const sorted = [...items].sort((a, b) => b.importanceScore - a.importanceScore);
+  const sourcesCovered = Array.from(
+    new Set(
+      items.flatMap((it) => [
+        it.primarySource,
+        ...it.sources.map((s) => s.platform),
+      ])
+    )
+  );
+  return {
+    id: `fallback-${slug}`,
+    slug,
+    editionDate: first?.editionDate ?? new Date().toISOString().slice(0, 10),
+    editionSlot: first?.editionSlot ?? "h12",
+    title: first?.briefingTitle ?? sorted[0]?.title ?? "TREND RADAR 브리핑",
+    subtitle: sorted[0]?.oneLiner ?? "최신 AI · 기술 교차 검증 브리핑입니다.",
+    executiveSummary: sorted
+      .slice(0, 3)
+      .map((it) => it.oneLiner)
+      .join("\n\n"),
+    keyTakeaways: sorted.slice(0, 3).map((it) => it.oneLiner),
+    sourcesCovered,
+    itemCount: items.length,
+    publishedAt: first?.publishedAt ?? null,
+    createdAt: first?.createdAt ?? new Date().toISOString(),
+    updatedAt: first?.updatedAt ?? new Date().toISOString(),
+  };
+}
+
+function buildFallbackBriefingList(
+  items: PublishedTrendItem[]
+): PublishedBriefing[] {
+  const grouped = new Map<string, PublishedTrendItem[]>();
+  for (const item of items) {
+    const key = item.briefingSlug ?? `${item.editionDate ?? "latest"}-h12`;
+    const list = grouped.get(key) ?? [];
+    list.push(item);
+    grouped.set(key, list);
   }
+  return Array.from(grouped.entries()).map(([slug, group]) =>
+    synthesizeBriefingFromItems(slug, group)
+  );
+}
+
+export const getLatestHeaderMeta = cache(
+  async (): Promise<{ slug: string | null; publishedAt: string | null }> => {
+    if (!isDatabaseConfigured()) {
+      const items = await fetchFallbackItems(8);
+      if (items.length === 0) return { slug: null, publishedAt: null };
+      return {
+        slug: items[0].briefingSlug ?? null,
+        publishedAt: items[0].publishedAt ?? null,
+      };
+    }
+    try {
+      return await getCachedLatestHeaderMeta();
+    } catch (error) {
+      if (isRelationMissingError(error)) return { slug: null, publishedAt: null };
+      throw error;
+    }
+  }
+);
+
+export const getLatestPublishedAt = cache(async (): Promise<string | null> => {
+  const meta = await getLatestHeaderMeta();
+  return meta.publishedAt;
 });
+
+const HOME_DECK_LIMIT = 24;
 
 const getCachedHomePageData = unstable_cache(
   async (): Promise<HomePageData> => {
     const db = getDb();
 
-    // Single parallel round-trip (eliminates 2-wave DB waterfall & unused COUNT queries,
-    // and omits heavy `deepDive` Markdown blobs that are never rendered on the homepage).
+    // Single parallel round-trip: fetch recent briefings and top 48 trends with deepDive
+    // so server-side CardNewsDeck generation has full markdown bullets & metrics, while
+    // stripping raw deepDive from the serialized RSC payload sent to client components.
     const [recentRows, radarRows] = await Promise.all([
       db
         .select()
@@ -244,7 +344,7 @@ const getCachedHomePageData = unstable_cache(
         .limit(6),
       db
         .select({
-          item: TREND_SUMMARY_COLUMNS,
+          item: trendItems,
           briefingSlug: briefings.slug,
           briefingTitle: briefings.title,
           editionDate: briefings.editionDate,
@@ -271,13 +371,15 @@ const getCachedHomePageData = unstable_cache(
         latestBriefing: null,
         latestItems: [],
         radarItems: [],
+        featuredDeck: null,
+        cardDecks: [],
         recentBriefings: [],
         totalPublishedBriefings: 0,
         totalPublishedTrends: 0,
       };
     }
 
-    const radarItems = radarRows.map((row) =>
+    const fullRadarItems = radarRows.map((row) =>
       serializeTrendItem(row.item, {
         slug: row.briefingSlug,
         title: row.briefingTitle,
@@ -286,14 +388,14 @@ const getCachedHomePageData = unstable_cache(
       })
     );
 
-    let latestItems = radarItems
+    let fullLatestItems = fullRadarItems
       .filter((item) => item.briefingId === latestBriefing.id)
       .sort((a, b) => b.importanceScore - a.importanceScore);
 
     // Rare fallback only if the latest briefing wasn't fully captured in the top-48 window
-    if (latestItems.length < latestBriefing.itemCount) {
+    if (fullLatestItems.length < latestBriefing.itemCount) {
       const latestItemRows = await db
-        .select(TREND_SUMMARY_COLUMNS)
+        .select()
         .from(trendItems)
         .where(
           and(
@@ -303,7 +405,7 @@ const getCachedHomePageData = unstable_cache(
         )
         .orderBy(desc(trendItems.importanceScore), desc(trendItems.publishedAt));
 
-      latestItems = latestItemRows.map((row) =>
+      fullLatestItems = latestItemRows.map((row) =>
         serializeTrendItem(row, {
           slug: latestBriefing.slug,
           title: latestBriefing.title,
@@ -313,27 +415,76 @@ const getCachedHomePageData = unstable_cache(
       );
     }
 
+    // Build compact deterministic 6-slide decks on the server (zero per-request LLM cost)
+    const deckPool = fullRadarItems.slice(0, HOME_DECK_LIMIT);
+    const cardDecks = deckPool.map((item) => buildCardNewsDeck(item));
+    const featuredCandidates =
+      fullLatestItems.length > 0 ? fullLatestItems : deckPool;
+    const featuredDeck = selectFeaturedCardDeck(featuredCandidates);
+
+    // Strip raw deepDive Markdown before passing lists to Client Components
+    const stripDeepDive = (item: PublishedTrendItem): PublishedTrendItem => ({
+      ...item,
+      deepDive: "",
+    });
+    const radarItems = fullRadarItems.map(stripDeepDive);
+    const latestItems = fullLatestItems.map(stripDeepDive);
+
     return {
       dbConfigured: true,
       latestBriefing,
       latestItems,
       radarItems,
+      featuredDeck,
+      cardDecks,
       recentBriefings,
       totalPublishedBriefings: recentBriefings.length,
       totalPublishedTrends: radarItems.length,
     };
   },
-  ["home-page-data-v2"],
+  ["home-page-data-v3"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
 export const getHomePageData = cache(async (): Promise<HomePageData> => {
   if (!isDatabaseConfigured()) {
+    const fullItems = await fetchFallbackItems(48);
+    if (fullItems.length > 0) {
+      const recentBriefings = buildFallbackBriefingList(fullItems);
+      const latestBriefing = recentBriefings[0] ?? null;
+      const latestFull = latestBriefing
+        ? fullItems
+            .filter((it) => it.briefingSlug === latestBriefing.slug)
+            .sort((a, b) => b.importanceScore - a.importanceScore)
+        : [];
+      const deckPool = fullItems.slice(0, HOME_DECK_LIMIT);
+      const cardDecks = deckPool.map((it) => buildCardNewsDeck(it));
+      const featuredDeck = selectFeaturedCardDeck(
+        latestFull.length > 0 ? latestFull : deckPool
+      );
+      const strip = (it: PublishedTrendItem): PublishedTrendItem => ({
+        ...it,
+        deepDive: "",
+      });
+      return {
+        dbConfigured: true,
+        latestBriefing,
+        latestItems: latestFull.map(strip),
+        radarItems: fullItems.map(strip),
+        featuredDeck,
+        cardDecks,
+        recentBriefings: recentBriefings.slice(0, 6),
+        totalPublishedBriefings: recentBriefings.length,
+        totalPublishedTrends: fullItems.length,
+      };
+    }
     return {
       dbConfigured: false,
       latestBriefing: null,
       latestItems: [],
       radarItems: [],
+      featuredDeck: null,
+      cardDecks: [],
       recentBriefings: [],
       totalPublishedBriefings: 0,
       totalPublishedTrends: 0,
@@ -348,6 +499,8 @@ export const getHomePageData = cache(async (): Promise<HomePageData> => {
         latestBriefing: null,
         latestItems: [],
         radarItems: [],
+        featuredDeck: null,
+        cardDecks: [],
         recentBriefings: [],
         totalPublishedBriefings: 0,
         totalPublishedTrends: 0,
@@ -371,7 +524,7 @@ const getCachedBriefingBySlug = unstable_cache(
 
     const [itemRows, allPublishedNav] = await Promise.all([
       db
-        .select(TREND_SUMMARY_COLUMNS)
+        .select()
         .from(trendItems)
         .where(
           and(
@@ -401,7 +554,7 @@ const getCachedBriefingBySlug = unstable_cache(
         : null;
 
     const briefing = serializeBriefing(briefingRow);
-    const items = itemRows.map((row) =>
+    const fullItems = itemRows.map((row) =>
       serializeTrendItem(row, {
         slug: briefing.slug,
         title: briefing.title,
@@ -410,20 +563,50 @@ const getCachedBriefingBySlug = unstable_cache(
       })
     );
 
+    const cardDecks: Record<string, CardNewsDeck> = {};
+    for (const fullItem of fullItems) {
+      cardDecks[fullItem.slug] = buildCardNewsDeck(fullItem);
+    }
+
+    const items = fullItems.map((item) => ({ ...item, deepDive: "" }));
+
     return {
       briefing,
       items,
+      cardDecks,
       previousBriefing,
       nextBriefing,
     };
   },
-  ["briefing-by-slug-v2"],
+  ["briefing-by-slug-v3"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
 export const getPublishedBriefingBySlug = cache(
   async (slug: string): Promise<BriefingDetailData | null> => {
-    if (!isDatabaseConfigured()) return null;
+    if (!isDatabaseConfigured()) {
+      const fullItems = await fetchFallbackItems(48);
+      if (fullItems.length === 0) return null;
+      const allBriefings = buildFallbackBriefingList(fullItems);
+      const idx = allBriefings.findIndex((b) => b.slug === slug);
+      if (idx === -1) return null;
+      const briefing = allBriefings[idx];
+      const matching = fullItems
+        .filter((it) => it.briefingSlug === slug)
+        .sort((a, b) => b.importanceScore - a.importanceScore);
+      const cardDecks: Record<string, CardNewsDeck> = {};
+      for (const it of matching) {
+        cardDecks[it.slug] = buildCardNewsDeck(it);
+      }
+      return {
+        briefing,
+        items: matching.map((it) => ({ ...it, deepDive: "" })),
+        cardDecks,
+        nextBriefing: idx > 0 ? allBriefings[idx - 1] : null,
+        previousBriefing:
+          idx < allBriefings.length - 1 ? allBriefings[idx + 1] : null,
+      };
+    }
     try {
       return await getCachedBriefingBySlug(slug);
     } catch (error) {
@@ -496,19 +679,50 @@ const getCachedTrendBySlug = unstable_cache(
       })
     );
 
+    const deck = buildCardNewsDeck(item);
+    const relatedDecks = relatedItems.map((rel) => buildCardNewsDeck(rel));
+
     return {
       item,
       briefing,
+      deck,
       relatedItems,
+      relatedDecks,
     };
   },
-  ["trend-by-slug-v2"],
+  ["trend-by-slug-v3"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
 export const getPublishedTrendBySlug = cache(
   async (slug: string): Promise<TrendDetailData | null> => {
-    if (!isDatabaseConfigured()) return null;
+    if (!isDatabaseConfigured()) {
+      const fullItems = await fetchFallbackItems(48);
+      const target = fullItems.find((it) => it.slug === slug);
+      if (!target) return null;
+      const sameBriefing = fullItems.filter(
+        (it) => it.briefingSlug === target.briefingSlug
+      );
+      const briefing = synthesizeBriefingFromItems(
+        target.briefingSlug ?? "latest",
+        sameBriefing.length > 0 ? sameBriefing : [target]
+      );
+      const relatedItems = fullItems
+        .filter(
+          (it) =>
+            it.slug !== target.slug &&
+            (it.briefingSlug === target.briefingSlug ||
+              it.category === target.category)
+        )
+        .slice(0, 4);
+      return {
+        item: target,
+        briefing,
+        deck: buildCardNewsDeck(target),
+        relatedItems,
+        relatedDecks: relatedItems.map((rel) => buildCardNewsDeck(rel)),
+      };
+    }
     try {
       return await getCachedTrendBySlug(slug);
     } catch (error) {
@@ -576,6 +790,31 @@ const getCachedArchiveData = unstable_cache(
 
 export const getArchiveData = cache(async (): Promise<ArchiveData> => {
   if (!isDatabaseConfigured()) {
+    const fullItems = await fetchFallbackItems(48);
+    if (fullItems.length > 0) {
+      const list = buildFallbackBriefingList(fullItems);
+      const sourceBreakdown: Record<string, number> = {};
+      const categoryBreakdown: Record<string, number> = {};
+      let crossChannelTrends = 0;
+      for (const row of fullItems) {
+        sourceBreakdown[row.primarySource] =
+          (sourceBreakdown[row.primarySource] ?? 0) + 1;
+        categoryBreakdown[row.category] =
+          (categoryBreakdown[row.category] ?? 0) + 1;
+        if (row.crossSourceCount >= 2) crossChannelTrends += 1;
+      }
+      return {
+        dbConfigured: true,
+        briefings: list,
+        stats: {
+          totalBriefings: list.length,
+          totalTrends: fullItems.length,
+          crossChannelTrends,
+          sourceBreakdown,
+          categoryBreakdown,
+        },
+      };
+    }
     return {
       dbConfigured: false,
       briefings: [],

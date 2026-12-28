@@ -7,7 +7,6 @@ import {
   getSiteUrl,
 } from "@/lib/constants";
 import { MonetizeRuntime } from "@/components/monetize/monetize-runtime";
-import { SingularityField } from "@/components/singularity-field";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -87,7 +86,10 @@ export default function RootLayout({
       </head>
       <body className="relative min-h-screen font-sans antialiased">
         <MonetizeRuntime />
-        <SingularityField />
+        <div
+          aria-hidden="true"
+          className="studio-backdrop pointer-events-none fixed inset-0 -z-10"
+        />
         <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">

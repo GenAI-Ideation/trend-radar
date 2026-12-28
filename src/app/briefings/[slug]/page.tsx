@@ -26,6 +26,10 @@ import { getPublishedBriefingBySlug } from "@/lib/queries";
 import { CrossChannelBadge, SourceBadge } from "@/components/badges";
 import { BriefingIndex } from "@/components/briefing-index";
 import { BriefingMap } from "@/components/briefing-map";
+import {
+  BriefingCardStrip,
+  BriefingInlineCardButton,
+} from "@/components/card-news/briefing-card-launcher";
 import { AdSlot } from "@/components/monetize/ad-slot";
 import { NativeShareButton } from "@/components/monetize/native-share-button";
 import { ScrollProgressLaser } from "@/components/scroll-progress-laser";
@@ -69,7 +73,10 @@ export default async function BriefingDetailPage({
     notFound();
   }
 
-  const { briefing, items, previousBriefing, nextBriefing } = data;
+  const { briefing, items, cardDecks, previousBriefing, nextBriefing } = data;
+  const briefingDecks = items
+    .map((item) => cardDecks[item.slug])
+    .filter((d): d is NonNullable<typeof d> => Boolean(d));
   const slot = getEditionSlot(briefing.editionSlot);
   const SlotIcon = /^(night|evening|h0[0-5]|h1[89]|h2[0-3])$/.test(briefing.editionSlot) ? Moon : Sun;
   const publishedTime =
@@ -130,6 +137,8 @@ export default async function BriefingDetailPage({
           {briefing.subtitle}
         </p>
       </header>
+
+      <BriefingCardStrip decks={briefingDecks} />
 
       <BriefingMap
         key={briefing.slug}
@@ -301,13 +310,18 @@ export default async function BriefingDetailPage({
                     </ul>
                   </details>
 
-                  <div className="mt-5 flex items-center justify-between gap-3 text-sm font-semibold">
-                    <Link
-                      href={`/trends/${item.slug}`}
-                      className="inline-flex items-center gap-1.5 text-cyan-700 hover:underline dark:text-cyan-300"
-                    >
-                      심층 분석 <ArrowRight className="size-4" />
-                    </Link>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/trends/${item.slug}`}
+                        className="inline-flex items-center gap-1.5 text-cyan-700 hover:underline dark:text-cyan-300"
+                      >
+                        심층 분석 <ArrowRight className="size-4" />
+                      </Link>
+                      {cardDecks[item.slug] && (
+                        <BriefingInlineCardButton deck={cardDecks[item.slug]} />
+                      )}
+                    </div>
                     <a
                       href={item.primaryUrl}
                       target="_blank"

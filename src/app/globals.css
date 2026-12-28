@@ -8,44 +8,44 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Bright Horizon Lab (Opt-in Light Mode) */
+/* Pearl Silver Glass (Opt-in Light Mode) */
 :root {
-  --bg-void: #f5f7fb;
-  --bg-void-deep: #ebf0f7;
-  --bg-glass: rgba(255, 255, 255, 0.72);
+  --bg-void: #eef3fa;
+  --bg-void-deep: #e2eaf5;
+  --bg-glass: rgba(255, 255, 255, 0.74);
   --bg-glass-strong: rgba(255, 255, 255, 0.88);
-  --bg-subtle: rgba(15, 23, 42, 0.035);
-  --ink-primary: #0b1222;
-  --ink-secondary: #43526e;
-  --ink-muted: #70809c;
-  --border-hairline: rgba(15, 23, 42, 0.085);
-  --border-glow: rgba(8, 145, 178, 0.34);
-  --accent-cyan: #0891b2;
-  --accent-amber: #d97706;
-  --accent-coral: #e11d48;
-  --accent-emerald: #059669;
-  --grid-line: rgba(15, 23, 42, 0.035);
-  --spotlight-color: rgba(8, 145, 178, 0.11);
+  --bg-subtle: rgba(15, 23, 42, 0.04);
+  --ink-primary: #0b1221;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+  --border-hairline: rgba(15, 23, 42, 0.095);
+  --border-glow: rgba(29, 78, 216, 0.34);
+  --accent-cyan: #1d4ed8;
+  --accent-amber: #0369a1;
+  --accent-coral: #be123c;
+  --accent-emerald: #047857;
+  --grid-line: rgba(15, 23, 42, 0.04);
+  --spotlight-color: rgba(29, 78, 216, 0.09);
 }
 
-/* Void Observatory (Default Cosmic Universe) */
+/* Deep Fluted Sapphire Glass (Default Studio Dark Mode) */
 .dark {
-  --bg-void: #04060d;
-  --bg-void-deep: #080d1a;
-  --bg-glass: rgba(11, 16, 30, 0.62);
-  --bg-glass-strong: rgba(12, 18, 34, 0.82);
-  --bg-subtle: rgba(148, 163, 184, 0.055);
-  --ink-primary: #f6f8ff;
-  --ink-secondary: #9fb0cc;
-  --ink-muted: #687898;
-  --border-hairline: rgba(148, 163, 184, 0.115);
-  --border-glow: rgba(34, 211, 238, 0.36);
-  --accent-cyan: #22d3ee;
-  --accent-amber: #fbbf24;
+  --bg-void: #060b18;
+  --bg-void-deep: #0a1226;
+  --bg-glass: rgba(11, 19, 40, 0.68);
+  --bg-glass-strong: rgba(12, 22, 46, 0.84);
+  --bg-subtle: rgba(148, 163, 184, 0.07);
+  --ink-primary: #f8fafc;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
+  --border-hairline: rgba(191, 219, 254, 0.14);
+  --border-glow: rgba(125, 211, 252, 0.44);
+  --accent-cyan: #7dd3fc;
+  --accent-amber: #bae6fd;
   --accent-coral: #fb7185;
-  --accent-emerald: #34d399;
-  --grid-line: rgba(56, 189, 248, 0.035);
-  --spotlight-color: rgba(34, 211, 238, 0.13);
+  --accent-emerald: #6ee7b7;
+  --grid-line: rgba(191, 219, 254, 0.04);
+  --spotlight-color: rgba(125, 211, 252, 0.12);
 }
 
 html {
@@ -66,78 +66,63 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  padding-bottom: var(--mk-safe-bottom, 0px);
 }
 
-/* Refined Atmospheric Horizon Backdrop (Calmer, More Cinematic Depth) */
-.observatory-backdrop {
+/* Static 60fps Architectural Fluted-Glass Backdrop (Zero Canvas CPU/GPU overhead) */
+.studio-backdrop {
+  background-color: var(--bg-void);
   background-image:
-    radial-gradient(ellipse 75% 42% at 22% -6%, rgba(34, 211, 238, 0.11), transparent 62%),
-    radial-gradient(ellipse 55% 38% at 84% 4%, rgba(251, 191, 36, 0.075), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 50% 104%, rgba(52, 211, 153, 0.065), transparent 65%),
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 72px 72px, 72px 72px;
+    linear-gradient(160deg, rgba(125, 211, 252, 0.09) 0%, rgba(15, 23, 42, 0) 42%),
+    linear-gradient(330deg, rgba(99, 102, 241, 0.08) 0%, rgba(15, 23, 42, 0) 48%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(191, 219, 254, 0.026) 0px,
+      rgba(191, 219, 254, 0.026) 1px,
+      transparent 1px,
+      transparent 44px
+    );
 }
 
-:root:not(.dark) .observatory-backdrop {
+:root:not(.dark) .studio-backdrop {
+  background-color: var(--bg-void);
   background-image:
-    radial-gradient(ellipse 75% 42% at 18% -8%, rgba(8, 145, 178, 0.09), transparent 62%),
-    radial-gradient(ellipse 55% 38% at 86% 6%, rgba(217, 119, 6, 0.065), transparent 60%),
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 72px 72px, 72px 72px;
+    linear-gradient(160deg, rgba(59, 130, 246, 0.08) 0%, rgba(255, 255, 255, 0) 45%),
+    linear-gradient(330deg, rgba(148, 163, 184, 0.14) 0%, rgba(255, 255, 255, 0) 50%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.028) 0px,
+      rgba(15, 23, 42, 0.028) 1px,
+      transparent 1px,
+      transparent 44px
+    );
 }
 
-.observatory-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 0.5px, transparent 0.5px);
-  background-size: 4px 4px;
-}
-
-/* Sculpted Glassmorphic Observatory Panels */
+/* Sculpted Glass-Chrome Surface Panels */
 .obs-panel {
   background: var(--bg-glass);
   border: 1px solid var(--border-hairline);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .obs-panel-strong {
   background: var(--bg-glass-strong);
   border: 1px solid var(--border-hairline);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 20px 50px -28px rgba(2, 6, 23, 0.45);
 }
 
-/* Cursor-Tracking Spotlight Card */
+/* Interactive Glass Card */
 .spotlight-card {
   position: relative;
   background: var(--bg-glass);
   border: 1px solid var(--border-hairline);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transition: border-color 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
-}
-
-.spotlight-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  background: radial-gradient(
-    400px circle at var(--mx, 50%) var(--my, 50%),
-    var(--spotlight-color),
-    transparent 65%
-  );
-}
-
-.spotlight-card:hover::before {
-  opacity: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    border-color 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease;
 }
 
 .spotlight-card:hover {
@@ -164,27 +149,12 @@ body {
   animation-play-state: paused;
 }
 
-@keyframes radar-sweep {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-radar-sweep {
-  transform-origin: 200px 200px;
-  animation: radar-sweep 12s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .animate-ticker,
-  .animate-radar-sweep {
+  .animate-ticker {
     animation: none;
   }
 }
@@ -202,7 +172,7 @@ body {
   font-size: 1.32rem;
   font-weight: 700;
   letter-spacing: -0.025em;
-  margin-top: 2.6rem;
+  margin-top: 2.4rem;
   margin-bottom: 1rem;
   padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--border-hairline);
@@ -213,7 +183,7 @@ body {
   font-size: 1.08rem;
   font-weight: 600;
   letter-spacing: -0.015em;
-  margin-top: 1.85rem;
+  margin-top: 1.8rem;
   margin-bottom: 0.65rem;
   color: var(--accent-cyan);
 }
@@ -256,7 +226,7 @@ body {
   margin: 1.6rem 0;
   padding: 1rem 1.3rem;
   border-left: 2.5px solid var(--accent-cyan);
-  background: linear-gradient(90deg, rgba(34, 211, 238, 0.07), transparent);
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.08), transparent);
   color: var(--ink-primary);
   border-radius: 0 0.75rem 0.75rem 0;
 }
@@ -278,7 +248,7 @@ body {
   background-color: #060a14;
   color: #e2e8f0;
   overflow-x: auto;
-  border: 1px solid rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(125, 211, 252, 0.2);
 }
 
 .editorial-prose pre code {
@@ -292,13 +262,13 @@ body {
   color: var(--accent-cyan);
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: rgba(34, 211, 238, 0.4);
+  text-decoration-color: rgba(125, 211, 252, 0.45);
   transition: color 0.18s ease, text-decoration-color 0.18s ease;
 }
 
 .editorial-prose a:hover {
-  color: var(--accent-amber);
-  text-decoration-color: var(--accent-amber);
+  color: var(--ink-primary);
+  text-decoration-color: var(--ink-primary);
 }
 
 .editorial-prose table {

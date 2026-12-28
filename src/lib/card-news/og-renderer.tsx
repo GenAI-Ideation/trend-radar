@@ -1,0 +1,320 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ImageResponse } from "next/og";
+
+export const OG_IMAGE_SIZE = {
+  width: 1200,
+  height: 630,
+};
+
+interface CachedOgAssets {
+  flutedBgSrc: string;
+  fontBold: Buffer;
+  fontMedium: Buffer;
+}
+
+let cachedAssetsPromise: Promise<CachedOgAssets> | null = null;
+
+function loadOgAssets(): Promise<CachedOgAssets> {
+  if (!cachedAssetsPromise) {
+    cachedAssetsPromise = Promise.all([
+      readFile(join(process.cwd(), "public", "studio", "fluted-glass.jpg")),
+      readFile(
+        join(
+          process.cwd(),
+          "src",
+          "assets",
+          "fonts",
+          "Pretendard-Bold.subset.woff"
+        )
+      ),
+      readFile(
+        join(
+          process.cwd(),
+          "src",
+          "assets",
+          "fonts",
+          "Pretendard-Medium.subset.woff"
+        )
+      ),
+    ])
+      .then(([bgBuf, fontBold, fontMedium]) => ({
+        flutedBgSrc: `data:image/jpeg;base64,${bgBuf.toString("base64")}`,
+        fontBold,
+        fontMedium,
+      }))
+      .catch((error) => {
+        cachedAssetsPromise = null;
+        throw error;
+      });
+  }
+  return cachedAssetsPromise;
+}
+
+export interface FlutedOgCardProps {
+  kicker: string;
+  badgeText: string;
+  scoreLabel?: string;
+  leadIn: string;
+  headlineLines: string[];
+  summary: string;
+  footerLeft: string;
+  footerRight: string;
+}
+
+export async function renderFlutedGlassOgImage(
+  props: FlutedOgCardProps
+): Promise<ImageResponse> {
+  const { flutedBgSrc, fontBold, fontMedium } = await loadOgAssets();
+  const lines = props.headlineLines
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "1200px",
+          height: "630px",
+          display: "flex",
+          position: "relative",
+          backgroundColor: "#070E24",
+          fontFamily: "Pretendard",
+          color: "#FFFFFF",
+          overflow: "hidden",
+        }}
+      >
+        {/* Full-bleed Fluted Glass Studio Artwork */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={flutedBgSrc}
+          alt=""
+          width={1200}
+          height={630}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "1200px",
+            height: "630px",
+            objectFit: "cover",
+          }}
+        />
+
+        {/* Deep Sapphire Readability Scrim */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            display: "flex",
+            background:
+              "linear-gradient(135deg, rgba(6, 12, 32, 0.88) 0%, rgba(7, 14, 38, 0.68) 52%, rgba(6, 12, 32, 0.86) 100%)",
+          }}
+        />
+
+        {/* Main Content Frame */}
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: "46px 56px",
+          }}
+        >
+          {/* Top Bar */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "9px 18px",
+                  borderRadius: "999px",
+                  backgroundColor: "rgba(9, 18, 44, 0.72)",
+                  border: "1.5px solid rgba(191, 219, 254, 0.34)",
+                  color: "#7DD3FC",
+                  fontSize: "19px",
+                  fontWeight: 700,
+                }}
+              >
+                {props.kicker}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "9px 18px",
+                  borderRadius: "999px",
+                  backgroundColor: "rgba(125, 211, 252, 0.16)",
+                  border: "1.5px solid rgba(125, 211, 252, 0.52)",
+                  color: "#FFFFFF",
+                  fontSize: "19px",
+                  fontWeight: 700,
+                }}
+              >
+                {props.badgeText}
+              </div>
+            </div>
+
+            {props.scoreLabel && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "9px 20px",
+                  borderRadius: "999px",
+                  backgroundColor: "#FFFFFF",
+                  color: "#0B1430",
+                  fontSize: "20px",
+                  fontWeight: 700,
+                }}
+              >
+                {props.scoreLabel}
+              </div>
+            )}
+          </div>
+
+          {/* Center Frosted Glass Hero Card */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              padding: "36px 44px",
+              borderRadius: "28px",
+              backgroundColor: "rgba(9, 18, 44, 0.72)",
+              border: "1.5px solid rgba(191, 219, 254, 0.32)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                fontSize: "24px",
+                fontWeight: 500,
+                color: "#7DD3FC",
+                marginBottom: "14px",
+              }}
+            >
+              {props.leadIn}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "4px",
+              }}
+            >
+              {lines.map((line, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    fontSize: lines.length === 1 ? "56px" : "52px",
+                    fontWeight: 700,
+                    lineHeight: 1.18,
+                    letterSpacing: "-0.025em",
+                    color: idx === 1 ? "#7DD3FC" : "#FFFFFF",
+                  }}
+                >
+                  {line}
+                </div>
+              ))}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                marginTop: "20px",
+                fontSize: "24px",
+                fontWeight: 500,
+                lineHeight: 1.45,
+                color: "#DDEAFD",
+              }}
+            >
+              {props.summary}
+            </div>
+          </div>
+
+          {/* Bottom Brand Bar */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              paddingTop: "14px",
+              borderTop: "1.5px solid rgba(191, 219, 254, 0.22)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: "24px",
+                  fontWeight: 700,
+                  letterSpacing: "0.14em",
+                  color: "#FFFFFF",
+                }}
+              >
+                TREND RADAR
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: "19px",
+                  fontWeight: 500,
+                  color: "#B3C9E8",
+                }}
+              >
+                {props.footerLeft}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                fontSize: "20px",
+                fontWeight: 700,
+                color: "#7DD3FC",
+              }}
+            >
+              {props.footerRight}
+            </div>
+          </div>
+        </div>
+      </div>
+    ),
+    {
+      ...OG_IMAGE_SIZE,
+      fonts: [
+        {
+          name: "Pretendard",
+          data: fontBold,
+          style: "normal",
+          weight: 700,
+        },
+        {
+          name: "Pretendard",
+          data: fontMedium,
+          style: "normal",
+          weight: 500,
+        },
+      ],
+    }
+  );
+}
