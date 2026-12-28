@@ -45,6 +45,7 @@ next-env.d.ts
 
 # monetize-kit staging & Capacitor native outputs
 /.monetize-generated/
+/generated/
 /mobile/node_modules/
 /mobile/ios/
 /mobile/android/

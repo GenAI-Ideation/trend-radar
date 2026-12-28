@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     ".agents/**",
     "mobile/**",
     ".monetize-generated/**",
+    "generated/**",
   ]),
 ]);
 
