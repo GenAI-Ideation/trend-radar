@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   DEFAULT_CARD_NEWS_THEME,
   type CardNewsDeck,
+  type CardNewsGridMode,
   type CardNewsThemeId,
 } from "@/lib/card-news";
 import { SubscribeBanner } from "@/components/subscribe-banner";
@@ -19,29 +20,30 @@ export function CardNewsHubShell({
   decks: CardNewsDeck[];
   telegramUrl?: string | null;
 }) {
-  const [themeId, setThemeId] = useState<CardNewsThemeId>(
+  const [heroThemeId, setHeroThemeId] = useState<CardNewsThemeId>(
     featuredDeck.defaultTheme ?? DEFAULT_CARD_NEWS_THEME
   );
+  const [gridMode, setGridMode] = useState<CardNewsGridMode>("mix");
 
   return (
     <div className="space-y-12 sm:space-y-14">
       {/* Featured Today's Top-1 Interactive 6-Slide Glass Deck */}
       <CardNewsDeckViewer
         deck={featuredDeck}
-        initialTheme={themeId}
+        initialTheme={heroThemeId}
         mode="hero"
         screen="home_featured_deck"
-        onThemeChange={setThemeId}
+        onThemeChange={setHeroThemeId}
       />
 
       {/* Compact Glass Subscribe Strip (High-Intent Capture right after Top-1 Deck) */}
       <SubscribeBanner telegramUrl={telegramUrl} />
 
-      {/* 4:5 Card News Feed Grid + Native In-Feed AdSlot + Quick Deck Modal */}
+      {/* 4:5 Multi-Template & Multi-Texture Mix Gallery + Native In-Feed AdSlot + Quick Deck Modal */}
       <CardNewsHubFeed
         decks={decks}
-        themeId={themeId}
-        onThemeChange={setThemeId}
+        gridMode={gridMode}
+        onGridModeChange={setGridMode}
       />
     </div>
   );

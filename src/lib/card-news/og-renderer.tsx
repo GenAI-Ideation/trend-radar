@@ -66,10 +66,13 @@ export async function renderFlutedGlassOgImage(
   props: FlutedOgCardProps
 ): Promise<ImageResponse> {
   const { flutedBgSrc, fontBold, fontMedium } = await loadOgAssets();
+  const cleanInline = (s: string) => s.replace(/`+([^`]+)`+/g, "$1").replace(/`/g, "").trim();
   const lines = props.headlineLines
-    .map((line) => line.trim())
+    .map((line) => cleanInline(line))
     .filter(Boolean)
     .slice(0, 2);
+  const cleanLeadIn = cleanInline(props.leadIn);
+  const cleanSummary = cleanInline(props.summary);
 
   return new ImageResponse(
     (
@@ -209,7 +212,7 @@ export async function renderFlutedGlassOgImage(
                 marginBottom: "14px",
               }}
             >
-              {props.leadIn}
+              {cleanLeadIn}
             </div>
 
             <div
@@ -246,7 +249,7 @@ export async function renderFlutedGlassOgImage(
                 color: "#DDEAFD",
               }}
             >
-              {props.summary}
+              {cleanSummary}
             </div>
           </div>
 

@@ -6,6 +6,7 @@ import { getHomePageData } from "@/lib/queries";
 import { CardNewsHubShell } from "@/components/card-news/card-news-hub-shell";
 import { EmptyEditionState } from "@/components/empty-edition-state";
 import { LabLinks } from "@/components/lab-links";
+import { stripInlineBackticks } from "@/lib/card-news";
 
 export const revalidate = 3600;
 
@@ -82,7 +83,7 @@ export default async function HomePage() {
                 LATEST BRIEFING · {formatKoreanDate(latestBriefing.editionDate)} · {slotMeta.label}
               </p>
               <h2 className="break-keep text-lg font-bold tracking-tight text-[var(--ink-primary)] sm:text-xl">
-                {latestBriefing.title}
+                {stripInlineBackticks(latestBriefing.title)}
               </h2>
             </div>
             <Link
@@ -103,7 +104,7 @@ export default async function HomePage() {
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-sky-400/40 bg-sky-400/15 font-mono text-[10px] font-bold text-sky-600 dark:text-sky-300">
                   {idx + 1}
                 </span>
-                <span className="break-keep">{point}</span>
+                <span className="break-keep">{stripInlineBackticks(point)}</span>
               </li>
             ))}
           </ul>
@@ -142,7 +143,7 @@ export default async function HomePage() {
                         <span className="font-mono">{edition.itemCount}건</span>
                       </div>
                       <h3 className="line-clamp-2 break-keep text-sm font-bold leading-snug text-[var(--ink-primary)] transition-colors group-hover:text-sky-600 dark:group-hover:text-sky-300">
-                        {edition.title}
+                        {stripInlineBackticks(edition.title)}
                       </h3>
                     </div>
                   </Link>

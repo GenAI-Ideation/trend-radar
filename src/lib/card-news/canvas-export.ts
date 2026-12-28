@@ -2,6 +2,7 @@
 
 import type { CardNewsDeck, CardNewsThemeId } from "./index";
 import { CARD_NEWS_THEMES, type CardNewsThemeSpec } from "./themes";
+import { getCardVisualPattern, type CardVisualPattern } from "./visual-pattern";
 
 export const CARD_BASE_WIDTH = 1080;
 export const CARD_BASE_HEIGHT = 1350;
@@ -217,30 +218,197 @@ function drawBackdrop(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   theme: CardNewsThemeSpec,
+  pattern: CardVisualPattern,
   isCover: boolean
 ) {
   ctx.fillStyle = theme.bg;
   ctx.fillRect(0, 0, CARD_BASE_WIDTH, CARD_BASE_HEIGHT);
 
-  // Cover-fit studio image
+  // 1. Cover-fit studio image with per-card framing, zoom, mirror & palette filter
   const imgRatio = img.width / img.height;
   const canvasRatio = CARD_BASE_WIDTH / CARD_BASE_HEIGHT;
   let drawW = CARD_BASE_WIDTH;
   let drawH = CARD_BASE_HEIGHT;
-  let offsetX = 0;
-  let offsetY = 0;
   if (imgRatio > canvasRatio) {
     drawH = CARD_BASE_HEIGHT;
     drawW = drawH * imgRatio;
-    offsetX = (CARD_BASE_WIDTH - drawW) / 2;
   } else {
     drawW = CARD_BASE_WIDTH;
     drawH = drawW / imgRatio;
-    offsetY = (CARD_BASE_HEIGHT - drawH) / 2;
   }
-  ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  const panX = (CARD_BASE_WIDTH - drawW) * (pattern.objectPositionX / 100);
+  const panY = (CARD_BASE_HEIGHT - drawH) * (pattern.objectPositionY / 100);
 
-  // Theme readability scrim
+  ctx.save();
+  ctx.translate(CARD_BASE_WIDTH / 2, CARD_BASE_HEIGHT / 2);
+  ctx.rotate((pattern.imgRotateDeg * Math.PI) / 180);
+  ctx.scale(pattern.zoom * pattern.flipX, pattern.zoom * pattern.flipY);
+  ctx.translate(-CARD_BASE_WIDTH / 2, -CARD_BASE_HEIGHT / 2);
+  if (typeof ctx.filter === "string") {
+    ctx.filter = `hue-rotate(${pattern.hueRotateDeg}deg) saturate(${pattern.saturate})`;
+  }
+  ctx.drawImage(img, panX, panY, drawW, drawH);
+  ctx.restore();
+
+  // 2. Per-card multi-point refractive caustic glows & conic optical sheen
+  ctx.save();
+  ctx.globalCompositeOperation = theme.isDark ? "screen" : "multiply";
+  ctx.globalAlpha = theme.isDark ? 0.82 : 0.56;
+
+  for (const glow of [pattern.glowA, pattern.glowB]) {
+    const gx = (glow.x / 100) * CARD_BASE_WIDTH;
+    const gy = (glow.y / 100) * CARD_BASE_HEIGHT;
+    const gr = (glow.radius / 100) * CARD_BASE_WIDTH;
+    const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+    grad.addColorStop(0, glow.color);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, CARD_BASE_WIDTH, CARD_BASE_HEIGHT);
+  }
+
+  if (typeof ctx.createConicGradient === "function") {
+    const cx = (pattern.conicCenterX / 100) * CARD_BASE_WIDTH;
+    const cy = (pattern.conicCenterY / 100) * CARD_BASE_HEIGHT;
+    const conic = ctx.createConicGradient(
+      ((pattern.conicAngleDeg - 90) * Math.PI) / 180,
+      cx,
+      cy
+    );
+    conic.addColorStop(0, pattern.conicColors[0]);
+    conic.addColorStop(0.29, "rgba(0,0,0,0)");
+    conic.addColorStop(0.54, pattern.conicColors[1]);
+    conic.addColorStop(0.76, "rgba(0,0,0,0)");
+    conic.addColorStop(1, pattern.conicColors[2]);
+    ctx.fillStyle = conic;
+    ctx.fillRect(0, 0, CARD_BASE_WIDTH, CARD_BASE_HEIGHT);
+  }
+  ctx.restore();
+
+  // 3. Procedural material-specific optical layer (parity with DOM CardPatternBackdrop)
+  const scaleX = CARD_BASE_WIDTH / 400;
+  const scaleY = CARD_BASE_HEIGHT / 500;
+
+  if (theme.id === "fluted-glass") {
+    ctx.save();
+    const ribStep = Math.max(20, Math.round(pattern.fluted.ribPitchPx * 2.4));
+    const tiltRad = ((pattern.fluted.ribAngleDeg - 90) * Math.PI) / 180;
+    ctx.translate(CARD_BASE_WIDTH / 2, CARD_BASE_HEIGHT / 2);
+    ctx.rotate(tiltRad);
+    ctx.translate(-CARD_BASE_WIDTH / 2, -CARD_BASE_HEIGHT / 2);
+    ctx.globalAlpha = pattern.fluted.ribOpacity;
+    for (let x = -220; x < CARD_BASE_WIDTH + 220; x += ribStep) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.fillRect(x, -220, 4, CARD_BASE_HEIGHT + 440);
+      ctx.fillStyle = "rgba(2, 6, 23, 0.30)";
+      ctx.fillRect(x + 4, -220, Math.max(4, Math.round(ribStep * 0.38)), CARD_BASE_HEIGHT + 440);
+    }
+    ctx.restore();
+
+    // Angled prism light column
+    ctx.save();
+    const bx = (pattern.fluted.prismBandX / 100) * CARD_BASE_WIDTH;
+    const bw = (pattern.fluted.prismBandWidth / 100) * CARD_BASE_WIDTH;
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.72;
+    ctx.transform(1, 0, Math.tan((pattern.fluted.prismAngleDeg * Math.PI) / 180), 1, 0, 0);
+    const pGrad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    pGrad.addColorStop(0, "rgba(0,0,0,0)");
+    pGrad.addColorStop(0.38, pattern.fluted.prismColor);
+    pGrad.addColorStop(0.52, "rgba(255,255,255,0.34)");
+    pGrad.addColorStop(0.66, pattern.fluted.prismColor);
+    pGrad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(bx, -200, bw, CARD_BASE_HEIGHT + 400);
+    ctx.restore();
+  } else if (theme.id === "liquid-glass") {
+    ctx.save();
+    for (const orb of pattern.liquid.orbs) {
+      const cx = orb.cx * scaleX;
+      const cy = orb.cy * scaleY;
+      const r = orb.r * scaleX;
+      ctx.globalAlpha = orb.opacity;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = orb.tint;
+      ctx.fill();
+      ctx.lineWidth = orb.ringWidth * scaleX;
+      ctx.strokeStyle = "rgba(255,255,255,0.92)";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.74, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = pattern.accentColor;
+      ctx.globalAlpha = orb.opacity * 0.35;
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (theme.id === "liquid-chrome") {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const hx = (pattern.chrome.highlightX / 100) * CARD_BASE_WIDTH;
+    const hy = (pattern.chrome.highlightY / 100) * CARD_BASE_HEIGHT;
+    const hGrad = ctx.createRadialGradient(hx, hy, 0, hx, hy, CARD_BASE_WIDTH * 0.56);
+    hGrad.addColorStop(0, "rgba(255,255,255,0.22)");
+    hGrad.addColorStop(0.4, pattern.glowA.color);
+    hGrad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(0, 0, CARD_BASE_WIDTH, CARD_BASE_HEIGHT);
+
+    for (const wave of pattern.chrome.waves) {
+      ctx.beginPath();
+      for (let x = -40; x <= CARD_BASE_WIDTH + 40; x += 36) {
+        const t = (x / CARD_BASE_WIDTH) * Math.PI * 1.75 + wave.phase;
+        const y = (wave.yBase + Math.sin(t) * wave.amp) * scaleY;
+        if (x === -40) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = wave.color;
+      ctx.globalAlpha = wave.opacity;
+      ctx.lineWidth = wave.strokeWidth * scaleX;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (theme.id === "glass-block") {
+    ctx.save();
+    const tw = pattern.block.tileW * scaleX;
+    const th = pattern.block.tileH * scaleY;
+    const ox = pattern.block.offsetX * scaleX;
+    const oy = pattern.block.offsetY * scaleY;
+
+    ctx.strokeStyle = "rgba(11, 18, 33, 0.14)";
+    ctx.lineWidth = 2;
+    for (let x = -ox; x < CARD_BASE_WIDTH + tw; x += tw) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, CARD_BASE_HEIGHT);
+      ctx.stroke();
+    }
+    for (let y = -oy; y < CARD_BASE_HEIGHT + th; y += th) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(CARD_BASE_WIDTH, y);
+      ctx.stroke();
+    }
+
+    for (const cell of pattern.block.litCells) {
+      const cx = cell.col * tw - ox + 6;
+      const cy = cell.row * th - oy + 6;
+      const cw = Math.max(28, tw - 12);
+      const ch = Math.max(28, th - 12);
+      ctx.globalAlpha = cell.opacity;
+      drawRoundedRect(ctx, cx, cy, cw, ch, 14);
+      ctx.fillStyle = cell.tint;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 4. Theme readability scrim
   const stops = isCover ? theme.canvasCoverStops : theme.canvasInnerStops;
   const scrim = ctx.createLinearGradient(0, 0, 0, CARD_BASE_HEIGHT);
   for (const [offset, color] of stops) {
@@ -248,16 +416,6 @@ function drawBackdrop(
   }
   ctx.fillStyle = scrim;
   ctx.fillRect(0, 0, CARD_BASE_WIDTH, CARD_BASE_HEIGHT);
-
-  // Subtle theme optical ribs for fluted-glass
-  if (theme.id === "fluted-glass") {
-    ctx.save();
-    for (let x = 0; x < CARD_BASE_WIDTH; x += 36) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
-      ctx.fillRect(x, 0, 2, CARD_BASE_HEIGHT);
-    }
-    ctx.restore();
-  }
 }
 
 function drawChromeHeaderFooter(
@@ -851,7 +1009,14 @@ export async function renderSlideToBlob(
     throw new Error("Canvas PNG export is only available in browser environments.");
   }
 
-  const theme = CARD_NEWS_THEMES[themeId] ?? CARD_NEWS_THEMES["fluted-glass"];
+  const baseTheme = CARD_NEWS_THEMES[themeId] ?? CARD_NEWS_THEMES["fluted-glass"];
+  const pattern = getCardVisualPattern(deck.slug, baseTheme.id, deck.category);
+  const theme: CardNewsThemeSpec = {
+    ...baseTheme,
+    accent: pattern.accentColor,
+    accentSoft: pattern.accentSoft,
+    accentBorder: pattern.accentBorder,
+  };
 
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
@@ -870,7 +1035,7 @@ export async function renderSlideToBlob(
   ctx.scale(scale, scale);
 
   const clampedIdx = Math.max(0, Math.min(5, slideIndex));
-  drawBackdrop(ctx, studioImg, theme, clampedIdx === 0 || clampedIdx === 5);
+  drawBackdrop(ctx, studioImg, theme, pattern, clampedIdx === 0 || clampedIdx === 5);
 
   const kickers = [
     deck.slides.slide01.kicker,

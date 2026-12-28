@@ -6,6 +6,7 @@ import {
   buildContentBriefFromTrend,
   scoreTrendItem,
   selectTopTrendItem,
+  stripInlineBackticks,
 } from "./brief-builder.mjs";
 import {
   CARD_NEWS_THEMES,
@@ -15,14 +16,58 @@ import {
   type CardNewsThemeId,
   type CardNewsThemeSpec,
 } from "./themes";
+import {
+  CARD_COVER_TEMPLATES,
+  GRID_MODE_OPTIONS,
+  MIX_THEME_CYCLE,
+  assignGridCardLayout,
+  hasQuantitativeStat,
+  type CardCoverTemplateId,
+  type CardNewsGridMode,
+  type GridCardAssignment,
+  type GridCardLayoutSlot,
+  type GridDeckLike,
+  type GridModeOption,
+} from "./grid-layout";
+import {
+  getCardVisualPattern,
+  hashSlugToUint32,
+  type CardVisualPattern,
+} from "./visual-pattern";
+
+export function assignGridCardStyles(
+  decks: readonly GridDeckLike[],
+  mode: CardNewsGridMode = "mix"
+): GridCardAssignment[] {
+  const slots = assignGridCardLayout(decks, mode);
+  return slots.map((slot, idx) => ({
+    ...slot,
+    pattern: getCardVisualPattern(decks[idx].slug, slot.themeId, decks[idx].category),
+  }));
+}
 
 export {
+  CARD_COVER_TEMPLATES,
   CARD_NEWS_THEMES,
   CARD_NEWS_THEME_LIST,
   DEFAULT_CARD_NEWS_THEME,
+  GRID_MODE_OPTIONS,
+  MIX_THEME_CYCLE,
+  assignGridCardLayout,
+  getCardVisualPattern,
+  hasQuantitativeStat,
+  hashSlugToUint32,
   isCardNewsThemeId,
+  stripInlineBackticks,
+  type CardCoverTemplateId,
+  type CardNewsGridMode,
   type CardNewsThemeId,
   type CardNewsThemeSpec,
+  type CardVisualPattern,
+  type GridCardAssignment,
+  type GridCardLayoutSlot,
+  type GridDeckLike,
+  type GridModeOption,
 };
 
 export interface CardNewsScore {
@@ -278,8 +323,8 @@ export function buildCardNewsDeck(
     slug: item.slug,
     briefingSlug: item.briefingSlug,
     editionDate: item.editionDate,
-    title: item.title,
-    oneLiner: item.oneLiner,
+    title: stripInlineBackticks(item.title),
+    oneLiner: stripInlineBackticks(item.oneLiner),
     category: item.category,
     signalStrength: item.signalStrength,
     importanceScore: item.importanceScore,

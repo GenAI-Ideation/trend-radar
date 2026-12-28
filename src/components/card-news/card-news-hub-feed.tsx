@@ -4,9 +4,11 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { SourcePlatform, TrendCategory } from "@/db/schema";
 import {
-  CARD_NEWS_THEME_LIST,
   DEFAULT_CARD_NEWS_THEME,
+  GRID_MODE_OPTIONS,
+  assignGridCardStyles,
   type CardNewsDeck,
+  type CardNewsGridMode,
   type CardNewsThemeId,
 } from "@/lib/card-news";
 import {
@@ -24,28 +26,38 @@ const INITIAL_VISIBLE = 12;
 
 export function CardNewsHubFeed({
   decks,
-  themeId,
-  onThemeChange,
+  gridMode = "mix",
+  onGridModeChange,
 }: {
   decks: CardNewsDeck[];
-  themeId: CardNewsThemeId;
-  onThemeChange: (next: CardNewsThemeId) => void;
+  gridMode?: CardNewsGridMode;
+  onGridModeChange?: (next: CardNewsGridMode) => void;
 }) {
+  const [localGridMode, setLocalGridMode] = useState<CardNewsGridMode>(gridMode);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<TrendCategory | "all">("all");
   const [source, setSource] = useState<SourcePlatform | "all">("all");
   const [sort, setSort] = useState<"recent" | "importance">("recent");
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
-  const [modalDeck, setModalDeck] = useState<CardNewsDeck | null>(null);
+  const [modalState, setModalState] = useState<{
+    deck: CardNewsDeck;
+    initialTheme: CardNewsThemeId;
+  } | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+
+  const activeGridMode = onGridModeChange ? gridMode : localGridMode;
+  function handleGridModeChange(next: CardNewsGridMode) {
+    setLocalGridMode(next);
+    onGridModeChange?.(next);
+  }
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && modalDeck) {
-        setModalDeck(null);
+      if (e.key === "Escape" && modalState) {
+        setModalState(null);
         return;
       }
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || modalDeck) return;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || modalState) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -60,16 +72,16 @@ export function CardNewsHubFeed({
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [modalDeck]);
+  }, [modalState]);
 
   useEffect(() => {
-    if (!modalDeck) return;
+    if (!modalState) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [modalDeck]);
+  }, [modalState]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -117,6 +129,15 @@ export function CardNewsHubFeed({
   const displayed = hasFilters ? filteredDecks : filteredDecks.slice(0, visibleCount);
   const remaining = filteredDecks.length - displayed.length;
 
+  const gridAssignments = useMemo(
+    () => assignGridCardStyles(displayed, activeGridMode),
+    [displayed, activeGridMode]
+  );
+
+  function handleOpenDeck(deck: CardNewsDeck, assignedTheme: CardNewsThemeId) {
+    setModalState({ deck, initialTheme: assignedTheme });
+  }
+
   function resetFilters() {
     setQuery("");
     setCategory("all");
@@ -142,33 +163,40 @@ export function CardNewsHubFeed({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Quick Global Theme Strip */}
+          {/* Grid Mix + Single-Theme Mode Switcher */}
           <div
-            aria-label="피드 테마 미리보기"
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-glass)] p-1"
+            role="radiogroup"
+            aria-label="피드 테마 모드 선택"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-glass)] p-1"
           >
-            {CARD_NEWS_THEME_LIST.map((preset) => {
-              const active = preset.id === themeId;
+            {GRID_MODE_OPTIONS.map((option) => {
+              const active = option.id === activeGridMode;
+              const isMix = option.id === "mix";
               return (
                 <button
-                  key={preset.id}
+                  key={option.id}
                   type="button"
-                  onClick={() => onThemeChange(preset.id)}
-                  title={preset.label}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  role="radio"
+                  aria-checked={active}
+                  data-grid-mode={option.id}
+                  onClick={() => handleGridModeChange(option.id)}
+                  title={option.label}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     active
-                      ? "bg-sky-400/20 text-[var(--ink-primary)]"
+                      ? "bg-sky-400/20 text-[var(--ink-primary)] ring-1 ring-sky-400/45"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 rounded-full border border-white/30"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/35"
                     style={{
-                      background: `linear-gradient(135deg, ${preset.swatchColors[0]}, ${preset.swatchColors[1]})`,
+                      background: isMix
+                        ? `conic-gradient(${option.swatchColors[0]} 0deg 90deg, ${option.swatchColors[2]} 90deg 180deg, ${option.swatchColors[3]} 180deg 270deg, ${option.swatchColors[1]} 270deg 360deg)`
+                        : `linear-gradient(135deg, ${option.swatchColors[0]}, ${option.swatchColors[1]})`,
                     }}
                   />
-                  <span className="hidden sm:inline">{preset.shortLabel}</span>
+                  <span>{option.shortLabel}</span>
                 </button>
               );
             })}
@@ -328,22 +356,27 @@ export function CardNewsHubFeed({
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {displayed.map((deck, idx) => (
-              <Fragment key={deck.slug}>
-                <div>
-                  <CardNewsCoverCard
-                    deck={deck}
-                    themeId={themeId}
-                    onOpenDeck={setModalDeck}
-                  />
-                </div>
-                {idx === 5 && (
-                  <div className="col-span-full">
-                    <AdSlot placement="home" format="horizontal" />
+            {displayed.map((deck, idx) => {
+              const assignment = gridAssignments[idx];
+              return (
+                <Fragment key={deck.slug}>
+                  <div>
+                    <CardNewsCoverCard
+                      deck={deck}
+                      themeId={assignment?.themeId ?? DEFAULT_CARD_NEWS_THEME}
+                      templateId={assignment?.templateId ?? "hero-hook"}
+                      pattern={assignment?.pattern}
+                      onOpenDeck={handleOpenDeck}
+                    />
                   </div>
-                )}
-              </Fragment>
-            ))}
+                  {idx === 5 && (
+                    <div className="col-span-full">
+                      <AdSlot placement="home" format="horizontal" />
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
           </div>
 
           {displayed.length < 6 && <AdSlot placement="home" format="horizontal" />}
@@ -363,33 +396,32 @@ export function CardNewsHubFeed({
       )}
 
       {/* Quick 6-Slide Deck Modal */}
-      {modalDeck && (
+      {modalState && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`${modalDeck.title} 6장 카드뉴스`}
+          aria-label={`${modalState.deck.title} 6장 카드뉴스`}
           className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6"
         >
           <div
-            onClick={() => setModalDeck(null)}
+            onClick={() => setModalState(null)}
             className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
           />
           <div className="relative z-10 max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl">
             <button
               type="button"
-              onClick={() => setModalDeck(null)}
+              onClick={() => setModalState(null)}
               aria-label="카드뉴스 닫기"
               className="absolute top-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-slate-950/75 text-white backdrop-blur-md transition-colors hover:bg-slate-900"
             >
               <X className="h-4 w-4" />
             </button>
             <CardNewsDeckViewer
-              key={modalDeck.slug}
-              deck={modalDeck}
-              initialTheme={themeId ?? DEFAULT_CARD_NEWS_THEME}
+              key={`${modalState.deck.slug}-${modalState.initialTheme}`}
+              deck={modalState.deck}
+              initialTheme={modalState.initialTheme}
               mode="modal"
               screen="home_quick_modal"
-              onThemeChange={onThemeChange}
             />
           </div>
         </div>

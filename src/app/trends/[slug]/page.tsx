@@ -18,6 +18,11 @@ import {
   getEditionSlot,
   getSiteUrl,
 } from "@/lib/constants";
+import {
+  assignGridCardStyles,
+  isCardNewsThemeId,
+  stripInlineBackticks,
+} from "@/lib/card-news";
 import { discussionChannel } from "@/lib/communities.mjs";
 import { getPublishedTrendBySlug } from "@/lib/queries";
 import {
@@ -47,32 +52,42 @@ export async function generateMetadata({
   if (!data) {
     return { title: "트렌드 분석을 찾을 수 없습니다" };
   }
+  const cleanTitle = stripInlineBackticks(data.item.title);
+  const cleanOneLiner = stripInlineBackticks(data.item.oneLiner);
   return {
-    title: data.item.title,
-    description: data.item.oneLiner,
+    title: cleanTitle,
+    description: cleanOneLiner,
     alternates: {
       canonical: `/trends/${data.item.slug}`,
     },
     openGraph: {
       type: "article",
-      title: data.item.title,
-      description: data.item.oneLiner,
+      title: cleanTitle,
+      description: cleanOneLiner,
       url: `/trends/${data.item.slug}`,
     },
     twitter: {
       card: "summary_large_image",
-      title: data.item.title,
-      description: data.item.oneLiner,
+      title: cleanTitle,
+      description: cleanOneLiner,
     },
   };
 }
 
 export default async function TrendDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ theme?: string | string[] }>;
 }) {
   const { slug } = await params;
+  const resolvedSearch = searchParams ? await searchParams : undefined;
+  const rawTheme = Array.isArray(resolvedSearch?.theme)
+    ? resolvedSearch?.theme[0]
+    : resolvedSearch?.theme;
+  const requestedTheme =
+    rawTheme && isCardNewsThemeId(rawTheme) ? rawTheme : undefined;
   const data = await getPublishedTrendBySlug(slug);
 
   if (!data) {
@@ -80,6 +95,12 @@ export default async function TrendDetailPage({
   }
 
   const { item, briefing, deck, relatedDecks } = data;
+  const cleanTitle = stripInlineBackticks(item.title);
+  const cleanOneLiner = stripInlineBackticks(item.oneLiner);
+  const cleanWhy = stripInlineBackticks(item.whyItMatters);
+  const cleanPulse = item.communityPulse ? stripInlineBackticks(item.communityPulse) : null;
+  const relatedSlice = relatedDecks.slice(0, 4);
+  const relatedAssignments = assignGridCardStyles(relatedSlice, "mix");
   const slotMeta = getEditionSlot(briefing.editionSlot);
   const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/trends/${item.slug}`;
@@ -87,8 +108,8 @@ export default async function TrendDetailPage({
   const newsArticleJsonLd = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
-    headline: item.title,
-    description: item.oneLiner,
+    headline: cleanTitle,
+    description: cleanOneLiner,
     datePublished: item.publishedAt ?? item.createdAt,
     dateModified: item.updatedAt,
     mainEntityOfPage: canonicalUrl,
@@ -155,8 +176,8 @@ export default async function TrendDetailPage({
             {formatKstDateTime(item.publishedAt)} KST
           </span>
           <NativeShareButton
-            title={item.title}
-            text={item.oneLiner}
+            title={cleanTitle}
+            text={cleanOneLiner}
             path={`/trends/${item.slug}`}
             screen="trend_detail_header"
           />
@@ -164,7 +185,12 @@ export default async function TrendDetailPage({
       </nav>
 
       {/* Above-the-Fold Interactive 6-Slide Fluted-Glass / Glass-Chrome Deck */}
-      <CardNewsDeckViewer deck={deck} mode="detail" screen="trend_detail_deck" />
+      <CardNewsDeckViewer
+        deck={deck}
+        initialTheme={requestedTheme}
+        mode="detail"
+        screen="trend_detail_deck"
+      />
 
       <LabLinks trend={item.slug} />
 
@@ -185,17 +211,17 @@ export default async function TrendDetailPage({
             </div>
 
             <h1 className="break-keep text-2xl font-bold leading-[1.3] tracking-tight text-[var(--ink-primary)] sm:text-[32px]">
-              {item.title}
+              {cleanTitle}
             </h1>
 
             {item.originalTitle && (
               <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-                {item.originalTitle}
+                {stripInlineBackticks(item.originalTitle)}
               </p>
             )}
 
             <p className="break-keep text-[15.5px] leading-relaxed text-[var(--ink-secondary)]">
-              {item.oneLiner}
+              {cleanOneLiner}
             </p>
           </div>
 
@@ -223,7 +249,7 @@ export default async function TrendDetailPage({
             <span>왜 주목해야 하나</span>
           </div>
           <p className="mt-2.5 break-keep text-[15px] leading-[1.85] text-[var(--ink-primary)]">
-            {item.whyItMatters}
+            {cleanWhy}
           </p>
         </section>
 
@@ -277,7 +303,7 @@ export default async function TrendDetailPage({
         )}
 
         {/* Community Pulse */}
-        {item.communityPulse && (
+        {cleanPulse && (
           <section
             aria-label="커뮤니티 반응"
             className="mt-10 rounded-2xl border border-sky-400/20 bg-[var(--bg-subtle)] p-5 sm:p-6"
@@ -287,7 +313,7 @@ export default async function TrendDetailPage({
               <span>커뮤니티 반응</span>
             </div>
             <p className="mt-2.5 break-keep whitespace-pre-line text-[14.5px] leading-[1.85] text-[var(--ink-primary)]">
-              {item.communityPulse}
+              {cleanPulse}
             </p>
           </section>
         )}
@@ -386,7 +412,7 @@ export default async function TrendDetailPage({
 
                   {src.title && (
                     <p className="mt-2.5 line-clamp-2 text-xs font-semibold leading-snug text-[var(--ink-primary)]">
-                      {src.title}
+                      {stripInlineBackticks(src.title)}
                     </p>
                   )}
                 </div>
@@ -426,9 +452,18 @@ export default async function TrendDetailPage({
             함께 읽을 카드뉴스
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedDecks.slice(0, 4).map((relDeck) => (
-              <CardNewsCoverCard key={relDeck.slug} deck={relDeck} />
-            ))}
+            {relatedSlice.map((relDeck, idx) => {
+              const assignment = relatedAssignments[idx];
+              return (
+                <CardNewsCoverCard
+                  key={relDeck.slug}
+                  deck={relDeck}
+                  themeId={assignment?.themeId}
+                  templateId={assignment?.templateId}
+                  pattern={assignment?.pattern}
+                />
+              );
+            })}
           </div>
         </section>
       )}
