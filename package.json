@@ -12,7 +12,8 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "monetize:sync": "node scripts/monetize-sync.mjs",
-    "monetize:doctor": "node scripts/monetize-doctor.mjs"
+    "monetize:doctor": "node scripts/monetize-doctor.mjs",
+    "monetize:content:daily": "node scripts/monetize-content-daily.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "latest",
