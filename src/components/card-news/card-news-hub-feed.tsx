@@ -22,14 +22,18 @@ import { CardNewsCoverCard } from "./card-news-cover-card";
 import { CardNewsDeckViewer } from "./card-news-deck-viewer";
 
 const FILTER_SOURCES = SOURCE_LIST.filter((source) => source !== "web");
-const INITIAL_VISIBLE = 12;
+// 11 cards = Row 1 (2-col spread + 1 cover) + Row 2 (3 covers) + Row 3 (3 covers) + Row 4 (3 covers)
+// Yields 4 complete rows on 3-col desktop AND 6 complete rows on 2-col tablet with zero orphan cards.
+const INITIAL_VISIBLE = 11;
 
 export function CardNewsHubFeed({
   decks,
+  featuredSlug,
   gridMode = "mix",
   onGridModeChange,
 }: {
   decks: CardNewsDeck[];
+  featuredSlug?: string;
   gridMode?: CardNewsGridMode;
   onGridModeChange?: (next: CardNewsGridMode) => void;
 }) {
@@ -111,7 +115,7 @@ export function CardNewsHubFeed({
       return true;
     });
 
-    return [...list].sort((a, b) => {
+    const sorted = [...list].sort((a, b) => {
       if (sort === "importance") {
         if (b.importanceScore !== a.importanceScore) {
           return b.importanceScore - a.importanceScore;
@@ -123,11 +127,29 @@ export function CardNewsHubFeed({
       if (tb !== ta) return tb - ta;
       return b.importanceScore - a.importanceScore;
     });
-  }, [decks, query, category, source, sort]);
+
+    // Avoid repeating the Hero Top-1 deck immediately at Slot 0 (the 2-col Lead Spread)
+    // when browsing the unfiltered default feed, while keeping it searchable & accessible.
+    if (
+      featuredSlug &&
+      !q &&
+      category === "all" &&
+      source === "all" &&
+      sorted.length > 2 &&
+      sorted[0]?.slug === featuredSlug
+    ) {
+      const [heroDup, ...rest] = sorted;
+      return [...rest, heroDup];
+    }
+
+    return sorted;
+  }, [decks, featuredSlug, query, category, source, sort]);
 
   const hasFilters = query.trim().length > 0 || category !== "all" || source !== "all";
   const displayed = hasFilters ? filteredDecks : filteredDecks.slice(0, visibleCount);
   const remaining = filteredDecks.length - displayed.length;
+  const useLeadSpread = displayed.length >= 2;
+  const adInsertIndex = useLeadSpread ? 4 : 5;
 
   const gridAssignments = useMemo(
     () => assignGridCardStyles(displayed, activeGridMode),
@@ -151,23 +173,28 @@ export function CardNewsHubFeed({
       aria-label="전체 카드뉴스 피드"
       className="scroll-mt-24 space-y-6"
     >
-      {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <h2 className="text-xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
-            최신 AI · 테크 카드뉴스
-          </h2>
-          <span className="font-mono text-xs text-[var(--ink-muted)]">
-            {filteredDecks.length}개 덱
-          </span>
+      {/* Editorial Section Header + Texture Mode & Sort */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="font-editorial text-xs font-semibold text-sky-700 dark:text-sky-300">
+            큐레이션 갤러리
+          </p>
+          <div className="flex items-baseline gap-3">
+            <h2 className="font-display text-2xl font-extrabold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[28px]">
+              최신 AI · 테크 카드뉴스
+            </h2>
+            <span className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+              {filteredDecks.length}개
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Grid Mix + Single-Theme Mode Switcher */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Unboxed Tactile Mix / Texture Switcher */}
           <div
             role="radiogroup"
             aria-label="피드 테마 모드 선택"
-            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-glass)] p-1"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[var(--bg-subtle)] p-1"
           >
             {GRID_MODE_OPTIONS.map((option) => {
               const active = option.id === activeGridMode;
@@ -181,15 +208,15 @@ export function CardNewsHubFeed({
                   data-grid-mode={option.id}
                   onClick={() => handleGridModeChange(option.id)}
                   title={option.label}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                     active
-                      ? "bg-sky-400/20 text-[var(--ink-primary)] ring-1 ring-sky-400/45"
+                      ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-2xs"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/35"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/30"
                     style={{
                       background: isMix
                         ? `conic-gradient(${option.swatchColors[0]} 0deg 90deg, ${option.swatchColors[2]} 90deg 180deg, ${option.swatchColors[3]} 180deg 270deg, ${option.swatchColors[1]} 270deg 360deg)`
@@ -203,13 +230,13 @@ export function CardNewsHubFeed({
           </div>
 
           {/* Sort Switch */}
-          <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-glass)] p-0.5 text-xs">
+          <div className="inline-flex rounded-xl bg-[var(--bg-subtle)] p-1 text-xs">
             <button
               type="button"
               onClick={() => setSort("recent")}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
+              className={`rounded-lg px-2.5 py-1 font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] ${
                 sort === "recent"
-                  ? "bg-sky-400/20 text-sky-700 dark:text-sky-200"
+                  ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-2xs"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               }`}
             >
@@ -218,9 +245,9 @@ export function CardNewsHubFeed({
             <button
               type="button"
               onClick={() => setSort("importance")}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${
+              className={`rounded-lg px-2.5 py-1 font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] ${
                 sort === "importance"
-                  ? "bg-sky-400/20 text-sky-700 dark:text-sky-200"
+                  ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-2xs"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               }`}
             >
@@ -230,147 +257,154 @@ export function CardNewsHubFeed({
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="obs-panel rounded-3xl p-4 sm:p-5">
-        <div className="space-y-3.5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
-              <input
-                ref={searchRef}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="주제, 모델, 키워드로 카드뉴스 검색..."
-                aria-label="카드뉴스 검색"
-                className="h-10 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] pr-10 pl-10 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-sky-400 focus:outline-none"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="검색어 지우기"
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
+      {/* Open Horizontal Search & Filter Toolbar (Zero boxed SaaS container) */}
+      <div className="space-y-3.5 border-y border-[var(--border-hairline)] py-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative flex-1 lg:max-w-md">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="주제, 모델, 키워드로 검색"
+              aria-label="카드뉴스 검색"
+              className="h-10 w-full rounded-xl bg-[var(--bg-subtle)] pr-10 pl-9 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:bg-[var(--bg-elevated)] focus:outline-none focus:ring-2 focus:ring-sky-400/35"
+            />
+            {query ? (
               <button
                 type="button"
-                onClick={() => setSource("all")}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  source === "all"
-                    ? "bg-[var(--ink-primary)] text-[var(--bg-void)]"
-                    : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
-                }`}
+                onClick={() => setQuery("")}
+                aria-label="검색어 지우기"
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
-                전체 채널
+                <X className="h-4 w-4" />
               </button>
-              {FILTER_SOURCES.map((src) => {
-                const meta = SOURCE_META[src];
-                const selected = source === src;
-                return (
-                  <button
-                    key={src}
-                    type="button"
-                    onClick={() => setSource(selected ? "all" : src)}
-                    className={`rounded-xl px-2.5 py-1.5 font-mono text-xs font-semibold transition-colors ${
-                      selected
-                        ? "bg-sky-400/20 text-sky-700 ring-1 ring-sky-400/50 dark:text-sky-200"
-                        : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
-                    }`}
-                  >
-                    {src === "reddit" || src === "arcalive" ? meta.label : meta.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCategory("all")}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  category === "all"
-                    ? "bg-sky-400/20 text-sky-700 ring-1 ring-sky-400/50 dark:text-sky-200"
-                    : "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                }`}
+            ) : (
+              <kbd
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-[var(--border-hairline-strong)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)] sm:inline-block"
               >
-                전체 분야
-              </button>
-              {activeCategories.map((cat) => {
-                const meta = CATEGORY_META[cat];
-                const selected = category === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategory(selected ? "all" : cat)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      selected
-                        ? "bg-sky-400/20 text-sky-700 ring-1 ring-sky-400/50 dark:text-sky-200"
-                        : "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                    }`}
-                  >
-                    <span>{meta.label}</span>
-                    <span className="font-mono text-[10px] opacity-65">
-                      {categoryCounts[cat]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="text-xs font-semibold text-sky-600 hover:underline dark:text-sky-300"
-              >
-                필터 초기화
-              </button>
+                /
+              </kbd>
             )}
           </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setSource("all")}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.97] ${
+                source === "all"
+                  ? "bg-[var(--ink-primary)] text-[var(--bg-void)]"
+                  : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              전체 채널
+            </button>
+            {FILTER_SOURCES.map((src) => {
+              const meta = SOURCE_META[src];
+              const selected = source === src;
+              return (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setSource(selected ? "all" : src)}
+                  className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
+                    selected
+                      ? "bg-sky-500/15 font-semibold text-sky-700 dark:text-sky-200"
+                      : "text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {src === "reddit" || src === "arcalive" ? meta.label : meta.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
+            <button
+              type="button"
+              onClick={() => setCategory("all")}
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-[0.97] ${
+                category === "all"
+                  ? "bg-sky-500/14 text-sky-700 dark:text-sky-200"
+                  : "text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              전체 분야
+            </button>
+            {activeCategories.map((cat) => {
+              const meta = CATEGORY_META[cat];
+              const selected = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(selected ? "all" : cat)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
+                    selected
+                      ? "bg-sky-500/14 font-semibold text-sky-700 dark:text-sky-200"
+                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <span>{meta.label}</span>
+                  <span className="font-mono text-[10.5px] opacity-60 tabular-nums">
+                    {categoryCounts[cat]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-semibold text-sky-700 hover:underline dark:text-sky-300"
+            >
+              필터 초기화
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 4:5 Cover Grid with Policy-Safe Native In-Feed AdSlot after first 6 cards */}
+      {/* Asymmetric Editorial Magazine Mix Gallery */}
       {displayed.length === 0 ? (
-        <div className="obs-panel rounded-3xl border-dashed p-12 text-center">
+        <div className="border-b border-[var(--border-hairline)] py-14 text-center">
           <p className="text-sm font-semibold text-[var(--ink-primary)]">
             조건에 맞는 카드뉴스가 없습니다.
           </p>
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-4 rounded-xl bg-sky-300 px-4 py-2 text-xs font-bold text-slate-950"
+            className="mt-4 rounded-xl bg-[var(--ink-primary)] px-4 py-2 text-xs font-bold text-[var(--bg-void)] transition-all duration-150 active:scale-[0.97]"
           >
             필터 초기화
           </button>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {displayed.map((deck, idx) => {
               const assignment = gridAssignments[idx];
+              const isLeadSpread = useLeadSpread && idx === 0;
               return (
                 <Fragment key={deck.slug}>
-                  <div>
+                  <div className={isLeadSpread ? "sm:col-span-2 lg:col-span-2" : ""}>
                     <CardNewsCoverCard
                       deck={deck}
                       themeId={assignment?.themeId ?? DEFAULT_CARD_NEWS_THEME}
                       templateId={assignment?.templateId ?? "hero-hook"}
                       pattern={assignment?.pattern}
+                      variant={isLeadSpread ? "feature-spread" : "cover"}
                       onOpenDeck={handleOpenDeck}
                     />
                   </div>
-                  {idx === 5 && (
-                    <div className="col-span-full">
+                  {idx === adInsertIndex && (
+                    <div className="col-span-full py-1">
                       <AdSlot placement="home" format="horizontal" />
                     </div>
                   )}
@@ -379,23 +413,27 @@ export function CardNewsHubFeed({
             })}
           </div>
 
-          {displayed.length < 6 && <AdSlot placement="home" format="horizontal" />}
+          {displayed.length <= adInsertIndex && (
+            <AdSlot placement="home" format="horizontal" />
+          )}
 
           {remaining > 0 && (
-            <div className="flex justify-center pt-1">
+            <div className="flex justify-center pt-2">
               <button
                 type="button"
                 onClick={() => setVisibleCount((prev) => prev + 12)}
-                className="obs-panel inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-sky-400/50"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--border-hairline-strong)] bg-[var(--bg-subtle)] px-6 text-xs font-semibold text-[var(--ink-primary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-sky-400/50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
               >
-                카드뉴스 더 보기 ({Math.min(12, remaining)}개 / 남은 {remaining}개)
+                <span className="tabular-nums">
+                  카드뉴스 더 보기 ({Math.min(12, remaining)}개 / 남은 {remaining}개)
+                </span>
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* Quick 6-Slide Deck Modal */}
+      {/* Quick 6-Slide Deck Modal (Expo-out scale(0.96) -> 1, Zero Bounce) */}
       {modalState && (
         <div
           role="dialog"
@@ -405,14 +443,14 @@ export function CardNewsHubFeed({
         >
           <div
             onClick={() => setModalState(null)}
-            className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
+            className="backdrop-enter absolute inset-0 bg-slate-950/72 backdrop-blur-md"
           />
-          <div className="relative z-10 max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl">
+          <div className="modal-enter relative z-10 max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-[28px]">
             <button
               type="button"
               onClick={() => setModalState(null)}
               aria-label="카드뉴스 닫기"
-              className="absolute top-3 right-3 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-slate-950/75 text-white backdrop-blur-md transition-colors hover:bg-slate-900"
+              className="absolute top-4 right-4 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline-strong)] bg-[var(--bg-elevated)]/90 text-[var(--ink-primary)] backdrop-blur-md transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
             >
               <X className="h-4 w-4" />
             </button>

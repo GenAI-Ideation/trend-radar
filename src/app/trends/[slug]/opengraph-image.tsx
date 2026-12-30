@@ -35,9 +35,9 @@ export default async function Image({
 
   if (!data) {
     return renderFlutedGlassOgImage({
-      kicker: "TREND RADAR // CARD NEWS",
-      badgeText: "AI · TECH BRIEFING",
-      scoreLabel: "6 SLIDES",
+      kicker: "트렌드 레이더 · 브리핑",
+      badgeText: "AI · 기술 브리핑",
+      scoreLabel: "6장 카드",
       leadIn: "교차 검증 AI · 기술 브리핑",
       headlineLines: ["TREND RADAR", "6장 카드뉴스 브리핑"],
       summary: "글로벌 기술 커뮤니티의 핵심 이슈를 카드뉴스와 심층 분석으로 정리합니다.",

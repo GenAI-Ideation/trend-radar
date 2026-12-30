@@ -15,18 +15,23 @@ export async function LabLinks({ trend, briefing }: { trend?: string; briefing?:
   if (!experiments.length) return null;
 
   return (
-    <aside aria-label="관련 실험" className="divide-y divide-[var(--border-hairline)] rounded-2xl border border-emerald-500/25 bg-emerald-500/5 px-5">
+    <aside
+      aria-label="관련 실험"
+      className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]"
+    >
       {experiments.map(({ trendSlug, experiment }) => (
         <Link
           href={`/lab?trend=${trendSlug}`}
           key={trendSlug}
-          className="group grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1.5 py-4 text-sm sm:grid-cols-[auto_1fr_auto]"
+          className="group grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1.5 py-4 text-sm transition-colors duration-150 sm:grid-cols-[auto_1fr_auto]"
         >
           <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-            <FlaskConical className="size-4" /> 실험실 · {labLabels[experiment.status]}
+            <FlaskConical className="size-3.5" /> 실험실 · {labLabels[experiment.status]}
           </span>
-          <span className="break-keep font-semibold group-hover:underline">{experiment.title}</span>
-          <ArrowUpRight className="col-start-2 row-start-1 row-end-3 size-4 text-[var(--ink-secondary)] sm:col-start-3 sm:row-end-2" />
+          <span className="break-keep font-semibold text-[var(--ink-primary)] group-hover:underline">
+            {experiment.title}
+          </span>
+          <ArrowUpRight className="col-start-2 row-start-1 row-end-3 size-4 text-[var(--ink-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink-primary)] sm:col-start-3 sm:row-end-2" />
         </Link>
       ))}
     </aside>

@@ -37,8 +37,8 @@ export default async function Image() {
     const catLabel = CATEGORY_META[featured.category]?.label ?? featured.category;
 
     return renderFlutedGlassOgImage({
-      kicker: "TREND RADAR // CARD NEWS HUB",
-      badgeText: `오늘의 TOP 1 · ${catLabel}`,
+      kicker: "트렌드 레이더 · 카드뉴스",
+      badgeText: `대표 브리핑 · ${catLabel}`,
       scoreLabel: `중요도 ${featured.importanceScore}점`,
       leadIn: featured.slides.slide01.leadIn,
       headlineLines: hookLines.length > 0 ? hookLines : [truncateText(featured.title, 28)],
@@ -49,9 +49,9 @@ export default async function Image() {
   }
 
   return renderFlutedGlassOgImage({
-    kicker: "TREND RADAR // CARD NEWS HUB",
-    badgeText: "AI · TECH BRIEFING",
-    scoreLabel: "6 SLIDES",
+    kicker: "트렌드 레이더 · 카드뉴스",
+    badgeText: "AI · 기술 브리핑",
+    scoreLabel: "6장 카드",
     leadIn: "글로벌 개발자 커뮤니티 교차 검증 시그널",
     headlineLines: ["오늘의 AI · 테크 이슈", "6장 카드뉴스로 1분 정리"],
     summary:

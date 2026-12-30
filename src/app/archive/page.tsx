@@ -32,11 +32,11 @@ export default async function ArchivePage() {
 
   return (
     <div className="space-y-12">
-      <header className="space-y-2">
-        <h1 className="bg-gradient-to-br from-[var(--ink-primary)] to-cyan-600 bg-clip-text text-3xl font-bold tracking-tight text-transparent sm:text-4xl dark:to-cyan-200">
-          브리핑 타임라인 & 아카이브
+      <header className="space-y-2 border-b border-[var(--border-hairline)] pb-6">
+        <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-4xl">
+          브리핑 타임라인 &amp; 아카이브
         </h1>
-        <p className="text-sm text-[var(--ink-secondary)]">
+        <p className="text-sm font-normal text-[var(--ink-secondary)]">
           누적 발행 에디션과 채널·분야별 시그널 분포를 한눈에 확인합니다.
         </p>
       </header>

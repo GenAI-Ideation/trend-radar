@@ -248,11 +248,11 @@ export default async function BriefingDetailPage({
                   <p className="mt-3 text-[15px] leading-7 text-[var(--ink-secondary)] sm:text-base">
                     {item.oneLiner}
                   </p>
-                  <div className="mt-5 border-l-2 border-[var(--accent-cyan)] pl-4">
-                    <h3 className="text-sm font-bold text-cyan-700 dark:text-cyan-300">
+                  <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
+                    <h3 className="text-xs font-bold tracking-wide text-sky-700 dark:text-sky-300">
                       왜 중요한가
                     </h3>
-                    <p className="mt-1.5 text-[15px] leading-7 whitespace-pre-line">
+                    <p className="mt-1.5 text-[15px] font-normal leading-7 whitespace-pre-line text-[var(--ink-primary)]">
                       {item.whyItMatters}
                     </p>
                   </div>

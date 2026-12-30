@@ -26,8 +26,8 @@ export function CardNewsHubShell({
   const [gridMode, setGridMode] = useState<CardNewsGridMode>("mix");
 
   return (
-    <div className="space-y-12 sm:space-y-14">
-      {/* Featured Today's Top-1 Interactive 6-Slide Glass Deck */}
+    <div className="space-y-14 sm:space-y-18">
+      {/* Open Art-Directed Hero: Today's Top-1 Interactive 6-Slide Studio Deck */}
       <CardNewsDeckViewer
         deck={featuredDeck}
         initialTheme={heroThemeId}
@@ -36,12 +36,13 @@ export function CardNewsHubShell({
         onThemeChange={setHeroThemeId}
       />
 
-      {/* Compact Glass Subscribe Strip (High-Intent Capture right after Top-1 Deck) */}
+      {/* Open Horizontal Editorial Subscribe Band */}
       <SubscribeBanner telegramUrl={telegramUrl} />
 
-      {/* 4:5 Multi-Template & Multi-Texture Mix Gallery + Native In-Feed AdSlot + Quick Deck Modal */}
+      {/* Asymmetric Magazine Mix Gallery + In-Feed AdSlot + Quick Deck Modal */}
       <CardNewsHubFeed
         decks={decks}
+        featuredSlug={featuredDeck.slug}
         gridMode={gridMode}
         onGridModeChange={setGridMode}
       />

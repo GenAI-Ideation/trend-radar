@@ -471,8 +471,9 @@ export function SignalArtwork({
                 <rect x="8" y="19" width="18" height="4" rx="2" fill="#B9C0C0" />
               </g>
 
-              {/* 4-point Sparkles */}
-              <path d="M 118 82 L 122 92 L 132 96 L 122 100 L 118 110 L 114 100 L 104 96 L 114 92 Z" fill="#0E4A48" />
+              {/* Geometric optical registration target */}
+              <circle cx="118" cy="96" r="8" fill="none" stroke="#0E4A48" strokeWidth="2" />
+              <circle cx="118" cy="96" r="3" fill="#0E4A48" />
             </g>
           </g>
         )}
