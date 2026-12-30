@@ -15,10 +15,15 @@ import archetypes
 
 class BlenderPipelineTest(unittest.TestCase):
     def test_all_python_modules_compile_cleanly(self):
-        for fname in ("studio_rig.py", "archetypes.py", "batch_render.py"):
-            fpath = os.path.join(BLENDER_DIR, fname)
-            self.assertTrue(os.path.isfile(fpath), f"Missing {fpath}")
-            py_compile.compile(fpath, doraise=True)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for fname in ("studio_rig.py", "archetypes.py", "batch_render.py"):
+                fpath = os.path.join(BLENDER_DIR, fname)
+                self.assertTrue(os.path.isfile(fpath), f"Missing {fpath}")
+                py_compile.compile(
+                    fpath,
+                    cfile=os.path.join(tmpdir, f"{fname}c"),
+                    doraise=True,
+                )
 
     def test_all_ten_archetypes_have_builders(self):
         self.assertEqual(len(archetypes.ARCHETYPE_IDS), 10)
