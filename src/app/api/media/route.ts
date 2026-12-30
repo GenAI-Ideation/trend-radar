@@ -195,7 +195,7 @@ export async function POST(request: NextRequest) {
         {
           ok: false,
           error:
-            "Invalid slug: must match ^[a-z0-9][a-z0-9-]{1,120}$ (pass via multipart 'slug', JSON 'slug', ?slug=, or x-media-slug).",
+            "Invalid slug: must be 2-140 char lowercase kebab-case (pass via multipart 'slug', JSON 'slug', ?slug=, or x-media-slug).",
         },
         { status: 400 }
       );

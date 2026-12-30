@@ -1105,8 +1105,8 @@ function drawSlide01CustomCover(
     y += 42;
   }
 
-  // Sub-tag pill
-  y = Math.min(y + 12, 1140);
+  // Sub-tag pill (raised clamp to 1162 for clean breathing room below 2-line hook + 2-line title)
+  y = Math.min(y + 14, 1162);
   drawPill(ctx, s.subTag, padX, y, {
     bg: theme.accentSoft,
     border: theme.accentBorder,
@@ -1124,13 +1124,16 @@ export async function renderSlideToBlob(
   deck: CardNewsDeck,
   slideIndex: number,
   themeId: CardNewsThemeId,
-  scale: CardExportScale = 1
+  scale: CardExportScale = 1,
+  options?: { preferStudioTexture?: boolean }
 ): Promise<Blob> {
   if (typeof document === "undefined") {
     throw new Error("Canvas PNG export is only available in browser environments.");
   }
 
-  const safeCoverUrl = resolveSafeCoverImageUrl(deck.coverImageUrl);
+  const safeCoverUrl = options?.preferStudioTexture
+    ? null
+    : resolveSafeCoverImageUrl(deck.coverImageUrl);
   const safeCoverAccent = resolveSafeCoverAccent(deck.coverAccentColor);
 
   if (document.fonts && document.fonts.ready) {
@@ -1253,10 +1256,15 @@ export async function exportSlidePng(
   deck: CardNewsDeck,
   slideIndex: number,
   themeId: CardNewsThemeId,
-  scale: CardExportScale = 1
+  scale: CardExportScale = 1,
+  options?: { preferStudioTexture?: boolean }
 ): Promise<string> {
-  const blob = await renderSlideToBlob(deck, slideIndex, themeId, scale);
-  const filename = `${deck.slug}-slide-0${slideIndex + 1}-${themeId}.png`;
+  const blob = await renderSlideToBlob(deck, slideIndex, themeId, scale, options);
+  const modeTag =
+    !options?.preferStudioTexture && resolveSafeCoverImageUrl(deck.coverImageUrl)
+      ? "3d-cover"
+      : themeId;
+  const filename = `${deck.slug}-slide-0${slideIndex + 1}-${modeTag}.png`;
   triggerBlobDownload(blob, filename);
   return filename;
 }
@@ -1265,11 +1273,12 @@ export async function exportAllSlidesPng(
   deck: CardNewsDeck,
   themeId: CardNewsThemeId,
   scale: CardExportScale = 1,
-  onProgress?: (completed: number, total: number) => void
+  onProgress?: (completed: number, total: number) => void,
+  options?: { preferStudioTexture?: boolean }
 ): Promise<string[]> {
   const filenames: string[] = [];
   for (let i = 0; i < 6; i += 1) {
-    const filename = await exportSlidePng(deck, i, themeId, scale);
+    const filename = await exportSlidePng(deck, i, themeId, scale, options);
     filenames.push(filename);
     onProgress?.(i + 1, 6);
     // Gentle pause between multi-file downloads so browsers don't suppress consecutive triggers

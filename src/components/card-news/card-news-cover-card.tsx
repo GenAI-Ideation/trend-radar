@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent, MouseEvent } from "react";
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -109,8 +109,12 @@ export function CardNewsCoverCard({
 
   const safeCoverUrl = resolveSafeCoverImageUrl(deck.coverImageUrl);
   const safeCoverAccent = resolveSafeCoverAccent(deck.coverAccentColor);
-  const hasCustomCover = Boolean(safeCoverUrl);
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+  const hasCustomCover = Boolean(safeCoverUrl && failedCoverUrl !== safeCoverUrl);
   const effectiveDark = hasCustomCover ? true : theme.isDark;
+  const effectiveInnerHighlight = hasCustomCover
+    ? "inset 0 1px 0 rgba(255, 255, 255, 0.14)"
+    : theme.innerHighlight;
 
   const accent = hasCustomCover
     ? (safeCoverAccent ?? pattern.accentColor)
@@ -183,7 +187,7 @@ export function CardNewsCoverCard({
         className="inline-flex h-6 w-6 items-center justify-center rounded-full opacity-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 group-hover:opacity-85 group-focus-visible:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         style={{
           color: textPrimary,
-          backgroundColor: theme.isDark
+          backgroundColor: effectiveDark
             ? "rgba(255,255,255,0.12)"
             : "rgba(11,18,32,0.08)",
         }}
@@ -229,8 +233,11 @@ export function CardNewsCoverCard({
           theme={theme}
           pattern={pattern}
           scrim={scrim}
-          coverImageUrl={safeCoverUrl}
+          coverImageUrl={hasCustomCover ? safeCoverUrl : null}
           coverMode="hero"
+          onCoverError={() => {
+            if (safeCoverUrl) setFailedCoverUrl(safeCoverUrl);
+          }}
           hoverZoom
         />
 
@@ -414,7 +421,7 @@ export function CardNewsCoverCard({
                 style={{
                   backgroundColor: dockBg,
                   borderColor: dockBorder,
-                  boxShadow: theme.innerHighlight,
+                  boxShadow: effectiveInnerHighlight,
                 }}
               >
                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">

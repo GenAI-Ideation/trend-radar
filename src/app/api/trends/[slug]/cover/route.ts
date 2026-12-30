@@ -6,7 +6,12 @@ import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema } from "@/db/ensure-schema";
 import { briefings, trendItems } from "@/db/schema";
 import { verifyBearerSecret } from "@/lib/ingest-auth";
-import { isValidMediaSlug } from "@/lib/media-validation.mjs";
+import {
+  COVER_PATCH_MAX_BYTES,
+  PayloadTooLargeError,
+  isValidMediaSlug,
+  readJsonBodyWithLimit,
+} from "@/lib/media-validation.mjs";
 import { coverUpdatePayloadSchema } from "@/lib/publish-schema.mjs";
 
 export const runtime = "nodejs";
@@ -67,8 +72,18 @@ export async function PATCH(
 
     let rawBody: unknown;
     try {
-      rawBody = await request.json();
-    } catch {
+      rawBody = await readJsonBodyWithLimit(request, COVER_PATCH_MAX_BYTES);
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        outcome = "payload_too_large";
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Request body exceeds maximum size of ${COVER_PATCH_MAX_BYTES} bytes.`,
+          },
+          { status: 413 }
+        );
+      }
       outcome = "invalid_json";
       return NextResponse.json(
         { ok: false, error: "Request body must be valid JSON." },

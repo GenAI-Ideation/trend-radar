@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   resolveSafeCoverImageUrl,
   type CardNewsThemeSpec,
@@ -27,6 +27,7 @@ export function CardPatternBackdrop({
   scrim,
   coverImageUrl,
   coverMode = "hero",
+  onCoverError,
   priority = false,
   hoverZoom = false,
 }: {
@@ -35,12 +36,28 @@ export function CardPatternBackdrop({
   scrim: string;
   coverImageUrl?: string | null;
   coverMode?: "hero" | "inner";
+  onCoverError?: () => void;
   priority?: boolean;
   hoverZoom?: boolean;
 }) {
   const safeCoverUrl = resolveSafeCoverImageUrl(coverImageUrl);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const onCoverErrorRef = useRef(onCoverError);
+  useEffect(() => {
+    onCoverErrorRef.current = onCoverError;
+  }, [onCoverError]);
+
   const useCustomCover = Boolean(safeCoverUrl && failedUrl !== safeCoverUrl);
+
+  // Catch images that already 404'd during SSR HTML parse before React hydrated onError
+  useEffect(() => {
+    const img = imgRef.current;
+    if (useCustomCover && safeCoverUrl && img && img.complete && img.naturalWidth === 0) {
+      setFailedUrl(safeCoverUrl);
+      onCoverErrorRef.current?.();
+    }
+  }, [useCustomCover, safeCoverUrl]);
 
   if (useCustomCover && safeCoverUrl) {
     return (
@@ -58,11 +75,15 @@ export function CardPatternBackdrop({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            ref={imgRef}
             src={safeCoverUrl}
             alt=""
             loading={priority ? "eager" : "lazy"}
             decoding="async"
-            onError={() => setFailedUrl(safeCoverUrl)}
+            onError={() => {
+              setFailedUrl(safeCoverUrl);
+              onCoverErrorRef.current?.();
+            }}
             className={`h-full w-full object-cover object-top ${
               coverMode === "inner" ? "opacity-40 scale-[1.04]" : "opacity-100"
             }`}

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import {
   CARD_NEWS_THEMES,
   COVER_HERO_SCRIM,
@@ -43,19 +46,24 @@ export function CardNewsSlide({
   slideIndex,
   theme,
   pattern: providedPattern,
+  preferStudioTexture = false,
   priority = false,
 }: {
   deck: CardNewsDeck;
   slideIndex: number;
   theme: CardNewsThemeSpec;
   pattern?: CardVisualPattern;
+  preferStudioTexture?: boolean;
   priority?: boolean;
 }) {
   const pattern =
     providedPattern ?? getCardVisualPattern(deck.slug, theme.id, deck.category);
-  const safeCoverUrl = resolveSafeCoverImageUrl(deck.coverImageUrl);
+  const safeCoverUrl = preferStudioTexture
+    ? null
+    : resolveSafeCoverImageUrl(deck.coverImageUrl);
   const safeCoverAccent = resolveSafeCoverAccent(deck.coverAccentColor);
-  const hasCustomCover = Boolean(safeCoverUrl);
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+  const hasCustomCover = Boolean(safeCoverUrl && failedCoverUrl !== safeCoverUrl);
 
   const baseTheme = hasCustomCover
     ? {
@@ -122,8 +130,11 @@ export function CardNewsSlide({
         theme={resolvedTheme}
         pattern={pattern}
         scrim={scrim}
-        coverImageUrl={safeCoverUrl}
+        coverImageUrl={hasCustomCover ? safeCoverUrl : null}
         coverMode={slideIndex === 0 ? "hero" : "inner"}
+        onCoverError={() => {
+          if (safeCoverUrl) setFailedCoverUrl(safeCoverUrl);
+        }}
         priority={priority}
       />
 

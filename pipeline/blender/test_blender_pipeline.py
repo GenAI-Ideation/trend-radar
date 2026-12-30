@@ -1,4 +1,3 @@
-import json
 import os
 import py_compile
 import re
@@ -11,6 +10,7 @@ if BLENDER_DIR not in sys.path:
     sys.path.insert(0, BLENDER_DIR)
 
 import archetypes
+import batch_render
 
 
 class BlenderPipelineTest(unittest.TestCase):
@@ -30,6 +30,16 @@ class BlenderPipelineTest(unittest.TestCase):
         for arch_id in archetypes.ARCHETYPE_IDS:
             self.assertIn(arch_id, archetypes.ARCHETYPE_BUILDERS)
             self.assertTrue(callable(archetypes.ARCHETYPE_BUILDERS[arch_id]))
+
+    def test_slug_regex_matches_140_char_kebab_case_parity(self):
+        slug_140 = ("a" * 138) + "-1"
+        slug_141 = ("a" * 139) + "-1"
+        self.assertEqual(len(slug_140), 140)
+        self.assertIsNotNone(batch_render.SLUG_RE.match(slug_140))
+        self.assertIsNone(batch_render.SLUG_RE.match(slug_141))
+        self.assertIsNone(batch_render.SLUG_RE.match("double--dash"))
+        self.assertIsNone(batch_render.SLUG_RE.match("-leading"))
+        self.assertIsNone(batch_render.SLUG_RE.match("trailing-"))
 
     def test_topic_routing_matches_expected_sculptural_archetypes(self):
         cases = [
@@ -85,6 +95,41 @@ class BlenderPipelineTest(unittest.TestCase):
             self.assertEqual(arch, expected_arch, f"Wrong archetype for {item['slug']}")
             self.assertEqual(accent, expected_accent, f"Wrong accent for {item['slug']}")
             self.assertRegex(accent, hex_re)
+
+    def test_word_boundaries_prevent_false_positive_substrings(self):
+        # 'open-source', 'resource' contain 'rce'; 'fast'/'latest' contain 'ast';
+        # 'rapid' contains 'api'; 'business' contains 'bus'; 'bandwidth' contains 'ban'.
+        non_breach_cases = [
+            {
+                "slug": "2026-12-30-h20-open-source-fast-resource-release",
+                "title": "Open-source fast API resource toolkit for latest business workflows",
+                "oneLiner": "Rapid low-bandwidth data loader with clean defaults.",
+                "category": "open-source",
+            },
+            {
+                "slug": "2026-12-30-h20-open-source-resource-manager",
+                "title": "Fast latest business resource scheduler with low bandwidth",
+                "oneLiner": "Rapid scheduling improvements.",
+                "category": "infra",
+            },
+        ]
+        for item in non_breach_cases:
+            arch, _ = archetypes.select_archetype_and_accent(item)
+            self.assertNotEqual(
+                arch,
+                "dual_stack_breach",
+                f"Substring false positive routed {item['slug']} to dual_stack_breach",
+            )
+            self.assertNotEqual(
+                arch,
+                "containment_sandbox",
+                f"Substring 'bandwidth' falsely routed {item['slug']} to containment_sandbox",
+            )
+            self.assertNotEqual(
+                arch,
+                "wasm_logic_engine",
+                f"Substring 'fast'/'latest' falsely routed {item['slug']} to wasm_logic_engine",
+            )
 
     def test_adjacent_deduplication_avoids_repeating_same_archetype(self):
         item = {

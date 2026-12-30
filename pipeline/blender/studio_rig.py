@@ -43,6 +43,7 @@ def configure_metal_cycles(
     samples=24,
     exposure=0.10,
     engine="CYCLES",
+    time_limit=45.0,
     use_bloom=True,
     bloom_threshold=1.45,
     bloom_strength=0.14,
@@ -80,6 +81,8 @@ def configure_metal_cycles(
         scene.cycles.use_adaptive_sampling = True
         scene.cycles.adaptive_threshold = 0.025
         scene.cycles.adaptive_min_samples = max(12, samples // 3)
+        if time_limit and float(time_limit) > 0.0 and hasattr(scene.cycles, "time_limit"):
+            scene.cycles.time_limit = float(time_limit)
 
         # OpenImageDenoise CPU avoids per-launch Metal MPS graph overhead on M1
         scene.cycles.use_denoising = True

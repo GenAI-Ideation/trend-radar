@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema } from "@/db/ensure-schema";
 import { trendMedia } from "@/db/schema";
-import { detectImageMagic } from "@/lib/media-validation.mjs";
+import {
+  MEDIA_MAX_BYTES,
+  PayloadTooLargeError,
+  detectImageMagic,
+  readStreamWithLimit,
+} from "@/lib/media-validation.mjs";
 
 export type MediaContentType = "image/webp" | "image/png" | "image/jpeg";
 
@@ -21,6 +26,7 @@ interface S3Config {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+  sessionToken?: string;
   region: string;
 }
 
@@ -32,12 +38,27 @@ function getS3Config(): S3Config | null {
   if (!bucket || !endpoint || !accessKeyId || !secretAccessKey) {
     return null;
   }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(endpoint);
+  } catch {
+    throw new Error("Invalid AWS_ENDPOINT_URL_S3 URL.");
+  }
+  if (parsed.pathname && parsed.pathname !== "/") {
+    throw new Error(
+      `AWS_ENDPOINT_URL_S3 must not include a non-root path prefix (got '${parsed.pathname}').`
+    );
+  }
+
   const region = process.env.AWS_REGION?.trim() || "auto";
+  const sessionToken = process.env.AWS_SESSION_TOKEN?.trim() || undefined;
   return {
-    endpoint: endpoint.replace(/\/+$/, ""),
+    endpoint: parsed.origin,
     bucket,
     accessKeyId,
     secretAccessKey,
+    sessionToken,
     region,
   };
 }
@@ -81,6 +102,9 @@ function buildS3SignedRequest(
     "x-amz-content-sha256": payloadHash,
     "x-amz-date": amzDate,
   };
+  if (cfg.sessionToken) {
+    rawHeaders["x-amz-security-token"] = cfg.sessionToken;
+  }
   for (const [k, v] of Object.entries(extraHeaders)) {
     rawHeaders[k.toLowerCase()] = v.trim();
   }
@@ -121,6 +145,7 @@ function buildS3SignedRequest(
   const outHeaders: Record<string, string> = {
     "x-amz-content-sha256": payloadHash,
     "x-amz-date": amzDate,
+    ...(cfg.sessionToken ? { "x-amz-security-token": cfg.sessionToken } : {}),
     Authorization: authorization,
     ...extraHeaders,
   };
@@ -129,6 +154,34 @@ function buildS3SignedRequest(
 
 function s3ObjectKey(slug: string): string {
   return `trend-radar/covers/${slug}`;
+}
+
+function isUndefinedTableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as {
+    code?: unknown;
+    message?: unknown;
+    cause?: { code?: unknown; message?: unknown };
+  };
+  if (err.code === "42P01" || err.cause?.code === "42P01") {
+    return true;
+  }
+  const msg = `${String(err.message ?? "")} ${String(err.cause?.message ?? "")}`;
+  return /relation\s+"[^"]+"\s+does not exist/i.test(msg);
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export async function putTrendMedia(input: {
@@ -215,7 +268,15 @@ export async function getTrendMedia(
     if (!res.ok) {
       throw new Error(`S3 media fetch failed (HTTP ${res.status})`);
     }
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    let bytes: Uint8Array;
+    try {
+      bytes = await readStreamWithLimit(res.body, MEDIA_MAX_BYTES);
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        return null;
+      }
+      throw err;
+    }
     const detected = detectImageMagic(bytes);
     if (!detected) return null;
     const sha256 =
@@ -235,26 +296,41 @@ export async function getTrendMedia(
     return null;
   }
 
-  await ensureSchema();
   const db = getDb();
-  const [row] = await db
-    .select()
-    .from(trendMedia)
-    .where(eq(trendMedia.slug, slug))
-    .limit(1);
+  const fetchRow = () =>
+    withTimeout(
+      db
+        .select()
+        .from(trendMedia)
+        .where(eq(trendMedia.slug, slug))
+        .limit(1),
+      8_000,
+      "Neon media read"
+    );
 
+  // Avoid running ensureSchema() (and its ALTER TABLE lock) on cold public GETs;
+  // only initialize schema if trend_media does not exist yet (42P01).
+  let rows;
+  try {
+    rows = await fetchRow();
+  } catch (error) {
+    if (isUndefinedTableError(error)) {
+      await ensureSchema();
+      rows = await fetchRow();
+    } else {
+      throw error;
+    }
+  }
+
+  const row = rows[0];
   if (!row) return null;
   const bytes = new Uint8Array(Buffer.from(row.dataBase64, "base64"));
   const detected = detectImageMagic(bytes);
-  const contentType: MediaContentType =
-    detected ??
-    (row.contentType === "image/png" || row.contentType === "image/jpeg"
-      ? row.contentType
-      : "image/webp");
+  if (!detected) return null;
 
   return {
     slug: row.slug,
-    contentType,
+    contentType: detected,
     sha256: row.sha256,
     sizeBytes: bytes.byteLength,
     bytes,

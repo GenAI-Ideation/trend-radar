@@ -37,11 +37,12 @@ ACCENT_PALETTE = {
     "coral": "#FB7185",
 }
 
-# Ordered keyword routing rules: (regex, archetype_id, accent_hex)
+# Ordered keyword routing rules with strict ASCII word boundaries (?<![a-z0-9])...(?![a-z0-9])
+# so short tokens like rce/ast/api/bus/ban never falsely match open-source/fast/resource/rapid/business.
 TOPIC_ROUTING_RULES = [
     (
         re.compile(
-            r"cve-|rce|exploit|vuln|breach|zero[- ]?day|root|overflow|kernel.*(bug|panic|memory)|exfiltrat|취약점|침해|원격.*손상|해킹|유출",
+            r"(?<![a-z0-9])(?:cve-\d{4}-\d+|rce|exploit|vulnerability|vulnerabilities|breach|zero[- ]?day|local[- ]?root|buffer[- ]?overflow|exfiltrat[a-z]*)(?![a-z0-9])|kernel.*(?:bug|panic|memory)|취약점|침해|원격.*손상|해킹|유출",
             re.IGNORECASE,
         ),
         "dual_stack_breach",
@@ -49,7 +50,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"post[- ]?quantum|ml-dsa|kyber|openssh|ecdsa|ssh|tls|crypt|sha-?1|md5|collision|signature|cipher|양자내성|서명|암호|충돌",
+            r"(?<![a-z0-9])(?:post[- ]?quantum|ml-dsa(?:-\d+)?|kyber|openssh|ecdsa|ssh|tls|cryptograph[a-z]*|sha-?[01]|md5|collision|signature|cipher)(?![a-z0-9])|양자내성|서명|암호|충돌",
             re.IGNORECASE,
         ),
         "crypto_lattice_vault",
@@ -57,7 +58,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"cost|efficiency|cheaper|4x|1/4|token.*reduc|compress|비용|효율|절감|압축|추격",
+            r"(?<![a-z0-9])(?:cost[- ]?efficiency|cost per task|cheaper|4x|1/4|token[- ]?compression)(?![a-z0-9])|token.*reduc|비용.*(?:절감|4분의|효율)|과제당 비용|추격",
             re.IGNORECASE,
         ),
         "optical_condenser",
@@ -65,7 +66,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"gpu|cuda|vulkan|metal|fp8|gguf|quant|kv[- ]?cache|kv\s*메모리|vram|tensor|chip|silicon|wafer|npu|tok/s|양자화|메모리|커널.*최적화|칩",
+            r"(?<![a-z0-9])(?:gpu|cuda|vulkan|metal|fp8|gguf|quantiz[a-z]*|kv[- ]?cache|vram|tensor|silicon|wafer|npu|tok/s)(?![a-z0-9])|kv\s*메모리|양자화|커널.*최적화|칩",
             re.IGNORECASE,
         ),
         "silicon_wafer_stack",
@@ -73,7 +74,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"sandbox|permission|guardrail|safety|policy|ban|privacy|audit|fraud|샌드박스|권한|가드레일|규제|감사|안전",
+            r"(?<![a-z0-9])(?:sandbox|guardrail|safety|policy|ban|privacy|audit|fraud|permission)(?![a-z0-9])|샌드박스|권한|가드레일|규제|감사|안전",
             re.IGNORECASE,
         ),
         "containment_sandbox",
@@ -81,7 +82,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"wasm|webassembly|compiler|formal|verif|rust|llvm|jit|ast|debugger|컴파일러|정형.*검증|빌드|언어",
+            r"(?<![a-z0-9])(?:wasm|webassembly|compiler|formal[- ]?verif[a-z]*|rust|llvm|jit|ast|debugger)(?![a-z0-9])|컴파일러|정형.*검증",
             re.IGNORECASE,
         ),
         "wasm_logic_engine",
@@ -89,7 +90,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"agent|mcp|workflow|orchestrat|protocol|router|sdk|api|bus|에이전트|워크플로|프로토콜|오케스트레이션",
+            r"(?<![a-z0-9])(?:agent|agents|mcp|workflow|orchestrat[a-z]*|protocol|router|sdk|api|bus)(?![a-z0-9])|에이전트|워크플로|프로토콜|오케스트레이션",
             re.IGNORECASE,
         ),
         "protocol_bus_switch",
@@ -97,7 +98,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"benchmark|elo|leaderboard|compare|vs\b|score|eval|벤치마크|점수|비교|평가|순위",
+            r"(?<![a-z0-9])(?:benchmark|elo|leaderboard|vs|score|eval)(?![a-z0-9])|벤치마크|점수|비교|평가|순위",
             re.IGNORECASE,
         ),
         "benchmark_balance_towers",
@@ -105,7 +106,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"freebsd|linux|kubernetes|docker|cluster|server|database|postgres|storage|network|800gbe|클러스터|서버|인프라|네트워크",
+            r"(?<![a-z0-9])(?:freebsd|linux|kubernetes|docker|cluster|server|database|postgres|storage|network|800gbe)(?![a-z0-9])|클러스터|서버|인프라|네트워크",
             re.IGNORECASE,
         ),
         "cloud_monolith_cluster",
@@ -113,7 +114,7 @@ TOPIC_ROUTING_RULES = [
     ),
     (
         re.compile(
-            r"llm|gpt|claude|gemini|deepseek|qwen|llama|mistral|diffusion|multimodal|audio|video|model|모델|추론|음원|비전",
+            r"(?<![a-z0-9])(?:llm|gpt|claude|gemini|deepseek|qwen|llama|mistral|diffusion|multimodal|audio|video|model)(?![a-z0-9])|모델|추론|음원|비전",
             re.IGNORECASE,
         ),
         "neural_prism_array",
@@ -745,6 +746,7 @@ def build_archetype_scene(
     height=1350,
     samples=24,
     engine="CYCLES",
+    time_limit=45.0,
 ):
     """Build a complete museum-grade Blender scene for the requested archetype."""
     arch = archetype_id if archetype_id in ARCHETYPE_BUILDERS else "cloud_monolith_cluster"
@@ -757,6 +759,7 @@ def build_archetype_scene(
         samples=samples,
         exposure=0.10,
         engine=engine,
+        time_limit=time_limit,
         use_bloom=True,
         bloom_threshold=1.45,
         bloom_strength=0.14,
