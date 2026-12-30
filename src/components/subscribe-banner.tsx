@@ -89,20 +89,20 @@ export function SubscribeBanner({
     >
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-center lg:gap-10">
         {/* Left Editorial Pitch */}
-        <div className="space-y-2.5 lg:col-span-6">
-          <p className="font-editorial text-xs font-semibold tracking-wide text-sky-700 dark:text-sky-300">
+        <div className="space-y-3 lg:col-span-6">
+          <p className="font-editorial text-[13.5px] font-semibold tracking-wide text-sky-700 sm:text-sm dark:text-sky-300">
             이메일 · 텔레그램 브리핑
           </p>
 
-          <h2 className="break-keep font-display text-xl font-extrabold leading-[1.2] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[26px]">
+          <h2 className="break-keep font-display text-2xl font-extrabold leading-[1.2] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[30px]">
             매일 아침, 검증된 AI·기술 이슈만 받아보세요
           </h2>
 
-          <p className="max-w-lg break-keep text-[13.5px] font-normal leading-[1.7] text-[var(--ink-secondary)]">
+          <p className="max-w-xl break-keep text-[15.5px] font-normal leading-[1.7] text-[var(--ink-secondary)] sm:text-[16.5px]">
             핵심 요약 3줄과 교차 검증된 대표 시그널만 보냅니다. 광고 없이 원클릭으로 언제든 해지할 수 있습니다.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-5 pt-1 text-[13.5px] font-semibold sm:text-sm">
             {telegramUrl && (
               <a
                 href={telegramUrl}
@@ -110,39 +110,39 @@ export function SubscribeBanner({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-sky-700 transition-colors duration-150 hover:text-sky-600 hover:underline dark:text-sky-300 dark:hover:text-sky-200"
               >
-                <Send className="h-3.5 w-3.5" />
+                <Send className="h-4 w-4" />
                 <span>텔레그램 채널</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-4 w-4" />
               </a>
             )}
             <a
               href="/rss.xml"
               className="inline-flex items-center gap-1.5 font-mono text-[var(--ink-muted)] transition-colors duration-150 hover:text-[var(--ink-primary)]"
             >
-              <Rss className="h-3.5 w-3.5 text-sky-500/80 dark:text-sky-300/80" />
+              <Rss className="h-4 w-4 text-sky-500/80 dark:text-sky-300/80" />
               <span>RSS 피드</span>
             </a>
           </div>
         </div>
 
         {/* Right Open Horizontal Form */}
-        <form onSubmit={handleSubmit} className="space-y-3 lg:col-span-6">
+        <form onSubmit={handleSubmit} className="space-y-3.5 lg:col-span-6">
           {/* Segmented Cadence Control (No heavy boxed cards) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11.5px] font-medium text-[var(--ink-muted)]">
+            <span className="text-[13px] font-semibold text-[var(--ink-muted)]">
               수신 주기
             </span>
             <div
               role="radiogroup"
               aria-label="수신 주기 선택"
-              className="inline-flex items-center rounded-xl bg-[var(--bg-subtle)] p-1 text-xs"
+              className="inline-flex items-center rounded-xl bg-[var(--bg-subtle)] p-1 text-[13.5px]"
             >
               <button
                 type="button"
                 role="radio"
                 aria-checked={cadence === "daily_morning"}
                 onClick={() => setCadence("daily_morning")}
-                className={`rounded-lg px-3 py-1.5 font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] ${
+                className={`rounded-lg px-3.5 py-2 font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] ${
                   cadence === "daily_morning"
                     ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -156,7 +156,7 @@ export function SubscribeBanner({
                 role="radio"
                 aria-checked={cadence === "every_edition"}
                 onClick={() => setCadence("every_edition")}
-                className={`rounded-lg px-3 py-1.5 font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] ${
+                className={`rounded-lg px-3.5 py-2 font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] ${
                   cadence === "every_edition"
                     ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -180,9 +180,9 @@ export function SubscribeBanner({
           />
 
           {/* Single-row Email Input + Solid High-Contrast Submit */}
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
             <div className="relative flex-1">
-              <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+              <Mail className="pointer-events-none absolute top-1/2 left-4 h-4.5 w-4.5 -translate-y-1/2 text-[var(--ink-muted)]" />
               <input
                 type="email"
                 required
@@ -190,14 +190,14 @@ export function SubscribeBanner({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 aria-label="구독할 이메일 주소"
-                className="h-11 w-full rounded-xl border border-[var(--border-hairline-strong)] bg-[var(--bg-elevated)] pr-4 pl-10 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/25"
+                className="h-12 w-full rounded-xl border border-[var(--border-hairline-strong)] bg-[var(--bg-elevated)] pr-4 pl-11 text-[15px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition-colors duration-150 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/25"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[var(--ink-primary)] px-5 text-sm font-bold text-[var(--bg-void)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:opacity-90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-[var(--ink-primary)] px-6 text-[15px] font-bold text-[var(--bg-void)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:opacity-90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "신청 중..." : "무료 구독"}
             </button>
@@ -206,7 +206,7 @@ export function SubscribeBanner({
           {feedback && (
             <div
               role="status"
-              className={`flex items-start gap-2 pt-1 text-xs leading-relaxed ${
+              className={`flex items-start gap-2 pt-1 text-[13.5px] leading-relaxed ${
                 feedback.kind === "success"
                   ? "text-emerald-700 dark:text-emerald-300"
                   : "text-rose-700 dark:text-rose-300"

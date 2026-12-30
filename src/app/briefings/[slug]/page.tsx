@@ -93,16 +93,16 @@ export default async function BriefingDetailPage({
       <ScrollProgressLaser />
 
       <header>
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-[13.5px] text-[var(--ink-secondary)] sm:text-sm">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="hidden items-center gap-1.5 hover:text-[var(--accent-cyan)] sm:inline-flex"
+              className="hidden items-center gap-1.5 font-medium hover:text-[var(--accent-cyan)] sm:inline-flex"
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeft className="size-4" />
               오늘의 브리핑
             </Link>
-            <span className="hidden h-3 w-px bg-[var(--border-hairline)] sm:block" />
+            <span className="hidden h-3.5 w-px bg-[var(--border-hairline)] sm:block" />
             <span
               className="inline-flex items-center gap-1.5 font-semibold text-cyan-700 dark:text-cyan-300"
               title={slot.timeLabel}
@@ -115,7 +115,7 @@ export default async function BriefingDetailPage({
             {publishedTime && (
               <time
                 dateTime={briefing.publishedAt ?? undefined}
-                className="font-mono"
+                className="font-mono text-[13px] tabular-nums"
                 title={formatKstDateTime(briefing.publishedAt)}
               >
                 {publishedTime} KST 발행
@@ -130,10 +130,10 @@ export default async function BriefingDetailPage({
           </div>
         </div>
 
-        <h1 className="mt-4 text-[23px] font-bold leading-[1.3] tracking-[-0.035em] min-[365px]:text-[25px] sm:text-4xl sm:text-balance lg:text-[38px]">
+        <h1 className="mt-4 font-display text-[26px] font-extrabold leading-[1.22] tracking-[-0.03em] sm:text-4xl sm:text-balance lg:text-[40px]">
           {briefing.title}
         </h1>
-        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-pretty text-[var(--ink-secondary)] sm:text-base">
+        <p className="mt-3.5 max-w-4xl text-[16px] leading-[1.72] text-pretty text-[var(--ink-secondary)] sm:text-[17.5px]">
           {briefing.subtitle}
         </p>
       </header>
@@ -157,11 +157,11 @@ export default async function BriefingDetailPage({
 
       <section aria-label="브리핑 요약">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">핵심 포인트</h2>
+          <h2 className="font-display text-2xl font-extrabold tracking-tight">핵심 포인트</h2>
           {items.length > 0 && (
             <Link
               href="#signals"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-700 hover:underline dark:text-cyan-300"
+              className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-cyan-700 hover:underline dark:text-cyan-300"
             >
               전체 시그널 {items.length}건 <ArrowDown className="size-4" />
             </Link>
@@ -173,20 +173,20 @@ export default async function BriefingDetailPage({
               key={index}
               className="flex gap-4 border-t border-[var(--border-hairline)] py-5"
             >
-              <span className="shrink-0 font-display text-xl font-bold leading-7 text-[var(--accent-cyan)]">
+              <span className="shrink-0 font-display text-2xl font-bold leading-7 text-[var(--accent-cyan)]">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <span className="text-[15px] leading-7">{point}</span>
+              <span className="text-[16px] leading-[1.78] sm:text-[17px]">{point}</span>
             </li>
           ))}
         </ol>
         <details className="obs-panel group mt-2 rounded-2xl px-5 sm:px-7">
-          <summary className="flex cursor-pointer list-none items-center gap-2 py-5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            <NotebookPen className="size-4 text-[var(--accent-cyan)]" />
+          <summary className="flex cursor-pointer list-none items-center gap-2 py-5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+            <NotebookPen className="size-4.5 text-[var(--accent-cyan)]" />
             에디터 총평
-            <ChevronDown className="ml-auto size-4 group-open:rotate-180" />
+            <ChevronDown className="ml-auto size-4.5 group-open:rotate-180" />
           </summary>
-          <p className="max-w-3xl pb-6 text-[15px] leading-[1.9] whitespace-pre-line text-[var(--ink-secondary)]">
+          <p className="max-w-3xl pb-6 text-[16px] leading-[1.85] whitespace-pre-line text-[var(--ink-secondary)] sm:text-[17px]">
             {briefing.executiveSummary}
           </p>
         </details>
@@ -212,12 +212,12 @@ export default async function BriefingDetailPage({
                   tabIndex={-1}
                   className="obs-panel scroll-mt-32 rounded-3xl p-5 target:border-[var(--border-glow)] sm:p-8 lg:scroll-mt-20"
                 >
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold min-[365px]:gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold min-[365px]:gap-3 sm:text-[13.5px]">
                     <span className="font-mono text-[var(--ink-secondary)]">
                       #{String(index + 1).padStart(2, "0")}
                     </span>
                     <span>{CATEGORY_META[item.category].label}</span>
-                    <span className={`rounded-md border px-2 py-0.5 ${signal.badgeClass}`}>
+                    <span className={`rounded-md border px-2.5 py-0.5 ${signal.badgeClass}`}>
                       {signal.label}
                     </span>
                     <CrossChannelBadge count={item.crossSourceCount} />
@@ -234,10 +234,10 @@ export default async function BriefingDetailPage({
                           }}
                         />
                       </span>
-                      <span className="font-mono text-sm">{item.importanceScore}</span>
+                      <span className="font-mono text-[15px] font-bold">{item.importanceScore}</span>
                     </span>
                   </div>
-                  <h2 className="mt-4 text-xl font-bold leading-snug tracking-tight sm:text-2xl">
+                  <h2 className="mt-4 font-display text-[22px] font-extrabold leading-snug tracking-tight sm:text-[26px]">
                     <Link
                       href={`/trends/${item.slug}`}
                       className="hover:text-cyan-600 dark:hover:text-cyan-300"
@@ -245,21 +245,21 @@ export default async function BriefingDetailPage({
                       {item.title}
                     </Link>
                   </h2>
-                  <p className="mt-3 text-[15px] leading-7 text-[var(--ink-secondary)] sm:text-base">
+                  <p className="mt-3 text-[16px] leading-[1.75] text-[var(--ink-secondary)] sm:text-[17px]">
                     {item.oneLiner}
                   </p>
-                  <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
-                    <h3 className="text-xs font-bold tracking-wide text-sky-700 dark:text-sky-300">
+                  <div className="mt-5 border-t border-[var(--border-hairline)] pt-4.5">
+                    <h3 className="text-[13.5px] font-bold tracking-wide text-sky-700 dark:text-sky-300">
                       왜 중요한가
                     </h3>
-                    <p className="mt-1.5 text-[15px] font-normal leading-7 whitespace-pre-line text-[var(--ink-primary)]">
+                    <p className="mt-2 text-[16px] font-normal leading-[1.82] whitespace-pre-line text-[var(--ink-primary)] sm:text-[17px]">
                       {item.whyItMatters}
                     </p>
                   </div>
 
                   <details className="group mt-6 border-y border-[var(--border-hairline)]">
-                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 py-4 text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
-                      <MessageCircle className="size-4 text-[var(--accent-cyan)]" />
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 py-4 text-[14.5px] font-semibold [&::-webkit-details-marker]:hidden">
+                      <MessageCircle className="size-4.5 text-[var(--accent-cyan)]" />
                       {item.communityPulse ? "커뮤니티 반응과 출처" : "출처"}{" "}
                       {item.sources.length}건
                       <span className="hidden flex-wrap items-center gap-2 sm:flex">
@@ -269,10 +269,10 @@ export default async function BriefingDetailPage({
                           )
                         )}
                       </span>
-                      <ChevronDown className="ml-auto size-4 group-open:rotate-180" />
+                      <ChevronDown className="ml-auto size-4.5 group-open:rotate-180" />
                     </summary>
                     {item.communityPulse && (
-                      <p className="mb-4 text-[15px] leading-7 whitespace-pre-line text-[var(--ink-secondary)]">
+                      <p className="mb-4 text-[15.5px] leading-[1.8] whitespace-pre-line text-[var(--ink-secondary)] sm:text-[16.5px]">
                         {item.communityPulse}
                       </p>
                     )}
@@ -280,7 +280,7 @@ export default async function BriefingDetailPage({
                       {item.sources.map((source, i) => (
                         <li
                           key={i}
-                          className="flex flex-wrap items-center gap-2 text-[13px] leading-relaxed"
+                          className="flex flex-wrap items-center gap-2 text-[14px] leading-relaxed sm:text-[14.5px]"
                         >
                           <SourceBadge source={source.platform} compact />
                           <a
@@ -290,7 +290,7 @@ export default async function BriefingDetailPage({
                             className="min-w-40 flex-1 hover:underline"
                           >
                             {source.title ?? SOURCE_META[source.platform].label}{" "}
-                            <ArrowUpRight className="inline size-3.5" />
+                            <ArrowUpRight className="inline size-4" />
                           </a>
                           {(source.discussionUrl || source.comments != null) && (
                             <a
@@ -302,7 +302,7 @@ export default async function BriefingDetailPage({
                               {source.comments == null
                                 ? "토론 보기"
                                 : `댓글 ${source.comments.toLocaleString("ko-KR")}개`}{" "}
-                              <ArrowUpRight className="inline size-3.5" />
+                              <ArrowUpRight className="inline size-4" />
                             </a>
                           )}
                         </li>
@@ -310,7 +310,7 @@ export default async function BriefingDetailPage({
                     </ul>
                   </details>
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[14.5px] font-semibold">
                     <div className="flex items-center gap-3">
                       <Link
                         href={`/trends/${item.slug}`}
@@ -350,11 +350,11 @@ export default async function BriefingDetailPage({
               href={`/briefings/${previousBriefing.slug}`}
               className="obs-panel group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:border-cyan-400/50"
             >
-              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-                <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+                <ArrowLeft className="h-4 w-4" />
                 이전 에디션 · {formatKoreanDate(previousBriefing.editionDate)}
               </span>
-              <p className="mt-1.5 break-keep text-sm font-bold text-[var(--ink-primary)] group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
+              <p className="mt-2 break-keep text-[15.5px] font-bold leading-snug text-[var(--ink-primary)] group-hover:text-cyan-600 sm:text-base dark:group-hover:text-cyan-300">
                 {previousBriefing.title}
               </p>
             </Link>
@@ -367,11 +367,11 @@ export default async function BriefingDetailPage({
               href={`/briefings/${nextBriefing.slug}`}
               className="obs-panel group rounded-2xl p-5 text-right transition-all hover:-translate-y-0.5 hover:border-cyan-400/50"
             >
-              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+              <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
                 다음 에디션 · {formatKoreanDate(nextBriefing.editionDate)}
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
               </span>
-              <p className="mt-1.5 break-keep text-sm font-bold text-[var(--ink-primary)] group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
+              <p className="mt-2 break-keep text-[15.5px] font-bold leading-snug text-[var(--ink-primary)] group-hover:text-cyan-600 sm:text-base dark:group-hover:text-cyan-300">
                 {nextBriefing.title}
               </p>
             </Link>

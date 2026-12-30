@@ -47,10 +47,10 @@ export function BriefingIndex({ chapters }: { chapters: { slug: string; title: s
       aria-label="브리핑 목차"
       className="sticky top-15 z-10 flex min-w-0 items-center gap-3 self-start rounded-xl border border-[var(--border-hairline)] bg-white p-2 lg:top-20 lg:block lg:rounded-2xl lg:p-4 dark:bg-[#0c1222]"
     >
-      <div className="flex shrink-0 items-center gap-2 text-sm font-bold lg:mb-3">
-        <ListOrdered className="size-4 text-[var(--accent-cyan)]" />
+      <div className="flex shrink-0 items-center gap-2 text-[15px] font-bold lg:mb-3">
+        <ListOrdered className="size-4.5 text-[var(--accent-cyan)]" />
         <span className="hidden lg:inline">전체 시그널</span>
-        <span className="font-mono text-xs text-[var(--ink-secondary)]">
+        <span className="font-mono text-[13px] text-[var(--ink-secondary)]">
           {current + 1}/{chapters.length}
         </span>
       </div>
@@ -77,7 +77,7 @@ export function BriefingIndex({ chapters }: { chapters: { slug: string; title: s
             <Link
               href={`#item-${slug}`}
               aria-current={i === current ? "location" : undefined}
-              className="flex gap-2.5 rounded-lg p-2.5 text-[13px] leading-relaxed text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] aria-[current=location]:bg-cyan-500/10 aria-[current=location]:font-semibold aria-[current=location]:text-cyan-700 dark:aria-[current=location]:text-cyan-200"
+              className="flex gap-2.5 rounded-lg p-2.5 text-[14px] leading-relaxed text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] aria-[current=location]:bg-cyan-500/10 aria-[current=location]:font-semibold aria-[current=location]:text-cyan-700 dark:aria-[current=location]:text-cyan-200"
             >
               <span className="shrink-0 font-mono">{String(i + 1).padStart(2, "0")}</span>
               <span className="line-clamp-2">{title}</span>
@@ -88,7 +88,7 @@ export function BriefingIndex({ chapters }: { chapters: { slug: string; title: s
       <Link
         href="#signal-map"
         aria-label="시그널 맵으로 돌아가기"
-        className="flex size-10 shrink-0 items-center justify-center gap-1.5 text-xs font-semibold text-cyan-700 hover:underline lg:mt-3 lg:h-auto lg:w-full lg:border-t lg:border-[var(--border-hairline)] lg:pt-4 dark:text-cyan-300"
+        className="flex size-10 shrink-0 items-center justify-center gap-1.5 text-[13.5px] font-semibold text-cyan-700 hover:underline lg:mt-3 lg:h-auto lg:w-full lg:border-t lg:border-[var(--border-hairline)] lg:pt-4 dark:text-cyan-300"
       >
         <ArrowUp className="size-4" />
         <span className="hidden lg:inline">시그널 맵으로</span>

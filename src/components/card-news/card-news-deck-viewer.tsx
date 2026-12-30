@@ -282,9 +282,9 @@ export function CardNewsDeckViewer({
           : undefined
       }
     >
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-11">
         {/* Left: Floating 4:5 Fluted-Glass / Studio Deck with Realistic Multi-Layer Elevation */}
-        <div className="mx-auto w-full max-w-[430px] space-y-4 lg:col-span-6 lg:max-w-[456px]">
+        <div className="mx-auto w-full max-w-[460px] space-y-4 lg:col-span-6 lg:max-w-[480px]">
           <div className="relative">
             <div
               ref={trackRef}
@@ -305,24 +305,24 @@ export function CardNewsDeckViewer({
               ))}
             </div>
 
-            {/* Subtle Edge Prev / Next Controls */}
+            {/* Subtle Outer-Edge Prev / Next Controls (Zero overlap with slide text) */}
             <button
               type="button"
               onClick={() => scrollToSlide(activeSlide - 1)}
               disabled={activeSlide === 0}
               aria-label="이전 슬라이드"
-              className="absolute top-1/2 left-3 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/55 text-white backdrop-blur-md transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-slate-950/80 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"
+              className="absolute top-1/2 -left-4 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-hairline-strong)] bg-[var(--bg-elevated)]/95 text-[var(--ink-primary)] shadow-md backdrop-blur-md transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-sky-400/60 hover:text-sky-600 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-0 sm:inline-flex lg:-left-5 dark:hover:text-sky-300"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={() => scrollToSlide(activeSlide + 1)}
               disabled={activeSlide === 5}
               aria-label="다음 슬라이드"
-              className="absolute top-1/2 right-3 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/55 text-white backdrop-blur-md transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-slate-950/80 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"
+              className="absolute top-1/2 -right-4 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-hairline-strong)] bg-[var(--bg-elevated)]/95 text-[var(--ink-primary)] shadow-md backdrop-blur-md transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-sky-400/60 hover:text-sky-600 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-0 sm:inline-flex lg:-right-5 dark:hover:text-sky-300"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-5 w-5" />
             </button>
           </div>
 
@@ -330,7 +330,7 @@ export function CardNewsDeckViewer({
           <div
             role="tablist"
             aria-label="카드뉴스 슬라이드 선택"
-            className="grid grid-cols-6 gap-1 border-b border-[var(--border-hairline)] pb-1"
+            className="grid grid-cols-6 gap-1 border-b border-[var(--border-hairline)] pb-1.5"
           >
             {SLIDE_TABS.map((tab) => {
               const isActive = activeSlide === tab.index;
@@ -341,24 +341,26 @@ export function CardNewsDeckViewer({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => scrollToSlide(tab.index)}
-                  className={`relative flex flex-col items-center justify-center rounded-lg py-1.5 text-center transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                  className={`relative flex flex-col items-center justify-center rounded-lg py-2 text-center transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                     isActive
-                      ? "bg-sky-500/10 text-[var(--ink-primary)]"
+                      ? "bg-sky-500/12 text-[var(--ink-primary)]"
                       : "text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   <span
-                    className={`font-mono text-[10px] font-bold tabular-nums ${
+                    className={`font-mono text-[12px] font-bold tabular-nums sm:text-[12.5px] ${
                       isActive ? "text-sky-600 dark:text-sky-300" : ""
                     }`}
                   >
                     {tab.num}
                   </span>
-                  <span className="text-[11px] font-semibold">{tab.label}</span>
+                  <span className="text-[12.5px] font-bold sm:text-[13.5px]">
+                    {tab.label}
+                  </span>
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-2 -bottom-1 h-[2px] rounded-full bg-sky-500 dark:bg-sky-300"
+                      className="absolute inset-x-2 -bottom-1.5 h-[2.5px] rounded-full bg-sky-500 dark:bg-sky-300"
                     />
                   )}
                 </button>
@@ -370,14 +372,14 @@ export function CardNewsDeckViewer({
         {/* Right: Unboxed, Spacious Editorial Controls (Zero nested sub-boxes) */}
         <div className="flex flex-col justify-center space-y-6 lg:col-span-6">
           {/* Refined Editorial Metadata Line */}
-          <div className="space-y-3.5">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] sm:text-sm">
               {mode === "hero" && (
                 <>
                   <span className="inline-flex items-center gap-1.5 font-editorial font-bold text-sky-700 dark:text-sky-300">
                     <span
                       aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-300"
+                      className="h-2 w-2 rounded-full bg-sky-500 dark:bg-sky-300"
                     />
                     오늘의 대표 브리핑
                   </span>
@@ -393,7 +395,7 @@ export function CardNewsDeckViewer({
                 ·
               </span>
               <span
-                className="font-mono font-semibold tabular-nums"
+                className="font-mono font-bold tabular-nums"
                 style={{ color: signalMeta?.color ?? "var(--accent-cyan)" }}
               >
                 중요도 {deck.importanceScore}
@@ -407,7 +409,7 @@ export function CardNewsDeckViewer({
             </div>
 
             {mode === "hero" ? (
-              <h1 className="break-keep font-display text-[26px] font-extrabold leading-[1.16] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[34px]">
+              <h1 className="break-keep font-display text-3xl font-extrabold leading-[1.18] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-4xl lg:text-[40px]">
                 <Link
                   href={`/trends/${deck.slug}?theme=${themeId}`}
                   className="transition-colors duration-150 hover:text-sky-600 dark:hover:text-sky-300"
@@ -416,23 +418,23 @@ export function CardNewsDeckViewer({
                 </Link>
               </h1>
             ) : (
-              <h2 className="break-keep font-display text-2xl font-extrabold leading-[1.18] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[28px]">
+              <h2 className="break-keep font-display text-2xl font-extrabold leading-[1.18] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[32px]">
                 {cleanTitle}
               </h2>
             )}
 
-            <p className="max-w-xl break-keep text-[15px] font-normal leading-[1.72] text-[var(--ink-secondary)]">
+            <p className="max-w-xl break-keep text-[16px] font-normal leading-[1.7] text-[var(--ink-secondary)] sm:text-[17px]">
               {cleanOneLiner}
             </p>
           </div>
 
           {/* Inline Tactile Studio Texture & 3D Cover Selector */}
-          <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-5">
-            <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
               <span className="font-semibold text-[var(--ink-primary)]">
                 스튜디오 질감
               </span>
-              <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+              <span className="font-mono text-[13px] text-[var(--ink-muted)]">
                 {usingCustomCover
                   ? "3D 커버 · Blender Cycles Studio"
                   : `${theme.label} · ${theme.tagline}`}
@@ -453,7 +455,7 @@ export function CardNewsDeckViewer({
                   aria-checked={usingCustomCover}
                   title="주제 맞춤 Blender 3D 커버"
                   onClick={handleSelectCustomCover}
-                  className={`inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                  className={`inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-[13.5px] ${
                     usingCustomCover
                       ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs ring-1 ring-sky-500/35 dark:ring-sky-300/40"
                       : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -483,7 +485,7 @@ export function CardNewsDeckViewer({
                     aria-checked={selected}
                     title={preset.label}
                     onClick={() => handleSelectTheme(preset.id)}
-                    className={`inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                    className={`inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-2.5 text-[13px] font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-[13.5px] ${
                       selected
                         ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs ring-1 ring-sky-500/35 dark:ring-sky-300/40"
                         : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -504,23 +506,23 @@ export function CardNewsDeckViewer({
           </div>
 
           {/* Primary Reading CTA + Balanced PNG Export Controls (Zero orphan wrapping) */}
-          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="space-y-3.5 border-t border-[var(--border-hairline)] pt-5">
+            <div className="flex flex-wrap items-center gap-3">
               {mode === "detail" ? (
                 <a
                   href="#editorial-deep-dive"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0b1221] px-5 text-xs font-bold text-white shadow-[0_12px_28px_-12px_rgba(11,18,33,0.45)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#16233e] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 dark:bg-sky-300 dark:text-slate-950 dark:shadow-[0_12px_28px_-12px_rgba(56,189,248,0.55)] dark:hover:bg-sky-200"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#0b1221] px-5 text-[14.5px] font-bold text-white shadow-[0_12px_28px_-12px_rgba(11,18,33,0.45)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#16233e] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-[15px] dark:bg-sky-300 dark:text-slate-950 dark:shadow-[0_12px_28px_-12px_rgba(56,189,248,0.55)] dark:hover:bg-sky-200"
                 >
                   <span>심층 분석 원문 읽기</span>
-                  <ArrowDown className="h-3.5 w-3.5" />
+                  <ArrowDown className="h-4 w-4" />
                 </a>
               ) : (
                 <Link
                   href={`/trends/${deck.slug}?theme=${themeId}`}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0b1221] px-5 text-xs font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(11,18,33,0.45)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#16233e] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 dark:bg-sky-300 dark:text-slate-950 dark:shadow-[0_12px_28px_-12px_rgba(56,189,248,0.55)] dark:hover:bg-sky-200"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#0b1221] px-5 text-[14.5px] font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(11,18,33,0.45)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#16233e] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-[15px] dark:bg-sky-300 dark:text-slate-950 dark:shadow-[0_12px_28px_-12px_rgba(56,189,248,0.55)] dark:hover:bg-sky-200"
                 >
                   <span>심층 분석 · 비교표 보기</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               )}
 
@@ -528,34 +530,34 @@ export function CardNewsDeckViewer({
                 type="button"
                 disabled={isExporting}
                 onClick={() => void handleExportSingle()}
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--ink-primary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-sky-400/50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline-strong)] bg-[var(--bg-subtle)] px-4.5 text-[14px] font-semibold text-[var(--ink-primary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-sky-400/50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {exportState.kind === "single" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Download className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                  <Download className="h-4 w-4 text-sky-600 dark:text-sky-300" />
                 )}
                 <span className="tabular-nums">PNG 저장 (0{activeSlide + 1})</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
               <button
                 type="button"
                 disabled={isExporting}
                 onClick={() => void handleExportAll()}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px] font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
               >
                 {exportState.kind === "all" ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     <span className="tabular-nums">
                       전체 저장 중 ({exportState.completed}/{exportState.total})
                     </span>
                   </>
                 ) : (
                   <>
-                    <Layers className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                    <Layers className="h-4 w-4 text-sky-600 dark:text-sky-300" />
                     <span>6장 전체 PNG 저장</span>
                   </>
                 )}
@@ -563,12 +565,12 @@ export function CardNewsDeckViewer({
 
               <div
                 aria-label="PNG 해상도 선택"
-                className="inline-flex items-center rounded-lg bg-[var(--bg-subtle)] p-0.5 font-mono text-[10.5px] tabular-nums"
+                className="inline-flex items-center rounded-lg bg-[var(--bg-subtle)] p-1 font-mono text-[12.5px] tabular-nums"
               >
                 <button
                   type="button"
                   onClick={() => setExportScale(1)}
-                  className={`rounded-md px-2 py-1 font-semibold transition-colors duration-150 ${
+                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors duration-150 ${
                     exportScale === 1
                       ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-2xs"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -579,7 +581,7 @@ export function CardNewsDeckViewer({
                 <button
                   type="button"
                   onClick={() => setExportScale(2)}
-                  className={`rounded-md px-2 py-1 font-semibold transition-colors duration-150 ${
+                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors duration-150 ${
                     exportScale === 2
                       ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-2xs"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
@@ -599,12 +601,12 @@ export function CardNewsDeckViewer({
                   type="button"
                   data-copy-kind="instagram"
                   onClick={() => void handleCopy("instagram")}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-sm"
                 >
                   {copiedKind === "instagram" ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <Check className="h-4 w-4 text-emerald-500" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                    <Copy className="h-4 w-4 text-sky-600 dark:text-sky-300" />
                   )}
                   <span>인스타 캡션</span>
                 </button>
@@ -613,12 +615,12 @@ export function CardNewsDeckViewer({
                   type="button"
                   data-copy-kind="x"
                   onClick={() => void handleCopy("x")}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-sm"
                 >
                   {copiedKind === "x" ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <Check className="h-4 w-4 text-emerald-500" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                    <Copy className="h-4 w-4 text-sky-600 dark:text-sky-300" />
                   )}
                   <span>X 포스트</span>
                 </button>
@@ -627,12 +629,12 @@ export function CardNewsDeckViewer({
                   type="button"
                   data-copy-kind="reels"
                   onClick={() => void handleCopy("reels")}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-sm"
                 >
                   {copiedKind === "reels" ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <Check className="h-4 w-4 text-emerald-500" />
                   ) : (
-                    <Film className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                    <Film className="h-4 w-4 text-sky-600 dark:text-sky-300" />
                   )}
                   <span>릴스 대본</span>
                 </button>
@@ -647,7 +649,7 @@ export function CardNewsDeckViewer({
             </div>
 
             {isModal && (
-              <p className="hidden font-mono text-[10.5px] text-[var(--ink-muted)] sm:block">
+              <p className="hidden font-mono text-[12.5px] text-[var(--ink-muted)] sm:block">
                 단축키: ← → 슬라이드 이동 · Esc 닫기
               </p>
             )}

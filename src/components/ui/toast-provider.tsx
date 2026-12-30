@@ -126,11 +126,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               </span>
 
               <div className="min-w-0 flex-1 pr-1">
-                <p className="text-[13px] font-semibold leading-snug text-[var(--ink-primary)]">
+                <p className="text-[14px] font-semibold leading-snug text-[var(--ink-primary)]">
                   {item.title}
                 </p>
                 {item.description && (
-                  <p className="mt-0.5 text-[11.5px] font-normal leading-snug text-[var(--ink-muted)]">
+                  <p className="mt-0.5 text-[13px] font-normal leading-snug text-[var(--ink-muted)]">
                     {item.description}
                   </p>
                 )}

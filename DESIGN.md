@@ -58,6 +58,16 @@ Font stack configured in `src/app/layout.tsx` and `src/app/globals.css`:
 - **Editorial Accent (`--font-editorial`)**: `Noto Serif KR` (`600`/`700`) — used deliberately for editorial kickers, numbered digest indices (`01`, `02`, `03`), and prose blockquotes to convey print authority without hurting small-screen legibility.
 - **Mono (`--font-mono`)**: `JetBrains Mono` — always pair with `tabular-nums` on scores, dates, timestamps, counts, and slide indices.
 
+### Minimum Readable Typography Floors (Zero Squinty Micro-Text)
+Never shrink main UI labels back down to `10px`–`11px` (`text-[10px]`, `text-[11px]`). Maintain these readability floors across Dark & Light modes and desktop/mobile viewports:
+- **Navigation, Primary/Secondary Buttons, Search Inputs & Filters**: `14px`–`15px` (minimum `13.5px` on compact mobile bars) with generous tap height (`h-9`–`h-12`).
+- **Metadata, Kickers, Badges, Slide Tabs & Filter Counts**: minimum `12.5px`–`13.5px` (`text-[12.5px]`–`text-sm`). Never use `10px`–`11px` on readable UI text.
+- **Hero Headline & Section Headings**: Hero `h1` at `30px`–`40px` (`text-3xl sm:text-4xl lg:text-[40px]`, `leading-[1.18]`, `break-keep`); major section headings `24px`–`32px`.
+- **Summaries, Subscribe Copy & Digest Takeaways**: `15.5px`–`17px` (`leading-[1.7]`) using elevated secondary/muted ink contrast (`--ink-secondary: #dbe5f2` / `#1e293b`, `--ink-muted: #a6b7ce` / `#475569`).
+- **Card News Covers (`CardNewsCoverCard`)**: Punchy `28px`–`48px` display hooks (`feature-spread` up to `48px`, 4:5 covers `28px`–`35px`, `stat-spotlight` numbers `48px`–`56px`) paired with `13.5px`–`16.5px` subtitles (`line-clamp-2`) and `12.5px`–`13.5px` top/bottom metadata.
+- **Interactive 6-Slide Deck (`CardNewsSlide` & `CardNewsDeckViewer`)**: Desktop deck widened up to `480px` (`max-w-[480px]`); inner slide body text `13px`–`17px`, slide titles `22px`–`46px`, slide tab labels `12.5px`–`13.5px`.
+- **Long-Form Editorial Prose (`.editorial-prose`, `/trends/[slug]`, `/briefings/[slug]`)**: `17px`–`18px` (`1.0625rem` mobile, `1.125rem` desktop) with `leading-[1.84]`, generous paragraph spacing (`1.2rem`), `24px`–`26px` `h2` headings, and `15px`–`16px` comparison tables & FAQ answers.
+
 ### Mirror-Test Korean Copywriting
 All UI headings and prompts must read like a human Korean tech editor wrote them: direct, concrete, and free of AI filler (`살펴보겠습니다`, `지금 바로`, `혁신적인`, `강력한`).
 

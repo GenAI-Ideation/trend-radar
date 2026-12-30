@@ -62,9 +62,9 @@ function resolveCoverScrim(
 
 function statDisplaySizeClass(stat: string): string {
   const len = stat.trim().length;
-  if (len <= 4) return "text-[42px] sm:text-[48px]";
-  if (len <= 6) return "text-[34px] sm:text-[38px]";
-  return "text-[26px] sm:text-[30px]";
+  if (len <= 4) return "text-[48px] sm:text-[56px]";
+  if (len <= 6) return "text-[38px] sm:text-[44px]";
+  return "text-[30px] sm:text-[34px]";
 }
 
 export function CardNewsCoverCard({
@@ -123,21 +123,21 @@ export function CardNewsCoverCard({
     ? hexToRgba(accent, 0.45)
     : pattern.accentBorder;
   const textPrimary = effectiveDark ? "#FFFFFF" : "#0B1220";
-  const textSecondary = effectiveDark ? "#E2EEFF" : "#1E293B";
-  const textMuted = effectiveDark ? "#B7CBE6" : "#475569";
+  const textSecondary = effectiveDark ? "#E8F1FF" : "#1E293B";
+  const textMuted = effectiveDark ? "#CBD8EC" : "#334155";
   const dockBg = hasCustomCover
-    ? "rgba(6, 9, 18, 0.72)"
+    ? "rgba(6, 9, 18, 0.76)"
     : theme.isDark
       ? theme.id === "liquid-chrome"
-        ? "rgba(13, 10, 28, 0.78)"
-        : "rgba(7, 15, 38, 0.78)"
-      : "rgba(255, 255, 255, 0.86)";
+        ? "rgba(13, 10, 28, 0.82)"
+        : "rgba(7, 15, 38, 0.82)"
+      : "rgba(255, 255, 255, 0.90)";
   const dockBorder = effectiveDark
-    ? "rgba(226, 232, 240, 0.16)"
-    : "rgba(11, 18, 32, 0.11)";
-  const hairline = effectiveDark
-    ? "rgba(226, 232, 240, 0.16)"
+    ? "rgba(226, 232, 240, 0.18)"
     : "rgba(11, 18, 32, 0.12)";
+  const hairline = effectiveDark
+    ? "rgba(226, 232, 240, 0.18)"
+    : "rgba(11, 18, 32, 0.13)";
   const scrim = hasCustomCover
     ? isSpread
       ? COVER_SPREAD_SCRIM
@@ -174,25 +174,25 @@ export function CardNewsCoverCard({
   const renderHoverCue = () => (
     <div className="flex items-center gap-2">
       <span
-        className="inline-flex translate-y-0.5 items-center gap-1 text-[11px] font-semibold opacity-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+        className="inline-flex translate-y-0.5 items-center gap-1 text-[13px] font-bold opacity-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
         style={{ color: accent }}
       >
         <span>6장 보기</span>
-        <ArrowRight className="h-3 w-3" />
+        <ArrowRight className="h-3.5 w-3.5" />
       </span>
       <Link
         href={detailHref}
         aria-label={`${cleanTitle} 심층 분석 전문 보기`}
         title="심층 분석 전문 보기"
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full opacity-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 group-hover:opacity-85 group-focus-visible:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full opacity-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 group-hover:opacity-90 group-focus-visible:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         style={{
           color: textPrimary,
           backgroundColor: effectiveDark
-            ? "rgba(255,255,255,0.12)"
-            : "rgba(11,18,32,0.08)",
+            ? "rgba(255,255,255,0.14)"
+            : "rgba(11,18,32,0.09)",
         }}
       >
-        <ArrowUpRight className="h-3.5 w-3.5" />
+        <ArrowUpRight className="h-4 w-4" />
       </Link>
     </div>
   );
@@ -225,7 +225,7 @@ export function CardNewsCoverCard({
       <div
         className={`relative w-full overflow-hidden ${
           isSpread
-            ? "aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[420px]"
+            ? "aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[450px]"
             : "aspect-[4/5]"
         }`}
       >
@@ -241,20 +241,20 @@ export function CardNewsCoverCard({
           hoverZoom
         />
 
-        {/* BESPOKE BLENDER 3D EDITORIAL COVER (Upper-60% hero sculpture + crisp dark bottom-35% typography) */}
+        {/* BESPOKE BLENDER 3D EDITORIAL COVER (Upper-55% hero sculpture + crisp dark bottom typography) */}
         {!isSpread && hasCustomCover && (
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
             <div className="flex items-center justify-between gap-2">
               <div
-                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md"
+                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12.5px] font-bold backdrop-blur-md sm:text-[13px]"
                 style={{
-                  backgroundColor: "rgba(6, 9, 18, 0.64)",
-                  borderColor: "rgba(255, 255, 255, 0.14)",
+                  backgroundColor: "rgba(6, 9, 18, 0.70)",
+                  borderColor: "rgba(255, 255, 255, 0.16)",
                 }}
               >
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-2 w-2 rounded-full"
                   style={{
                     backgroundColor: accent,
                     boxShadow: `0 0 8px ${accent}`,
@@ -263,28 +263,28 @@ export function CardNewsCoverCard({
                 <span style={{ color: "#F8FAFC" }}>
                   {cat?.label ?? deck.category}
                 </span>
-                <span style={{ color: "rgba(203, 213, 225, 0.45)" }}>·</span>
+                <span style={{ color: "rgba(203, 213, 225, 0.5)" }}>·</span>
                 <span style={{ color: accent }}>{signal.label}</span>
-                <span style={{ color: "rgba(203, 213, 225, 0.45)" }}>·</span>
+                <span style={{ color: "rgba(203, 213, 225, 0.5)" }}>·</span>
                 <span
                   className="font-mono tabular-nums"
-                  style={{ color: "#E2E8F0" }}
+                  style={{ color: "#F1F5F9" }}
                 >
                   {deck.importanceScore}
                 </span>
               </div>
 
               <span
-                className="font-mono text-[10.5px] font-bold tabular-nums"
+                className="font-mono text-[12.5px] font-bold tabular-nums"
                 style={{ color: accent }}
               >
                 01 / 06
               </span>
             </div>
 
-            <div className="mt-auto space-y-2.5 pt-16">
+            <div className="mt-auto space-y-2.5 pt-14">
               <p
-                className="line-clamp-1 text-[11.5px] font-semibold"
+                className="line-clamp-1 text-[13.5px] font-semibold sm:text-[14px]"
                 style={{
                   color: "#E2E8F0",
                   textShadow: "0 1px 12px rgba(4, 6, 11, 0.95)",
@@ -294,8 +294,8 @@ export function CardNewsCoverCard({
               </p>
 
               <h3
-                className="font-display text-[25px] font-extrabold leading-[1.13] tracking-[-0.032em] sm:text-[27px]"
-                style={{ textShadow: "0 2px 16px rgba(0, 0, 0, 0.72)" }}
+                className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.032em] sm:text-[31px]"
+                style={{ textShadow: "0 2px 16px rgba(0, 0, 0, 0.76)" }}
               >
                 {hookLines.map((line, idx) => (
                   <span
@@ -312,7 +312,7 @@ export function CardNewsCoverCard({
 
               <div className="flex items-center pt-0.5">
                 <span
-                  className="h-[2px] w-10 shrink-0 rounded-full"
+                  className="h-[2.5px] w-11 shrink-0 rounded-full"
                   style={{ backgroundColor: accent }}
                 />
                 <span
@@ -322,19 +322,19 @@ export function CardNewsCoverCard({
               </div>
 
               <p
-                className="line-clamp-2 text-[12.5px] font-medium leading-snug"
-                style={{ color: "#CBD5E1" }}
+                className="line-clamp-2 text-[14px] font-medium leading-[1.48] sm:text-[14.5px]"
+                style={{ color: "#E2E8F0" }}
               >
                 {cleanTitle}
               </p>
 
               <div
-                className="flex items-center justify-between gap-2 border-t pt-2 text-[11px]"
-                style={{ borderColor: "rgba(226, 232, 240, 0.12)" }}
+                className="flex items-center justify-between gap-2 border-t pt-2.5 text-[12.5px]"
+                style={{ borderColor: "rgba(226, 232, 240, 0.14)" }}
               >
                 <span
                   className="truncate font-mono font-medium"
-                  style={{ color: "#94A3B8" }}
+                  style={{ color: "#CBD5E1" }}
                 >
                   {sourceLabel}
                 </span>
@@ -349,9 +349,9 @@ export function CardNewsCoverCard({
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep sm:p-7 lg:p-8">
             {/* Refined Typographic Masthead Line (Zero stacked pills) */}
             <div className="flex items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold sm:text-[14px]">
                 <span
-                  className="font-editorial text-xs font-bold"
+                  className="font-editorial font-bold"
                   style={{ color: accent }}
                 >
                   주목 커버
@@ -370,7 +370,7 @@ export function CardNewsCoverCard({
               </div>
 
               <span
-                className="font-mono text-[11px] font-semibold tabular-nums"
+                className="font-mono text-[13px] font-semibold tabular-nums"
                 style={{ color: textMuted }}
               >
                 6장
@@ -381,12 +381,12 @@ export function CardNewsCoverCard({
             <div className="my-auto grid grid-cols-1 gap-5 py-4 lg:grid-cols-12 lg:items-end lg:gap-8">
               <div className="space-y-3 lg:col-span-7">
                 <p
-                  className="text-xs font-semibold sm:text-[13px]"
+                  className="text-[14px] font-semibold sm:text-[15.5px]"
                   style={{ color: textSecondary }}
                 >
                   {stripInlineBackticks(deck.slides.slide01.leadIn)}
                 </p>
-                <h3 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[36px] lg:text-[42px]">
+                <h3 className="font-display text-[32px] font-extrabold leading-[1.09] tracking-[-0.035em] sm:text-[40px] lg:text-[48px]">
                   {hookLines.map((line, idx) => (
                     <span
                       key={idx}
@@ -399,7 +399,7 @@ export function CardNewsCoverCard({
                 </h3>
                 <div className="flex items-center pt-1">
                   <span
-                    className="h-[2px] w-12 shrink-0 rounded-full"
+                    className="h-[2.5px] w-12 shrink-0 rounded-full"
                     style={{ backgroundColor: accent }}
                   />
                   <span
@@ -408,7 +408,7 @@ export function CardNewsCoverCard({
                   />
                 </div>
                 <p
-                  className="line-clamp-2 text-[13.5px] font-semibold leading-snug sm:text-[14.5px]"
+                  className="line-clamp-2 text-[15px] font-semibold leading-[1.45] sm:text-[16.5px]"
                   style={{ color: textPrimary }}
                 >
                   {cleanTitle}
@@ -424,7 +424,7 @@ export function CardNewsCoverCard({
                   boxShadow: effectiveInnerHighlight,
                 }}
               >
-                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                <div className="flex items-center justify-between gap-2 text-[13px] font-semibold">
                   <span style={{ color: accent }}>
                     {isScoreFallback ? "시그널 지수" : "핵심 수치"}
                   </span>
@@ -444,13 +444,13 @@ export function CardNewsCoverCard({
                   {primaryStat}
                 </div>
                 <p
-                  className="line-clamp-1 text-xs font-semibold"
+                  className="line-clamp-1 text-[14px] font-semibold"
                   style={{ color: textSecondary }}
                 >
                   {primaryUnit}
                 </p>
                 <p
-                  className="line-clamp-2 border-t pt-2.5 text-[12px] font-normal leading-relaxed"
+                  className="line-clamp-2 border-t pt-3 text-[13.5px] font-normal leading-[1.52] sm:text-[14px]"
                   style={{
                     borderColor: hairline,
                     color: textMuted,
@@ -463,7 +463,7 @@ export function CardNewsCoverCard({
 
             {/* Clean Editorial Footer Strip */}
             <div
-              className="flex items-center justify-between gap-2 border-t pt-3 text-[11px]"
+              className="flex items-center justify-between gap-2 border-t pt-3 text-[13px]"
               style={{ borderColor: hairline }}
             >
               <span
@@ -480,7 +480,7 @@ export function CardNewsCoverCard({
         {/* TEMPLATE A: HERO-HOOK (Clean Magazine Cover — Zero stacked pills, Zero widget bar) */}
         {!isSpread && !hasCustomCover && templateId === "hero-hook" && (
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[13px] font-semibold">
               <div className="flex items-center gap-1.5">
                 <span
                   className="font-mono font-bold tabular-nums"
@@ -494,7 +494,7 @@ export function CardNewsCoverCard({
                 </span>
               </div>
               <span
-                className="font-mono text-[10.5px] font-semibold tabular-nums"
+                className="font-mono text-[12.5px] font-semibold tabular-nums"
                 style={{ color: textMuted }}
               >
                 6장
@@ -503,12 +503,12 @@ export function CardNewsCoverCard({
 
             <div className="space-y-2 py-2">
               <p
-                className="line-clamp-1 text-xs font-semibold"
+                className="line-clamp-1 text-[13.5px] font-semibold sm:text-[14px]"
                 style={{ color: textSecondary }}
               >
                 {stripInlineBackticks(deck.slides.slide01.leadIn)}
               </p>
-              <h3 className="font-display text-[25px] font-extrabold leading-[1.13] tracking-[-0.03em] sm:text-[28px]">
+              <h3 className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[32px]">
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -524,7 +524,7 @@ export function CardNewsCoverCard({
             </div>
 
             <div
-              className="space-y-2.5 rounded-2xl border p-3.5"
+              className="space-y-2.5 rounded-2xl border p-4"
               style={{
                 backgroundColor: dockBg,
                 borderColor: dockBorder,
@@ -532,13 +532,13 @@ export function CardNewsCoverCard({
               }}
             >
               <p
-                className="line-clamp-2 text-[13px] font-bold leading-snug"
+                className="line-clamp-2 text-[14.5px] font-bold leading-[1.44] sm:text-[15px]"
                 style={{ color: textPrimary }}
               >
                 {cleanTitle}
               </p>
               <div
-                className="flex items-center justify-between gap-2 border-t pt-2 text-[11px]"
+                className="flex items-center justify-between gap-2 border-t pt-2.5 text-[12.5px]"
                 style={{ borderColor: hairline }}
               >
                 <span
@@ -557,9 +557,9 @@ export function CardNewsCoverCard({
         {!isSpread && !hasCustomCover && templateId === "editorial-poster" && (
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 text-[11px] font-semibold">
+              <div className="inline-flex items-center gap-2 text-[13px] font-semibold">
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: accent }}
                 />
                 <span style={{ color: textPrimary }}>
@@ -575,15 +575,15 @@ export function CardNewsCoverCard({
               </div>
 
               <span
-                className="font-mono text-[10.5px] font-bold tabular-nums"
+                className="font-mono text-[12.5px] font-bold tabular-nums"
                 style={{ color: accent }}
               >
                 01 / 06
               </span>
             </div>
 
-            <div className="mt-auto space-y-3 pt-10">
-              <h3 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[31px]">
+            <div className="mt-auto space-y-3 pt-8">
+              <h3 className="font-display text-[30px] font-extrabold leading-[1.09] tracking-[-0.035em] sm:text-[35px]">
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -599,7 +599,7 @@ export function CardNewsCoverCard({
 
               <div className="flex items-center">
                 <span
-                  className="h-[2px] w-10 shrink-0 rounded-full"
+                  className="h-[2.5px] w-11 shrink-0 rounded-full"
                   style={{ backgroundColor: accent }}
                 />
                 <span
@@ -609,13 +609,13 @@ export function CardNewsCoverCard({
               </div>
 
               <p
-                className="line-clamp-1 text-[13px] font-semibold leading-snug"
+                className="line-clamp-2 text-[14.5px] font-semibold leading-[1.45] sm:text-[15px]"
                 style={{ color: textSecondary }}
               >
                 {cleanTitle}
               </p>
 
-              <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[12.5px]">
                 <span
                   className="truncate font-mono font-medium"
                   style={{ color: textMuted }}
@@ -631,7 +631,7 @@ export function CardNewsCoverCard({
         {/* TEMPLATE C: STAT-SPOTLIGHT (Oversized Tabular Metric Lens, Natural Korean Labels) */}
         {!isSpread && !hasCustomCover && templateId === "stat-spotlight" && (
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-[13px] font-semibold">
               <span style={{ color: textPrimary }}>
                 {cat?.label ?? deck.category}
               </span>
@@ -651,7 +651,7 @@ export function CardNewsCoverCard({
                 boxShadow: theme.innerHighlight,
               }}
             >
-              <div className="flex items-center justify-between gap-2 text-[10.5px] font-semibold">
+              <div className="flex items-center justify-between gap-2 text-[12.5px] font-semibold">
                 <span style={{ color: accent }}>
                   {isScoreFallback ? "시그널 지수" : "핵심 수치"}
                 </span>
@@ -673,7 +673,7 @@ export function CardNewsCoverCard({
               </div>
 
               <p
-                className="line-clamp-1 text-xs font-semibold"
+                className="line-clamp-1 text-[13.5px] font-semibold sm:text-[14px]"
                 style={{ color: textSecondary }}
               >
                 {primaryUnit}
@@ -681,7 +681,7 @@ export function CardNewsCoverCard({
             </div>
 
             <div className="space-y-2.5 pt-2">
-              <h3 className="font-display text-[21px] font-extrabold leading-[1.18] tracking-[-0.03em] sm:text-[23px]">
+              <h3 className="font-display text-[24px] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[27px]">
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -694,7 +694,7 @@ export function CardNewsCoverCard({
               </h3>
 
               <div
-                className="flex items-center justify-between gap-2 border-t pt-2.5 text-[11px]"
+                className="flex items-center justify-between gap-2 border-t pt-2.5 text-[12.5px]"
                 style={{ borderColor: hairline }}
               >
                 <span
@@ -713,7 +713,7 @@ export function CardNewsCoverCard({
         {!isSpread && !hasCustomCover && templateId === "split-editorial" && (
           <div className="relative z-10 flex h-full flex-col justify-between break-keep">
             <div
-              className="flex items-center justify-between gap-2 border-b px-5 py-3.5 text-[11px] font-semibold"
+              className="flex items-center justify-between gap-2 border-b px-5 py-3.5 text-[13px] font-semibold"
               style={{
                 backgroundColor: dockBg,
                 borderColor: dockBorder,
@@ -722,7 +722,7 @@ export function CardNewsCoverCard({
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: accent }}
                 />
                 <span style={{ color: textPrimary }}>
@@ -730,7 +730,7 @@ export function CardNewsCoverCard({
                 </span>
               </div>
               <span
-                className="font-mono text-[10.5px] font-bold tabular-nums"
+                className="font-mono text-[12.5px] font-bold tabular-nums"
                 style={{ color: accent }}
               >
                 중요도 {deck.importanceScore}
@@ -738,7 +738,7 @@ export function CardNewsCoverCard({
             </div>
 
             {/* Clean Top-Ruled Editorial Typography (Zero vertical side-stripe!) */}
-            <div className="my-auto space-y-3 px-5 py-4">
+            <div className="my-auto space-y-2.5 px-5 py-3.5">
               <div className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
@@ -746,14 +746,14 @@ export function CardNewsCoverCard({
                   style={{ backgroundColor: accent }}
                 />
                 <p
-                  className="line-clamp-1 text-[11px] font-semibold"
+                  className="line-clamp-1 text-[13px] font-semibold sm:text-[13.5px]"
                   style={{ color: accent }}
                 >
                   {stripInlineBackticks(deck.slides.slide01.leadIn)}
                 </p>
               </div>
 
-              <h3 className="font-display text-[25px] font-extrabold leading-[1.13] tracking-[-0.03em] sm:text-[27px]">
+              <h3 className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[31px]">
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -766,7 +766,7 @@ export function CardNewsCoverCard({
               </h3>
 
               <p
-                className="line-clamp-2 text-[12.5px] font-semibold leading-snug"
+                className="line-clamp-2 text-[14px] font-semibold leading-[1.44] sm:text-[14.5px]"
                 style={{ color: textSecondary }}
               >
                 {cleanTitle}
@@ -781,14 +781,14 @@ export function CardNewsCoverCard({
               }}
             >
               <p
-                className="line-clamp-1 text-[11.5px] font-normal leading-snug"
+                className="line-clamp-1 text-[13.5px] font-normal leading-[1.45]"
                 style={{ color: textMuted }}
               >
                 {cleanOneLiner}
               </p>
-              <div className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-[12.5px]">
                 <span
-                  className="truncate font-mono text-[10.5px] font-medium"
+                  className="truncate font-mono font-medium"
                   style={{ color: textMuted }}
                 >
                   {sourceLabel}

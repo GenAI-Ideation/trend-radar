@@ -36,7 +36,7 @@ export default async function ArchivePage() {
         <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-4xl">
           브리핑 타임라인 &amp; 아카이브
         </h1>
-        <p className="text-sm font-normal text-[var(--ink-secondary)]">
+        <p className="text-[15.5px] font-normal leading-relaxed text-[var(--ink-secondary)] sm:text-base">
           누적 발행 에디션과 채널·분야별 시그널 분포를 한눈에 확인합니다.
         </p>
       </header>
@@ -72,10 +72,10 @@ export default async function ArchivePage() {
 
                 <div className="flex items-center gap-2.5">
                   <Calendar className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
-                  <h3 className="text-base font-bold text-[var(--ink-primary)]">
+                  <h3 className="text-lg font-bold text-[var(--ink-primary)]">
                     {formatKoreanDate(dateStr)}
                   </h3>
-                  <span className="font-mono text-xs text-[var(--ink-muted)]">
+                  <span className="font-mono text-[13px] text-[var(--ink-muted)]">
                     {groupedByDate[dateStr].length}개 에디션
                   </span>
                 </div>
@@ -92,24 +92,24 @@ export default async function ArchivePage() {
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <EditionSlotBadge slot={briefing.editionSlot} />
-                            <span className="font-mono text-xs text-[var(--ink-muted)]">
+                            <span className="font-mono text-[13px] text-[var(--ink-muted)]">
                               {briefing.itemCount}건
                             </span>
                           </div>
-                          <h4 className="mt-3.5 break-keep text-base font-bold leading-snug text-[var(--ink-primary)] transition-colors group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
+                          <h4 className="mt-3.5 break-keep text-[17px] font-bold leading-snug text-[var(--ink-primary)] transition-colors group-hover:text-cyan-600 dark:group-hover:text-cyan-300">
                             {briefing.title}
                           </h4>
-                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                          <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-[var(--ink-secondary)]">
                             {briefing.subtitle}
                           </p>
                         </div>
 
-                        <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3 text-xs">
-                          <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                        <div className="mt-5 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3.5 text-[13.5px]">
+                          <span className="font-mono text-[13px] text-[var(--ink-muted)]">
                             {slotMeta.timeLabel}
                           </span>
                           <span className="inline-flex items-center gap-1 font-semibold text-cyan-600 dark:text-cyan-300">
-                            브리핑 보기 <ArrowRight className="h-3.5 w-3.5" />
+                            브리핑 보기 <ArrowRight className="h-4 w-4" />
                           </span>
                         </div>
                       </Link>

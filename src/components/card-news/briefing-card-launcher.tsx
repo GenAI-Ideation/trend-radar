@@ -42,12 +42,12 @@ export function BriefingCardStrip({ decks }: { decks: CardNewsDeck[] }) {
     <section aria-label="이 브리핑의 카드뉴스" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-sky-400" />
-          <h2 className="text-lg font-bold tracking-tight text-[var(--ink-primary)] sm:text-xl">
+          <Layers className="h-4.5 w-4.5 text-sky-400" />
+          <h2 className="font-display text-xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
             카드뉴스로 빠르게 보기
           </h2>
         </div>
-        <span className="font-mono text-xs text-[var(--ink-muted)]">
+        <span className="font-mono text-[13.5px] text-[var(--ink-muted)]">
           {decks.length}개 덱 · 각 6장
         </span>
       </div>
@@ -126,9 +126,9 @@ export function BriefingInlineCardButton({ deck }: { deck: CardNewsDeck }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-400/10 px-3 py-1.5 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-400/20 dark:text-sky-200"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/35 bg-sky-400/10 px-3.5 py-2 text-[13.5px] font-bold text-sky-700 transition-colors hover:bg-sky-400/20 dark:text-sky-200"
       >
-        <Layers className="h-3.5 w-3.5" />
+        <Layers className="h-4 w-4" />
         <span>카드뉴스 6장</span>
       </button>
 

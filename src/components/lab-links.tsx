@@ -23,10 +23,10 @@ export async function LabLinks({ trend, briefing }: { trend?: string; briefing?:
         <Link
           href={`/lab?trend=${trendSlug}`}
           key={trendSlug}
-          className="group grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1.5 py-4 text-sm transition-colors duration-150 sm:grid-cols-[auto_1fr_auto]"
+          className="group grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1.5 py-4 text-[15px] transition-colors duration-150 sm:grid-cols-[auto_1fr_auto] sm:text-base"
         >
-          <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-            <FlaskConical className="size-3.5" /> 실험실 · {labLabels[experiment.status]}
+          <span className="inline-flex items-center gap-2 text-[13px] font-bold text-emerald-700 dark:text-emerald-300">
+            <FlaskConical className="size-4" /> 실험실 · {labLabels[experiment.status]}
           </span>
           <span className="break-keep font-semibold text-[var(--ink-primary)] group-hover:underline">
             {experiment.title}

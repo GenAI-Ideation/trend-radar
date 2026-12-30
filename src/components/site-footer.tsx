@@ -3,22 +3,22 @@ import { SITE_NAME } from "@/lib/constants";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-20 border-t border-[var(--border-hairline)] bg-[var(--bg-glass)] py-9">
-      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="space-y-1">
+    <footer className="mt-20 border-t border-[var(--border-hairline)] bg-[var(--bg-glass)] py-10">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
-            <p className="font-display text-xs font-bold tracking-[0.18em] text-[var(--ink-primary)]">
+            <span className="h-2 w-2 rounded-full bg-sky-400" />
+            <p className="font-display text-sm font-extrabold tracking-[0.16em] text-[var(--ink-primary)]">
               {SITE_NAME}
             </p>
           </div>
-          <p className="text-xs text-[var(--ink-muted)]">
+          <p className="text-[13.5px] leading-relaxed text-[var(--ink-muted)] sm:text-sm">
             AI · 기술 카드뉴스 허브 · GeekNews · Hacker News · Reddit · 아카라이브 · X · Threads 매시 정각 검증
           </p>
         </div>
 
-        <div className="flex flex-col items-start gap-2.5 sm:items-end">
-          <div className="flex flex-wrap items-center gap-5 text-xs text-[var(--ink-secondary)]">
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <div className="flex flex-wrap items-center gap-5 text-sm font-medium text-[var(--ink-secondary)]">
             <Link href="/" className="transition-colors hover:text-sky-400">
               카드뉴스 허브
             </Link>
@@ -41,7 +41,7 @@ export function SiteFooter() {
 
           <nav
             aria-label="정책 및 지원"
-            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[var(--ink-muted)]"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[var(--ink-muted)]"
           >
             <Link href="/privacy" className="transition-colors hover:text-[var(--ink-primary)]">
               개인정보처리방침
