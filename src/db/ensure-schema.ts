@@ -46,6 +46,8 @@ async function runSchemaMigrations(databaseUrl: string): Promise<void> {
       "primary_source" text NOT NULL,
       "primary_url" text NOT NULL,
       "sources" jsonb DEFAULT '[]'::jsonb NOT NULL,
+      "cover_image_url" text,
+      "cover_accent_color" text,
       "status" text DEFAULT 'draft' NOT NULL,
       "published_at" timestamp with time zone,
       "created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -53,6 +55,20 @@ async function runSchemaMigrations(databaseUrl: string): Promise<void> {
       CONSTRAINT "trend_items_slug_unique" UNIQUE("slug"),
       CONSTRAINT "trend_items_briefing_id_briefings_id_fk"
         FOREIGN KEY ("briefing_id") REFERENCES "briefings"("id") ON DELETE CASCADE ON UPDATE NO ACTION
+    )
+  `;
+
+  await sql`ALTER TABLE "trend_items" ADD COLUMN IF NOT EXISTS "cover_image_url" text`;
+  await sql`ALTER TABLE "trend_items" ADD COLUMN IF NOT EXISTS "cover_accent_color" text`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS "trend_media" (
+      "slug" text PRIMARY KEY NOT NULL,
+      "content_type" text NOT NULL,
+      "sha256" text NOT NULL,
+      "size_bytes" integer NOT NULL,
+      "data_base64" text NOT NULL,
+      "updated_at" timestamp with time zone DEFAULT now() NOT NULL
     )
   `;
 

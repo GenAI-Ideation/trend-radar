@@ -1,4 +1,11 @@
-import type { CardNewsThemeSpec, CardVisualPattern } from "@/lib/card-news";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  resolveSafeCoverImageUrl,
+  type CardNewsThemeSpec,
+  type CardVisualPattern,
+} from "@/lib/card-news";
 
 function buildChromeWavePath(yBase: number, amp: number, phase: number): string {
   const x0 = -20;
@@ -18,15 +25,75 @@ export function CardPatternBackdrop({
   theme,
   pattern,
   scrim,
+  coverImageUrl,
+  coverMode = "hero",
+  onCoverError,
   priority = false,
   hoverZoom = false,
 }: {
   theme: CardNewsThemeSpec;
   pattern: CardVisualPattern;
   scrim: string;
+  coverImageUrl?: string | null;
+  coverMode?: "hero" | "inner";
+  onCoverError?: () => void;
   priority?: boolean;
   hoverZoom?: boolean;
 }) {
+  const safeCoverUrl = resolveSafeCoverImageUrl(coverImageUrl);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const onCoverErrorRef = useRef(onCoverError);
+  useEffect(() => {
+    onCoverErrorRef.current = onCoverError;
+  }, [onCoverError]);
+
+  const useCustomCover = Boolean(safeCoverUrl && failedUrl !== safeCoverUrl);
+
+  // Catch images that already 404'd during SSR HTML parse before React hydrated onError
+  useEffect(() => {
+    const img = imgRef.current;
+    if (useCustomCover && safeCoverUrl && img && img.complete && img.naturalWidth === 0) {
+      setFailedUrl(safeCoverUrl);
+      onCoverErrorRef.current?.();
+    }
+  }, [useCustomCover, safeCoverUrl]);
+
+  if (useCustomCover && safeCoverUrl) {
+    return (
+      <div
+        aria-hidden="true"
+        data-backdrop-mode={coverMode === "hero" ? "blender-cover-hero" : "blender-cover-inner"}
+        className="pointer-events-none absolute inset-0 overflow-hidden bg-[#06070A]"
+      >
+        <div
+          className={`absolute inset-0 ${
+            hoverZoom
+              ? "transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              : ""
+          }`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            ref={imgRef}
+            src={safeCoverUrl}
+            alt=""
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            onError={() => {
+              setFailedUrl(safeCoverUrl);
+              onCoverErrorRef.current?.();
+            }}
+            className={`h-full w-full object-cover object-top ${
+              coverMode === "inner" ? "opacity-40 scale-[1.04]" : "opacity-100"
+            }`}
+          />
+        </div>
+        <div className="absolute inset-0" style={{ background: scrim }} />
+      </div>
+    );
+  }
+
   const transformBase = `scale(${pattern.zoom * pattern.flipX}, ${pattern.zoom * pattern.flipY}) rotate(${pattern.imgRotateDeg}deg)`;
 
   return (

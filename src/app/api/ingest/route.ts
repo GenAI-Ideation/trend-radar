@@ -8,7 +8,24 @@ import { briefings, ingestRuns, trendItems } from "@/db/schema";
 import { getSiteUrl } from "@/lib/constants";
 import { verifyBearerSecret } from "@/lib/ingest-auth";
 import { ingestPayloadSchema } from "@/lib/ingest-schema";
+import {
+  INGEST_MAX_BYTES,
+  PayloadTooLargeError,
+  readJsonBodyWithLimit,
+} from "@/lib/media-validation.mjs";
 import { dispatchBriefingNotifications } from "@/lib/notifications";
+
+function safeMetric(
+  name: string,
+  value: number,
+  tags?: Record<string, string>
+): void {
+  try {
+    metric(name, value, tags);
+  } catch {
+    // Metrics must never break ingestion
+  }
+}
 
 export async function POST(request: NextRequest) {
   const startedAt = performance.now();
@@ -42,8 +59,18 @@ export async function POST(request: NextRequest) {
 
     let rawBody: unknown;
     try {
-      rawBody = await request.json();
-    } catch {
+      rawBody = await readJsonBodyWithLimit(request, INGEST_MAX_BYTES);
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        outcome = "payload_too_large";
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Ingest payload exceeds maximum size of ${INGEST_MAX_BYTES} bytes.`,
+          },
+          { status: 413 }
+        );
+      }
       outcome = "invalid_json";
       return NextResponse.json(
         { ok: false, error: "Request body must be valid JSON." },
@@ -146,6 +173,8 @@ export async function POST(request: NextRequest) {
         primarySource: item.primarySource,
         primaryUrl: item.primaryUrl,
         sources: item.sources,
+        coverImageUrl: item.coverImageUrl ?? null,
+        coverAccentColor: item.coverAccentColor ?? null,
         status: targetStatus,
         publishedAt,
         updatedAt: now,
@@ -173,6 +202,8 @@ export async function POST(request: NextRequest) {
             primarySource: sql`excluded.primary_source`,
             primaryUrl: sql`excluded.primary_url`,
             sources: sql`excluded.sources`,
+            coverImageUrl: sql`coalesce(excluded.cover_image_url, ${trendItems.coverImageUrl})`,
+            coverAccentColor: sql`coalesce(excluded.cover_accent_color, ${trendItems.coverAccentColor})`,
             status: sql`excluded.status`,
             publishedAt: sql`excluded.published_at`,
             updatedAt: sql`excluded.updated_at`,
@@ -303,7 +334,7 @@ export async function POST(request: NextRequest) {
                   }
                 })
               );
-              metric(
+              safeMetric(
                 "ingest.warmup_duration_ms",
                 Math.round(performance.now() - warmStart),
                 {
@@ -319,7 +350,7 @@ export async function POST(request: NextRequest) {
     }
 
     outcome = publish ? "published" : "draft_saved";
-    metric("ingest.items_upserted", items.length, {
+    safeMetric("ingest.items_upserted", items.length, {
       mode: publish ? "publish" : "draft",
     });
 
@@ -352,8 +383,8 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   } finally {
-    metric("ingest.request", 1, { outcome });
-    metric("ingest.duration_ms", Math.round(performance.now() - startedAt), {
+    safeMetric("ingest.request", 1, { outcome });
+    safeMetric("ingest.duration_ms", Math.round(performance.now() - startedAt), {
       outcome,
     });
   }

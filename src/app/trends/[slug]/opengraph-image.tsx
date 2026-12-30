@@ -64,5 +64,7 @@ export default async function Image({
     summary: truncateText(item.oneLiner || item.title, 66),
     footerLeft: "6장 카드뉴스 · 심층 분석 전문 보기",
     footerRight: deck.brand.handle,
+    coverImageUrl: item.coverImageUrl,
+    accentColor: item.coverAccentColor,
   });
 }

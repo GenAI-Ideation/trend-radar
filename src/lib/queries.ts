@@ -2,6 +2,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { and, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
+import { ensureSchema } from "@/db/ensure-schema";
 import {
   briefings,
   labExperiments,
@@ -59,6 +60,8 @@ export interface PublishedTrendItem {
   primarySource: SourcePlatform;
   primaryUrl: string;
   sources: TrendSourceLink[];
+  coverImageUrl: string | null;
+  coverAccentColor: string | null;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -148,6 +151,32 @@ function serializeBriefing(row: BriefingRecord): PublishedBriefing {
   };
 }
 
+function isMissingColumnError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as {
+    code?: unknown;
+    message?: unknown;
+    cause?: { code?: unknown; message?: unknown };
+  };
+  if (err.code === "42703" || err.cause?.code === "42703") {
+    return true;
+  }
+  const msg = `${String(err.message ?? "")} ${String(err.cause?.message ?? "")}`;
+  return /column\s+"[^"]+"\s+does not exist/i.test(msg);
+}
+
+async function withSchemaRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (isMissingColumnError(error)) {
+      await ensureSchema();
+      return await fn();
+    }
+    throw error;
+  }
+}
+
 const CACHE_REVALIDATE_SECONDS = 3600;
 
 const TREND_SUMMARY_COLUMNS = {
@@ -167,6 +196,8 @@ const TREND_SUMMARY_COLUMNS = {
   primarySource: trendItems.primarySource,
   primaryUrl: trendItems.primaryUrl,
   sources: trendItems.sources,
+  coverImageUrl: trendItems.coverImageUrl,
+  coverAccentColor: trendItems.coverAccentColor,
   status: trendItems.status,
   publishedAt: trendItems.publishedAt,
   createdAt: trendItems.createdAt,
@@ -208,6 +239,8 @@ function serializeTrendItem(
     primarySource: row.primarySource,
     primaryUrl: row.primaryUrl,
     sources: Array.isArray(row.sources) ? row.sources : [],
+    coverImageUrl: row.coverImageUrl ?? null,
+    coverAccentColor: row.coverAccentColor ?? null,
     publishedAt: toIso(row.publishedAt),
     createdAt: toIso(row.createdAt) ?? new Date(0).toISOString(),
     updatedAt: toIso(row.updatedAt) ?? new Date(0).toISOString(),
@@ -442,7 +475,7 @@ const getCachedHomePageData = unstable_cache(
       totalPublishedTrends: radarItems.length,
     };
   },
-  ["home-page-data-v3"],
+  ["home-page-data-v4"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
@@ -491,7 +524,7 @@ export const getHomePageData = cache(async (): Promise<HomePageData> => {
     };
   }
   try {
-    return await getCachedHomePageData();
+    return await withSchemaRetry(() => getCachedHomePageData());
   } catch (error) {
     if (isRelationMissingError(error)) {
       return {
@@ -578,7 +611,7 @@ const getCachedBriefingBySlug = unstable_cache(
       nextBriefing,
     };
   },
-  ["briefing-by-slug-v3"],
+  ["briefing-by-slug-v4"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
@@ -608,7 +641,7 @@ export const getPublishedBriefingBySlug = cache(
       };
     }
     try {
-      return await getCachedBriefingBySlug(slug);
+      return await withSchemaRetry(() => getCachedBriefingBySlug(slug));
     } catch (error) {
       if (isRelationMissingError(error)) return null;
       throw error;
@@ -690,7 +723,7 @@ const getCachedTrendBySlug = unstable_cache(
       relatedDecks,
     };
   },
-  ["trend-by-slug-v3"],
+  ["trend-by-slug-v4"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
@@ -724,7 +757,7 @@ export const getPublishedTrendBySlug = cache(
       };
     }
     try {
-      return await getCachedTrendBySlug(slug);
+      return await withSchemaRetry(() => getCachedTrendBySlug(slug));
     } catch (error) {
       if (isRelationMissingError(error)) return null;
       throw error;
@@ -878,7 +911,7 @@ const getCachedFeedItems = unstable_cache(
       })
     );
   },
-  ["rss-feed-items-v2"],
+  ["rss-feed-items-v3"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
@@ -887,7 +920,7 @@ export async function getPublishedTrendsForFeed(
 ): Promise<PublishedTrendItem[]> {
   if (!isDatabaseConfigured()) return [];
   try {
-    return await getCachedFeedItems(limit);
+    return await withSchemaRetry(() => getCachedFeedItems(limit));
   } catch (error) {
     if (isRelationMissingError(error)) return [];
     throw error;
@@ -943,27 +976,29 @@ export async function queryPublishedTrends(params: TrendsQuery): Promise<{
       : [desc(trendItems.importanceScore), desc(trendItems.publishedAt)];
 
   try {
-    const [rows, totalRows] = await Promise.all([
-      db
-        .select({
-          item: trendItems,
-          briefingSlug: briefings.slug,
-          briefingTitle: briefings.title,
-          editionDate: briefings.editionDate,
-          editionSlot: briefings.editionSlot,
-        })
-        .from(trendItems)
-        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
-        .where(whereClause)
-        .orderBy(...orderBy)
-        .limit(params.limit)
-        .offset(params.offset),
-      db
-        .select({ value: count() })
-        .from(trendItems)
-        .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
-        .where(whereClause),
-    ]);
+    const [rows, totalRows] = await withSchemaRetry(() =>
+      Promise.all([
+        db
+          .select({
+            item: trendItems,
+            briefingSlug: briefings.slug,
+            briefingTitle: briefings.title,
+            editionDate: briefings.editionDate,
+            editionSlot: briefings.editionSlot,
+          })
+          .from(trendItems)
+          .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+          .where(whereClause)
+          .orderBy(...orderBy)
+          .limit(params.limit)
+          .offset(params.offset),
+        db
+          .select({ value: count() })
+          .from(trendItems)
+          .innerJoin(briefings, eq(trendItems.briefingId, briefings.id))
+          .where(whereClause),
+      ])
+    );
 
     return {
       items: rows.map((row) =>

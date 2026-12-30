@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { discussionChannel } from "./communities.mjs";
+import {
+  COVER_ACCENT_COLOR_REGEX,
+  COVER_IMAGE_URL_REGEX,
+} from "./media-validation.mjs";
 
 export const editionSlotSchema = z.enum([
   "morning",
@@ -73,6 +77,27 @@ export const trendSourceLinkSchema = z.object({
   "Provide a direct HTTPS discussion link from one of the monitored communities."
 );
 
+export const coverImageUrlSchema = z
+  .string()
+  .trim()
+  .regex(
+    COVER_IMAGE_URL_REGEX,
+    "coverImageUrl must be a same-origin /api/media/<slug> path"
+  );
+
+export const coverAccentColorSchema = z
+  .string()
+  .trim()
+  .regex(
+    COVER_ACCENT_COLOR_REGEX,
+    "coverAccentColor must be a 6-digit hex color (#RRGGBB)"
+  );
+
+export const coverUpdatePayloadSchema = z.strictObject({
+  coverImageUrl: coverImageUrlSchema.nullable(),
+  coverAccentColor: coverAccentColorSchema.nullable().optional(),
+});
+
 export const ingestTrendItemSchema = z.object({
   slug: slugSchema,
   title: z.string().trim().min(4).max(200),
@@ -89,6 +114,8 @@ export const ingestTrendItemSchema = z.object({
   primarySource: sourcePlatformSchema,
   primaryUrl: httpUrlSchema,
   sources: z.array(trendSourceLinkSchema).min(1).max(10),
+  coverImageUrl: coverImageUrlSchema.optional(),
+  coverAccentColor: coverAccentColorSchema.optional(),
 });
 
 export const ingestBriefingSchema = z.object({

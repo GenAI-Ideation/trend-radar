@@ -1,6 +1,12 @@
 "use client";
 
-import type { CardNewsDeck, CardNewsThemeId } from "./index";
+import {
+  hexToRgba,
+  resolveSafeCoverAccent,
+  resolveSafeCoverImageUrl,
+  type CardNewsDeck,
+  type CardNewsThemeId,
+} from "./index";
 import { CARD_NEWS_THEMES, type CardNewsThemeSpec } from "./themes";
 import { getCardVisualPattern, type CardVisualPattern } from "./visual-pattern";
 
@@ -999,30 +1005,177 @@ function drawSlide06(
   ctx.restore();
 }
 
+function drawCustomCoverBackdrop(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  isHeroSlide: boolean
+) {
+  ctx.fillStyle = "#06070A";
+  ctx.fillRect(0, 0, CARD_BASE_WIDTH, CARD_BASE_HEIGHT);
+
+  const imgRatio = img.width / img.height;
+  const canvasRatio = CARD_BASE_WIDTH / CARD_BASE_HEIGHT;
+  let drawW = CARD_BASE_WIDTH;
+  let drawH = CARD_BASE_HEIGHT;
+  if (imgRatio > canvasRatio) {
+    drawH = CARD_BASE_HEIGHT;
+    drawW = drawH * imgRatio;
+  } else {
+    drawW = CARD_BASE_WIDTH;
+    drawH = drawW / imgRatio;
+  }
+  const panX = (CARD_BASE_WIDTH - drawW) * 0.5;
+  const panY = 0; // Align top so upper-60% hero sculpture never shifts down
+
+  ctx.save();
+  ctx.globalAlpha = isHeroSlide ? 1.0 : 0.4;
+  ctx.drawImage(img, panX, panY, drawW, drawH);
+  ctx.restore();
+
+  const scrim = ctx.createLinearGradient(0, 0, 0, CARD_BASE_HEIGHT);
+  if (isHeroSlide) {
+    scrim.addColorStop(0, "rgba(5, 7, 12, 0.58)");
+    scrim.addColorStop(0.22, "rgba(5, 7, 12, 0.04)");
+    scrim.addColorStop(0.48, "rgba(5, 7, 12, 0.00)");
+    scrim.addColorStop(0.68, "rgba(5, 7, 12, 0.78)");
+    scrim.addColorStop(0.84, "rgba(4, 6, 11, 0.95)");
+    scrim.addColorStop(1, "rgba(4, 6, 11, 0.98)");
+  } else {
+    scrim.addColorStop(0, "rgba(4, 6, 11, 0.82)");
+    scrim.addColorStop(0.5, "rgba(5, 8, 15, 0.74)");
+    scrim.addColorStop(1, "rgba(4, 6, 11, 0.88)");
+  }
+  ctx.fillStyle = scrim;
+  ctx.fillRect(0, 0, CARD_BASE_WIDTH, CARD_BASE_HEIGHT);
+}
+
+function drawSlide01CustomCover(
+  ctx: CanvasRenderingContext2D,
+  deck: CardNewsDeck,
+  theme: CardNewsThemeSpec
+) {
+  const s = deck.slides.slide01;
+  const padX = 76;
+  const maxW = CARD_BASE_WIDTH - padX * 2;
+
+  ctx.save();
+  ctx.textBaseline = "top";
+
+  // Anchor typography cleanly into the pitch-obsidian lower 38% (upper 58% showcases 3D hero!)
+  let y = 780;
+  ctx.font = `600 32px ${getFontStack("sans")}`;
+  ctx.fillStyle = "#CBD5E1";
+  const leadLines = wrapTextLines(ctx, s.leadIn, maxW, 1);
+  if (leadLines[0]) {
+    ctx.fillText(leadLines[0], padX, y);
+    y += 48;
+  }
+
+  const hookLines = s.powerHook
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  ctx.font = `800 84px ${getFontStack("display")}`;
+  for (let i = 0; i < Math.min(2, hookLines.length); i += 1) {
+    const line = hookLines[i];
+    const wrapped = wrapTextLines(ctx, line, maxW, 1);
+    for (const wLine of wrapped) {
+      const hasAccent = s.accentHighlight && wLine.includes(s.accentHighlight);
+      ctx.fillStyle = hasAccent || i === 1 ? theme.accent : "#FFFFFF";
+      ctx.fillText(wLine, padX, y);
+      y += 98;
+    }
+  }
+
+  // Surgical accent rule
+  y += 14;
+  ctx.fillStyle = theme.accent;
+  drawRoundedRect(ctx, padX, y, 108, 6, 3);
+  ctx.fill();
+  ctx.fillStyle = "rgba(226, 232, 240, 0.16)";
+  ctx.fillRect(padX + 108, y + 2, maxW - 108, 2);
+  y += 28;
+
+  // Compact article headline
+  ctx.font = `600 30px ${getFontStack("sans")}`;
+  ctx.fillStyle = "#E2E8F0";
+  const titleLines = wrapTextLines(ctx, cleanInlineText(deck.title), maxW, 2);
+  for (const line of titleLines) {
+    ctx.fillText(line, padX, y);
+    y += 42;
+  }
+
+  // Sub-tag pill (raised clamp to 1162 for clean breathing room below 2-line hook + 2-line title)
+  y = Math.min(y + 14, 1162);
+  drawPill(ctx, s.subTag, padX, y, {
+    bg: theme.accentSoft,
+    border: theme.accentBorder,
+    ink: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: 700,
+    padX: 24,
+    height: 52,
+    fontKind: "sans",
+  });
+  ctx.restore();
+}
+
 export async function renderSlideToBlob(
   deck: CardNewsDeck,
   slideIndex: number,
   themeId: CardNewsThemeId,
-  scale: CardExportScale = 1
+  scale: CardExportScale = 1,
+  options?: { preferStudioTexture?: boolean }
 ): Promise<Blob> {
   if (typeof document === "undefined") {
     throw new Error("Canvas PNG export is only available in browser environments.");
   }
 
-  const baseTheme = CARD_NEWS_THEMES[themeId] ?? CARD_NEWS_THEMES["fluted-glass"];
-  const pattern = getCardVisualPattern(deck.slug, baseTheme.id, deck.category);
-  const theme: CardNewsThemeSpec = {
-    ...baseTheme,
-    accent: pattern.accentColor,
-    accentSoft: pattern.accentSoft,
-    accentBorder: pattern.accentBorder,
-  };
+  const safeCoverUrl = options?.preferStudioTexture
+    ? null
+    : resolveSafeCoverImageUrl(deck.coverImageUrl);
+  const safeCoverAccent = resolveSafeCoverAccent(deck.coverAccentColor);
 
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
 
-  const studioImg = await loadStudioImage(theme.studioImage);
+  let customCoverImg: HTMLImageElement | null = null;
+  if (safeCoverUrl) {
+    try {
+      customCoverImg = await loadStudioImage(safeCoverUrl);
+    } catch {
+      customCoverImg = null;
+    }
+  }
+
+  const hasCustomCover = Boolean(customCoverImg);
+  const baseTheme = hasCustomCover
+    ? {
+        ...CARD_NEWS_THEMES["fluted-glass"],
+        bg: "#06070A",
+        surface: "rgba(8, 12, 24, 0.76)",
+        surfaceElevated: "rgba(10, 15, 30, 0.88)",
+        border: "rgba(226, 232, 240, 0.18)",
+        borderSubtle: "rgba(226, 232, 240, 0.12)",
+      }
+    : (CARD_NEWS_THEMES[themeId] ?? CARD_NEWS_THEMES["fluted-glass"]);
+  const pattern = getCardVisualPattern(deck.slug, baseTheme.id, deck.category);
+  const accentColor = hasCustomCover
+    ? (safeCoverAccent ?? pattern.accentColor)
+    : pattern.accentColor;
+  const theme: CardNewsThemeSpec = {
+    ...baseTheme,
+    accent: accentColor,
+    accentSoft: hasCustomCover
+      ? hexToRgba(accentColor, 0.16)
+      : pattern.accentSoft,
+    accentBorder: hasCustomCover
+      ? hexToRgba(accentColor, 0.48)
+      : pattern.accentBorder,
+  };
+
+  const studioImg = customCoverImg ?? (await loadStudioImage(theme.studioImage));
 
   const canvas = document.createElement("canvas");
   canvas.width = CARD_BASE_WIDTH * scale;
@@ -1035,7 +1188,11 @@ export async function renderSlideToBlob(
   ctx.scale(scale, scale);
 
   const clampedIdx = Math.max(0, Math.min(5, slideIndex));
-  drawBackdrop(ctx, studioImg, theme, pattern, clampedIdx === 0 || clampedIdx === 5);
+  if (hasCustomCover && customCoverImg) {
+    drawCustomCoverBackdrop(ctx, customCoverImg, clampedIdx === 0);
+  } else {
+    drawBackdrop(ctx, studioImg, theme, pattern, clampedIdx === 0 || clampedIdx === 5);
+  }
 
   const kickers = [
     deck.slides.slide01.kicker,
@@ -1049,7 +1206,11 @@ export async function renderSlideToBlob(
 
   switch (clampedIdx) {
     case 0:
-      drawSlide01(ctx, deck, theme);
+      if (hasCustomCover) {
+        drawSlide01CustomCover(ctx, deck, theme);
+      } else {
+        drawSlide01(ctx, deck, theme);
+      }
       break;
     case 1:
       drawSlide02(ctx, deck, theme);
@@ -1095,10 +1256,15 @@ export async function exportSlidePng(
   deck: CardNewsDeck,
   slideIndex: number,
   themeId: CardNewsThemeId,
-  scale: CardExportScale = 1
+  scale: CardExportScale = 1,
+  options?: { preferStudioTexture?: boolean }
 ): Promise<string> {
-  const blob = await renderSlideToBlob(deck, slideIndex, themeId, scale);
-  const filename = `${deck.slug}-slide-0${slideIndex + 1}-${themeId}.png`;
+  const blob = await renderSlideToBlob(deck, slideIndex, themeId, scale, options);
+  const modeTag =
+    !options?.preferStudioTexture && resolveSafeCoverImageUrl(deck.coverImageUrl)
+      ? "3d-cover"
+      : themeId;
+  const filename = `${deck.slug}-slide-0${slideIndex + 1}-${modeTag}.png`;
   triggerBlobDownload(blob, filename);
   return filename;
 }
@@ -1107,11 +1273,12 @@ export async function exportAllSlidesPng(
   deck: CardNewsDeck,
   themeId: CardNewsThemeId,
   scale: CardExportScale = 1,
-  onProgress?: (completed: number, total: number) => void
+  onProgress?: (completed: number, total: number) => void,
+  options?: { preferStudioTexture?: boolean }
 ): Promise<string[]> {
   const filenames: string[] = [];
   for (let i = 0; i < 6; i += 1) {
-    const filename = await exportSlidePng(deck, i, themeId, scale);
+    const filename = await exportSlidePng(deck, i, themeId, scale, options);
     filenames.push(filename);
     onProgress?.(i + 1, 6);
     // Gentle pause between multi-file downloads so browsers don't suppress consecutive triggers

@@ -42,6 +42,8 @@ next-env.d.ts
 # local pipeline scratch outputs
 /pipeline/tmp/
 /pipeline/*.tmp.json
+__pycache__/
+*.pyc
 
 # monetize-kit staging & Capacitor native outputs
 /.monetize-generated/

@@ -22,6 +22,8 @@ import {
   formatReelsScript,
   formatXPost,
   getCardVisualPattern,
+  resolveSafeCoverAccent,
+  resolveSafeCoverImageUrl,
   stripInlineBackticks,
   type CardNewsDeck,
   type CardNewsThemeId,
@@ -54,6 +56,15 @@ export function CardNewsDeckViewer({
   screen?: string;
   onThemeChange?: (theme: CardNewsThemeId) => void;
 }) {
+  const hasValidCover = Boolean(resolveSafeCoverImageUrl(deck.coverImageUrl));
+  const coverAccent = resolveSafeCoverAccent(deck.coverAccentColor) ?? "#38BDF8";
+  const [preferStudioForSlug, setPreferStudioForSlug] = useState<string | null>(
+    null
+  );
+  const usingCustomCover =
+    hasValidCover && preferStudioForSlug !== deck.slug;
+  const preferStudioTexture = !usingCustomCover;
+
   const [localThemeId, setLocalThemeId] = useState<CardNewsThemeId>(
     initialTheme ?? deck.defaultTheme ?? DEFAULT_CARD_NEWS_THEME
   );
@@ -106,8 +117,16 @@ export function CardNewsDeckViewer({
   }
 
   function handleSelectTheme(nextTheme: CardNewsThemeId) {
+    if (hasValidCover) {
+      setPreferStudioForSlug(deck.slug);
+    }
     setLocalThemeId(nextTheme);
     onThemeChange?.(nextTheme);
+    void getNativeShell().haptic("selection");
+  }
+
+  function handleSelectCustomCover() {
+    setPreferStudioForSlug(null);
     void getNativeShell().haptic("selection");
   }
 
@@ -175,7 +194,9 @@ export function CardNewsDeckViewer({
     setExportState({ kind: "single" });
     try {
       const { exportSlidePng } = await import("@/lib/card-news/canvas-export");
-      await exportSlidePng(deck, activeSlide, themeId, exportScale);
+      await exportSlidePng(deck, activeSlide, themeId, exportScale, {
+        preferStudioTexture,
+      });
       void getNativeShell().haptic("success");
       trackMonetizeEvent("core_action", {
         actionName: "download_card_png_single",
@@ -202,9 +223,15 @@ export function CardNewsDeckViewer({
     setExportState({ kind: "all", completed: 0, total: 6 });
     try {
       const { exportAllSlidesPng } = await import("@/lib/card-news/canvas-export");
-      await exportAllSlidesPng(deck, themeId, exportScale, (completed, total) => {
-        setExportState({ kind: "all", completed, total });
-      });
+      await exportAllSlidesPng(
+        deck,
+        themeId,
+        exportScale,
+        (completed, total) => {
+          setExportState({ kind: "all", completed, total });
+        },
+        { preferStudioTexture }
+      );
       void getNativeShell().haptic("success");
       trackMonetizeEvent("core_action", {
         actionName: "download_card_png_all",
@@ -271,6 +298,7 @@ export function CardNewsDeckViewer({
                     slideIndex={tab.index}
                     theme={theme}
                     pattern={pattern}
+                    preferStudioTexture={preferStudioTexture}
                     priority={tab.index === 0}
                   />
                 </div>
@@ -398,24 +426,51 @@ export function CardNewsDeckViewer({
             </p>
           </div>
 
-          {/* Inline Tactile Studio Texture Selector (Single crisp 4-col bar — zero 3+1 orphan wrap) */}
+          {/* Inline Tactile Studio Texture & 3D Cover Selector */}
           <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-5">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[var(--ink-primary)]">
                 스튜디오 질감
               </span>
               <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-                {theme.label} · {theme.tagline}
+                {usingCustomCover
+                  ? "3D 커버 · Blender Cycles Studio"
+                  : `${theme.label} · ${theme.tagline}`}
               </span>
             </div>
 
             <div
               role="radiogroup"
               aria-label="카드뉴스 테마 선택"
-              className="grid grid-cols-2 gap-1.5 rounded-xl bg-[var(--bg-subtle)] p-1 sm:grid-cols-4"
+              className={`grid grid-cols-2 gap-1.5 rounded-xl bg-[var(--bg-subtle)] p-1 ${
+                hasValidCover ? "sm:grid-cols-5" : "sm:grid-cols-4"
+              }`}
             >
+              {hasValidCover && (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={usingCustomCover}
+                  title="주제 맞춤 Blender 3D 커버"
+                  onClick={handleSelectCustomCover}
+                  className={`inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                    usingCustomCover
+                      ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs ring-1 ring-sky-500/35 dark:ring-sky-300/40"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/30"
+                    style={{
+                      background: `radial-gradient(circle at 30% 30%, ${coverAccent} 0%, #06070A 85%)`,
+                    }}
+                  />
+                  <span className="truncate">3D 커버</span>
+                </button>
+              )}
               {CARD_NEWS_THEME_LIST.map((preset) => {
-                const selected = preset.id === themeId;
+                const selected = !usingCustomCover && preset.id === themeId;
                 const compactLabel = preset.label
                   .replace(" 글래스", "")
                   .replace("글래스 ", "")

@@ -45,6 +45,8 @@ export default async function Image() {
       summary: truncateText(featured.oneLiner || featured.title, 66),
       footerLeft: "AI · 기술 트렌드 6장 카드뉴스 + 심층 브리핑",
       footerRight: featured.brand.handle,
+      coverImageUrl: featured.coverImageUrl,
+      accentColor: featured.coverAccentColor,
     });
   }
 
