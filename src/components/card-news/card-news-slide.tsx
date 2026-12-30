@@ -1,5 +1,11 @@
 import {
+  CARD_NEWS_THEMES,
+  COVER_HERO_SCRIM,
+  COVER_INNER_SCRIM,
   getCardVisualPattern,
+  hexToRgba,
+  resolveSafeCoverAccent,
+  resolveSafeCoverImageUrl,
   type CardNewsDeck,
   type CardNewsThemeSpec,
   type CardVisualPattern,
@@ -47,15 +53,40 @@ export function CardNewsSlide({
 }) {
   const pattern =
     providedPattern ?? getCardVisualPattern(deck.slug, theme.id, deck.category);
+  const safeCoverUrl = resolveSafeCoverImageUrl(deck.coverImageUrl);
+  const safeCoverAccent = resolveSafeCoverAccent(deck.coverAccentColor);
+  const hasCustomCover = Boolean(safeCoverUrl);
+
+  const baseTheme = hasCustomCover
+    ? {
+        ...CARD_NEWS_THEMES["fluted-glass"],
+        bg: "#06070A",
+        surface: "rgba(8, 12, 24, 0.72)",
+        surfaceElevated: "rgba(10, 15, 30, 0.84)",
+        border: "rgba(226, 232, 240, 0.18)",
+        borderSubtle: "rgba(226, 232, 240, 0.12)",
+      }
+    : theme;
+  const resolvedAccent = hasCustomCover
+    ? (safeCoverAccent ?? pattern.accentColor)
+    : pattern.accentColor;
+
   const resolvedTheme: CardNewsThemeSpec = {
-    ...theme,
-    accent: pattern.accentColor,
-    accentSoft: pattern.accentSoft,
-    accentBorder: pattern.accentBorder,
+    ...baseTheme,
+    accent: resolvedAccent,
+    accentSoft: hasCustomCover
+      ? hexToRgba(resolvedAccent, 0.16)
+      : pattern.accentSoft,
+    accentBorder: hasCustomCover
+      ? hexToRgba(resolvedAccent, 0.48)
+      : pattern.accentBorder,
   };
   const kicker = getSlideKicker(deck, slideIndex);
-  const scrim =
-    slideIndex === 0
+  const scrim = hasCustomCover
+    ? slideIndex === 0
+      ? COVER_HERO_SCRIM
+      : COVER_INNER_SCRIM
+    : slideIndex === 0
       ? resolvedTheme.coverScrim
       : slideIndex === 5
         ? resolvedTheme.closerScrim
@@ -86,11 +117,13 @@ export function CardNewsSlide({
         color: resolvedTheme.textPrimary,
       }}
     >
-      {/* Per-card unique generative studio glass & procedural optical pattern */}
+      {/* Per-card bespoke Blender 3D cover or generative studio glass pattern */}
       <CardPatternBackdrop
         theme={resolvedTheme}
         pattern={pattern}
         scrim={scrim}
+        coverImageUrl={safeCoverUrl}
+        coverMode={slideIndex === 0 ? "hero" : "inner"}
         priority={priority}
       />
 
@@ -123,6 +156,7 @@ export function CardNewsSlide({
               deck={deck}
               theme={resolvedTheme}
               elevatedGlassStyle={elevatedGlassStyle}
+              hasCustomCover={hasCustomCover}
             />
           )}
           {slideIndex === 1 && (
@@ -207,16 +241,92 @@ function Slide01Body({
   deck,
   theme,
   elevatedGlassStyle,
+  hasCustomCover = false,
 }: {
   deck: CardNewsDeck;
   theme: CardNewsThemeSpec;
   elevatedGlassStyle: React.CSSProperties;
+  hasCustomCover?: boolean;
 }) {
   const s = deck.slides.slide01;
   const hookLines = s.powerHook
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
+
+  if (hasCustomCover) {
+    return (
+      <div className="mt-auto flex flex-col justify-end gap-3 pt-32 sm:pt-44">
+        <p
+          className="text-xs font-semibold sm:text-sm"
+          style={{
+            color: "#E2E8F0",
+            textShadow: "0 1px 12px rgba(4, 6, 11, 0.95)",
+          }}
+        >
+          {s.leadIn}
+        </p>
+
+        <h3
+          className="font-display text-[30px] font-extrabold leading-[1.12] tracking-[-0.032em] sm:text-[40px]"
+          style={{ textShadow: "0 2px 18px rgba(0, 0, 0, 0.72)" }}
+        >
+          {hookLines.map((line, idx) => {
+            const isHighlighted =
+              idx === 1 || (s.accentHighlight && line.includes(s.accentHighlight));
+            return (
+              <span
+                key={idx}
+                className="block"
+                style={{
+                  color: isHighlighted ? theme.accent : "#FFFFFF",
+                }}
+              >
+                {line}
+              </span>
+            );
+          })}
+        </h3>
+
+        <div className="flex items-center">
+          <span
+            className="h-[2.5px] w-12 shrink-0 rounded-full"
+            style={{ backgroundColor: theme.accent }}
+          />
+          <span
+            className="h-px flex-1"
+            style={{ backgroundColor: "rgba(226, 232, 240, 0.16)" }}
+          />
+        </div>
+
+        <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-200 sm:text-sm">
+          {cleanCardCopy(deck.title)}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span
+            className="inline-flex rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md sm:text-xs"
+            style={{
+              backgroundColor: theme.accentSoft,
+              borderColor: theme.accentBorder,
+              color: "#FFFFFF",
+            }}
+          >
+            {s.subTag}
+          </span>
+          <span
+            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[11px] font-extrabold sm:text-xs"
+            style={{
+              background: theme.ctaGradient ?? theme.ctaBg,
+              color: theme.ctaInk,
+            }}
+          >
+            {s.swipeCue}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full flex-col justify-between gap-4">

@@ -30,10 +30,46 @@ import {
   type GridModeOption,
 } from "./grid-layout";
 import {
+  isValidCoverAccentColor,
+  isValidCoverImageUrl,
+} from "@/lib/media-validation.mjs";
+import {
   getCardVisualPattern,
   hashSlugToUint32,
   type CardVisualPattern,
 } from "./visual-pattern";
+
+export const COVER_HERO_SCRIM =
+  "linear-gradient(180deg, rgba(5, 7, 12, 0.58) 0%, rgba(5, 7, 12, 0.04) 22%, rgba(5, 7, 12, 0.00) 48%, rgba(5, 7, 12, 0.78) 68%, rgba(4, 6, 11, 0.95) 84%, rgba(4, 6, 11, 0.98) 100%)";
+
+export const COVER_SPREAD_SCRIM =
+  "linear-gradient(108deg, rgba(4, 6, 11, 0.92) 0%, rgba(5, 7, 12, 0.64) 44%, rgba(4, 6, 11, 0.84) 100%)";
+
+export const COVER_INNER_SCRIM =
+  "linear-gradient(180deg, rgba(4, 6, 11, 0.82) 0%, rgba(5, 8, 15, 0.74) 50%, rgba(4, 6, 11, 0.88) 100%)";
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "");
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) {
+    return `rgba(125, 211, 252, ${alpha})`;
+  }
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export function resolveSafeCoverImageUrl(
+  url: string | null | undefined
+): string | null {
+  return isValidCoverImageUrl(url) ? url : null;
+}
+
+export function resolveSafeCoverAccent(
+  color: string | null | undefined
+): string | null {
+  return isValidCoverAccentColor(color) ? color.toUpperCase() : null;
+}
 
 export function assignGridCardStyles(
   decks: readonly GridDeckLike[],
@@ -219,6 +255,8 @@ export interface CardNewsDeck {
   crossSourceCount: number;
   primarySource: SourcePlatform;
   primaryUrl: string;
+  coverImageUrl?: string | null;
+  coverAccentColor?: string | null;
   publishedAt: string | null;
   defaultTheme: CardNewsThemeId;
   brand: {
@@ -258,7 +296,10 @@ export type CardNewsInputItem = Pick<
   | "publishedAt"
   | "editionDate"
   | "briefingSlug"
->;
+> & {
+  coverImageUrl?: string | null;
+  coverAccentColor?: string | null;
+};
 
 interface RawContentConfig {
   app?: { name?: string; webUrl?: string };
@@ -331,6 +372,8 @@ export function buildCardNewsDeck(
     crossSourceCount: item.crossSourceCount,
     primarySource: item.primarySource,
     primaryUrl: item.primaryUrl,
+    coverImageUrl: resolveSafeCoverImageUrl(item.coverImageUrl),
+    coverAccentColor: resolveSafeCoverAccent(item.coverAccentColor),
     publishedAt: item.publishedAt ?? null,
     defaultTheme,
     brand: {

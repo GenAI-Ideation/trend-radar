@@ -90,6 +90,8 @@ export const trendItems = pgTable(
     primarySource: text("primary_source").$type<SourcePlatform>().notNull(),
     primaryUrl: text("primary_url").notNull(),
     sources: jsonb("sources").$type<TrendSourceLink[]>().notNull().default([]),
+    coverImageUrl: text("cover_image_url"),
+    coverAccentColor: text("cover_accent_color"),
     status: text("status").$type<TrendItemStatus>().notNull().default("draft"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -183,10 +185,21 @@ export const deliveryLogs = pgTable(
   ]
 );
 
+export const trendMedia = pgTable("trend_media", {
+  slug: text("slug").primaryKey(),
+  contentType: text("content_type").notNull(),
+  sha256: text("sha256").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  dataBase64: text("data_base64").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export type BriefingRecord = typeof briefings.$inferSelect;
 export type NewBriefingRecord = typeof briefings.$inferInsert;
 export type TrendItemRecord = typeof trendItems.$inferSelect;
 export type NewTrendItemRecord = typeof trendItems.$inferInsert;
+export type TrendMediaRecord = typeof trendMedia.$inferSelect;
+export type NewTrendMediaRecord = typeof trendMedia.$inferInsert;
 export type IngestRunRecord = typeof ingestRuns.$inferSelect;
 export type SubscriberRecord = typeof subscribers.$inferSelect;
 export type DeliveryLogRecord = typeof deliveryLogs.$inferSelect;

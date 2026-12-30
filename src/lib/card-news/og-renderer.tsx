@@ -1,6 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { getTrendMedia } from "@/lib/media-storage";
+import {
+  extractMediaSlugFromCoverUrl,
+  isValidCoverAccentColor,
+} from "@/lib/media-validation.mjs";
 
 export const OG_IMAGE_SIZE = {
   width: 1200,
@@ -60,12 +65,50 @@ export interface FlutedOgCardProps {
   summary: string;
   footerLeft: string;
   footerRight: string;
+  coverImageUrl?: string | null;
+  accentColor?: string | null;
+}
+
+async function resolveOgBackgroundSrc(
+  coverImageUrl: string | null | undefined,
+  fallbackSrc: string
+): Promise<{ src: string; isCustomCover: boolean }> {
+  const mediaSlug = extractMediaSlugFromCoverUrl(coverImageUrl);
+  if (!mediaSlug) {
+    return { src: fallbackSrc, isCustomCover: false };
+  }
+  try {
+    const media = await getTrendMedia(mediaSlug);
+    // Satori reliably supports PNG & JPEG; WebP support is also compiled into @vercel/og
+    if (
+      media &&
+      (media.contentType === "image/png" ||
+        media.contentType === "image/jpeg" ||
+        media.contentType === "image/webp")
+    ) {
+      const b64 = Buffer.from(media.bytes).toString("base64");
+      return {
+        src: `data:${media.contentType};base64,${b64}`,
+        isCustomCover: true,
+      };
+    }
+  } catch (error) {
+    console.warn(`[og-renderer] Failed to load topic cover ${mediaSlug}:`, error);
+  }
+  return { src: fallbackSrc, isCustomCover: false };
 }
 
 export async function renderFlutedGlassOgImage(
   props: FlutedOgCardProps
 ): Promise<ImageResponse> {
   const { flutedBgSrc, fontBold, fontMedium } = await loadOgAssets();
+  const { src: bgSrc, isCustomCover } = await resolveOgBackgroundSrc(
+    props.coverImageUrl,
+    flutedBgSrc
+  );
+  const accentHex = isValidCoverAccentColor(props.accentColor)
+    ? props.accentColor
+    : "#7DD3FC";
   const cleanInline = (s: string) => s.replace(/`+([^`]+)`+/g, "$1").replace(/`/g, "").trim();
   const lines = props.headlineLines
     .map((line) => cleanInline(line))
@@ -82,16 +125,16 @@ export async function renderFlutedGlassOgImage(
           height: "630px",
           display: "flex",
           position: "relative",
-          backgroundColor: "#070E24",
+          backgroundColor: isCustomCover ? "#06070A" : "#070E24",
           fontFamily: "Pretendard",
           color: "#FFFFFF",
           overflow: "hidden",
         }}
       >
-        {/* Full-bleed Fluted Glass Studio Artwork */}
+        {/* Full-bleed Topic 3D Artwork or Fluted Glass Studio Backdrop */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={flutedBgSrc}
+          src={bgSrc}
           alt=""
           width={1200}
           height={630}
@@ -102,10 +145,11 @@ export async function renderFlutedGlassOgImage(
             width: "1200px",
             height: "630px",
             objectFit: "cover",
+            objectPosition: isCustomCover ? "center 28%" : "center center",
           }}
         />
 
-        {/* Deep Sapphire Readability Scrim */}
+        {/* Deep Readability Scrim */}
         <div
           style={{
             position: "absolute",
@@ -114,8 +158,9 @@ export async function renderFlutedGlassOgImage(
             right: 0,
             bottom: 0,
             display: "flex",
-            background:
-              "linear-gradient(135deg, rgba(6, 12, 32, 0.88) 0%, rgba(7, 14, 38, 0.68) 52%, rgba(6, 12, 32, 0.86) 100%)",
+            background: isCustomCover
+              ? "linear-gradient(125deg, rgba(5, 7, 12, 0.90) 0%, rgba(5, 7, 12, 0.72) 55%, rgba(5, 7, 12, 0.86) 100%)"
+              : "linear-gradient(135deg, rgba(6, 12, 32, 0.88) 0%, rgba(7, 14, 38, 0.68) 52%, rgba(6, 12, 32, 0.86) 100%)",
           }}
         />
 
@@ -149,7 +194,7 @@ export async function renderFlutedGlassOgImage(
                   borderRadius: "999px",
                   backgroundColor: "rgba(9, 18, 44, 0.72)",
                   border: "1.5px solid rgba(191, 219, 254, 0.34)",
-                  color: "#7DD3FC",
+                  color: accentHex,
                   fontSize: "19px",
                   fontWeight: 700,
                 }}
@@ -203,41 +248,41 @@ export async function renderFlutedGlassOgImage(
               border: "1.5px solid rgba(191, 219, 254, 0.32)",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                fontSize: "24px",
-                fontWeight: 500,
-                color: "#7DD3FC",
-                marginBottom: "14px",
-              }}
-            >
-              {cleanLeadIn}
-            </div>
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: "24px",
+                  fontWeight: 500,
+                  color: accentHex,
+                  marginBottom: "14px",
+                }}
+              >
+                {cleanLeadIn}
+              </div>
 
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "4px",
-              }}
-            >
-              {lines.map((line, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    fontSize: lines.length === 1 ? "56px" : "52px",
-                    fontWeight: 700,
-                    lineHeight: 1.18,
-                    letterSpacing: "-0.025em",
-                    color: idx === 1 ? "#7DD3FC" : "#FFFFFF",
-                  }}
-                >
-                  {line}
-                </div>
-              ))}
-            </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "4px",
+                }}
+              >
+                {lines.map((line, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: "flex",
+                      fontSize: lines.length === 1 ? "56px" : "52px",
+                      fontWeight: 700,
+                      lineHeight: 1.18,
+                      letterSpacing: "-0.025em",
+                      color: idx === 1 ? accentHex : "#FFFFFF",
+                    }}
+                  >
+                    {line}
+                  </div>
+                ))}
+              </div>
 
             <div
               style={{
@@ -293,7 +338,7 @@ export async function renderFlutedGlassOgImage(
                 display: "flex",
                 fontSize: "20px",
                 fontWeight: 700,
-                color: "#7DD3FC",
+                color: accentHex,
               }}
             >
               {props.footerRight}

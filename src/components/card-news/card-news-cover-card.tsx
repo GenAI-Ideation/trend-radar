@@ -6,8 +6,13 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import {
   CARD_NEWS_THEMES,
+  COVER_HERO_SCRIM,
+  COVER_SPREAD_SCRIM,
   DEFAULT_CARD_NEWS_THEME,
   getCardVisualPattern,
+  hexToRgba,
+  resolveSafeCoverAccent,
+  resolveSafeCoverImageUrl,
   stripInlineBackticks,
   type CardCoverTemplateId,
   type CardNewsDeck,
@@ -102,23 +107,38 @@ export function CardNewsCoverCard({
     "트렌드 중요도 지수";
   const isScoreFallback = /^\d+점$/.test(primaryStat.trim());
 
-  const accent = pattern.accentColor;
-  const accentBorder = pattern.accentBorder;
-  const textPrimary = theme.isDark ? "#FFFFFF" : "#0B1220";
-  const textSecondary = theme.isDark ? "#E2EEFF" : "#1E293B";
-  const textMuted = theme.isDark ? "#B7CBE6" : "#475569";
-  const dockBg = theme.isDark
-    ? theme.id === "liquid-chrome"
-      ? "rgba(13, 10, 28, 0.78)"
-      : "rgba(7, 15, 38, 0.78)"
-    : "rgba(255, 255, 255, 0.86)";
-  const dockBorder = theme.isDark
-    ? "rgba(226, 232, 240, 0.18)"
+  const safeCoverUrl = resolveSafeCoverImageUrl(deck.coverImageUrl);
+  const safeCoverAccent = resolveSafeCoverAccent(deck.coverAccentColor);
+  const hasCustomCover = Boolean(safeCoverUrl);
+  const effectiveDark = hasCustomCover ? true : theme.isDark;
+
+  const accent = hasCustomCover
+    ? (safeCoverAccent ?? pattern.accentColor)
+    : pattern.accentColor;
+  const accentBorder = hasCustomCover
+    ? hexToRgba(accent, 0.45)
+    : pattern.accentBorder;
+  const textPrimary = effectiveDark ? "#FFFFFF" : "#0B1220";
+  const textSecondary = effectiveDark ? "#E2EEFF" : "#1E293B";
+  const textMuted = effectiveDark ? "#B7CBE6" : "#475569";
+  const dockBg = hasCustomCover
+    ? "rgba(6, 9, 18, 0.72)"
+    : theme.isDark
+      ? theme.id === "liquid-chrome"
+        ? "rgba(13, 10, 28, 0.78)"
+        : "rgba(7, 15, 38, 0.78)"
+      : "rgba(255, 255, 255, 0.86)";
+  const dockBorder = effectiveDark
+    ? "rgba(226, 232, 240, 0.16)"
     : "rgba(11, 18, 32, 0.11)";
-  const hairline = theme.isDark
-    ? "rgba(226, 232, 240, 0.18)"
+  const hairline = effectiveDark
+    ? "rgba(226, 232, 240, 0.16)"
     : "rgba(11, 18, 32, 0.12)";
-  const scrim = resolveCoverScrim(theme.isDark, templateId, isSpread);
+  const scrim = hasCustomCover
+    ? isSpread
+      ? COVER_SPREAD_SCRIM
+      : COVER_HERO_SCRIM
+    : resolveCoverScrim(theme.isDark, templateId, isSpread);
   const sourceLabel = `${source.shortLabel}${
     deck.crossSourceCount >= 2 ? ` · ${deck.crossSourceCount}채널` : ""
   }`;
@@ -179,18 +199,25 @@ export function CardNewsCoverCard({
       tabIndex={0}
       aria-label={`${cleanTitle} — 6장 카드뉴스 열기`}
       data-card-theme={theme.id}
-      data-card-template={isSpread ? "feature-spread" : templateId}
+      data-card-template={
+        isSpread
+          ? "feature-spread"
+          : hasCustomCover
+            ? "blender-editorial"
+            : templateId
+      }
       data-card-palette={pattern.paletteName}
+      data-has-cover={hasCustomCover ? "true" : "false"}
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
       className="cover-elevation group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] border hover:-translate-y-1 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-void)]"
       style={{
-        backgroundColor: theme.bg,
+        backgroundColor: hasCustomCover ? "#06070A" : theme.bg,
         borderColor: dockBorder,
         color: textPrimary,
       }}
     >
-      {/* Full-bleed Studio Glass Stage */}
+      {/* Full-bleed Studio Glass or Bespoke Blender 3D Stage */}
       <div
         className={`relative w-full overflow-hidden ${
           isSpread
@@ -202,8 +229,113 @@ export function CardNewsCoverCard({
           theme={theme}
           pattern={pattern}
           scrim={scrim}
+          coverImageUrl={safeCoverUrl}
+          coverMode="hero"
           hoverZoom
         />
+
+        {/* BESPOKE BLENDER 3D EDITORIAL COVER (Upper-60% hero sculpture + crisp dark bottom-35% typography) */}
+        {!isSpread && hasCustomCover && (
+          <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
+            <div className="flex items-center justify-between gap-2">
+              <div
+                className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md"
+                style={{
+                  backgroundColor: "rgba(6, 9, 18, 0.64)",
+                  borderColor: "rgba(255, 255, 255, 0.14)",
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor: accent,
+                    boxShadow: `0 0 8px ${accent}`,
+                  }}
+                />
+                <span style={{ color: "#F8FAFC" }}>
+                  {cat?.label ?? deck.category}
+                </span>
+                <span style={{ color: "rgba(203, 213, 225, 0.45)" }}>·</span>
+                <span style={{ color: accent }}>{signal.label}</span>
+                <span style={{ color: "rgba(203, 213, 225, 0.45)" }}>·</span>
+                <span
+                  className="font-mono tabular-nums"
+                  style={{ color: "#E2E8F0" }}
+                >
+                  {deck.importanceScore}
+                </span>
+              </div>
+
+              <span
+                className="font-mono text-[10.5px] font-bold tabular-nums"
+                style={{ color: accent }}
+              >
+                01 / 06
+              </span>
+            </div>
+
+            <div className="mt-auto space-y-2.5 pt-16">
+              <p
+                className="line-clamp-1 text-[11.5px] font-semibold"
+                style={{
+                  color: "#E2E8F0",
+                  textShadow: "0 1px 12px rgba(4, 6, 11, 0.95)",
+                }}
+              >
+                {stripInlineBackticks(deck.slides.slide01.leadIn)}
+              </p>
+
+              <h3
+                className="font-display text-[25px] font-extrabold leading-[1.13] tracking-[-0.032em] sm:text-[27px]"
+                style={{ textShadow: "0 2px 16px rgba(0, 0, 0, 0.72)" }}
+              >
+                {hookLines.map((line, idx) => (
+                  <span
+                    key={idx}
+                    className="block"
+                    style={{
+                      color: idx === 1 ? accent : "#FFFFFF",
+                    }}
+                  >
+                    {line}
+                  </span>
+                ))}
+              </h3>
+
+              <div className="flex items-center pt-0.5">
+                <span
+                  className="h-[2px] w-10 shrink-0 rounded-full"
+                  style={{ backgroundColor: accent }}
+                />
+                <span
+                  className="h-px flex-1"
+                  style={{ backgroundColor: hairline }}
+                />
+              </div>
+
+              <p
+                className="line-clamp-2 text-[12.5px] font-medium leading-snug"
+                style={{ color: "#CBD5E1" }}
+              >
+                {cleanTitle}
+              </p>
+
+              <div
+                className="flex items-center justify-between gap-2 border-t pt-2 text-[11px]"
+                style={{ borderColor: "rgba(226, 232, 240, 0.12)" }}
+              >
+                <span
+                  className="truncate font-mono font-medium"
+                  style={{ color: "#94A3B8" }}
+                >
+                  {sourceLabel}
+                </span>
+                {renderHoverCue()}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* FEATURE SPREAD (2-Column Editorial Lead Spread on Desktop/Tablet) */}
         {isSpread && (
@@ -339,7 +471,7 @@ export function CardNewsCoverCard({
         )}
 
         {/* TEMPLATE A: HERO-HOOK (Clean Magazine Cover — Zero stacked pills, Zero widget bar) */}
-        {!isSpread && templateId === "hero-hook" && (
+        {!isSpread && !hasCustomCover && templateId === "hero-hook" && (
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <div className="flex items-center gap-1.5">
@@ -415,7 +547,7 @@ export function CardNewsCoverCard({
         )}
 
         {/* TEMPLATE B: EDITORIAL-POSTER (Airy Full-Bleed Glass Poster) */}
-        {!isSpread && templateId === "editorial-poster" && (
+        {!isSpread && !hasCustomCover && templateId === "editorial-poster" && (
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 text-[11px] font-semibold">
@@ -490,7 +622,7 @@ export function CardNewsCoverCard({
         )}
 
         {/* TEMPLATE C: STAT-SPOTLIGHT (Oversized Tabular Metric Lens, Natural Korean Labels) */}
-        {!isSpread && templateId === "stat-spotlight" && (
+        {!isSpread && !hasCustomCover && templateId === "stat-spotlight" && (
           <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
               <span style={{ color: textPrimary }}>
@@ -571,7 +703,7 @@ export function CardNewsCoverCard({
         )}
 
         {/* TEMPLATE D: SPLIT-EDITORIAL (Swiss Index + Top Hairline Rule — Zero Side-Stripe Bar) */}
-        {!isSpread && templateId === "split-editorial" && (
+        {!isSpread && !hasCustomCover && templateId === "split-editorial" && (
           <div className="relative z-10 flex h-full flex-col justify-between break-keep">
             <div
               className="flex items-center justify-between gap-2 border-b px-5 py-3.5 text-[11px] font-semibold"
