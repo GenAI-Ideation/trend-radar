@@ -1,4 +1,4 @@
-import { Clock, Cpu, Globe, Layers, Orbit } from "lucide-react";
+import { Clock, Cpu, Globe, Layers } from "lucide-react";
 
 const SCHEDULE_SLOTS = [
   { time: "매시 정각", name: "기술 브리핑", desc: "원문과 커뮤니티 토론을 읽고 새로 확인한 소식을 발행합니다." },
@@ -14,13 +14,12 @@ export function EmptyEditionState({ dbConfigured }: { dbConfigured: boolean }) {
           className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-amber-400"
         />
 
-        <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3.5 py-1 font-mono text-xs font-semibold tracking-wider text-cyan-700 dark:border-cyan-400/35 dark:text-cyan-300">
-          <Orbit className="h-3.5 w-3.5 animate-spin" style={{ animationDuration: "8s" }} />
-          <span>OBSERVATORY STANDBY · AWAITING FIRST TRANSMISSION</span>
-        </div>
+        <p className="font-mono text-xs font-semibold tracking-wider text-sky-700 dark:text-sky-300">
+          수신 대기 · 첫 브리핑 준비 중
+        </p>
 
-        <h1 className="mt-5 break-keep bg-gradient-to-br from-[var(--ink-primary)] to-cyan-600 bg-clip-text text-2xl font-bold tracking-tight text-transparent sm:text-4xl dark:to-cyan-200">
-          첫 번째 로컬 에이전트 브리핑 수신 대기 중
+        <h1 className="mt-4 break-keep font-display text-2xl font-extrabold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-4xl">
+          첫 번째 브리핑 수신 대기 중
         </h1>
 
         <p className="mt-3 max-w-2xl break-keep text-base leading-relaxed text-[var(--ink-secondary)]">

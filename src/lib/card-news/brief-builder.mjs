@@ -1532,17 +1532,17 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
     {
       num: "01",
       title: "원문 확인",
-      metric: `${importancePct} PTS`,
+      metric: `${importancePct}점`,
     },
     {
       num: "02",
       title: "반론 대조",
-      metric: `${Math.max(1, Number(item.crossSourceCount) || 1)} SRC`,
+      metric: `${Math.max(1, Number(item.crossSourceCount) || 1)}채널`,
     },
     {
       num: "03",
       title: "기준 적용",
-      metric: "03 MIN",
+      metric: "3분 요약",
     },
   ];
 
@@ -1555,7 +1555,7 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
 
   const slides = enforceSlideWordBudgets({
     slide01: {
-      kicker: `TREND RADAR // ${categoryMeta.en}`,
+      kicker: `${categoryMeta.ko}`,
       leadIn,
       powerHook,
       accentHighlight,
@@ -1564,48 +1564,48 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
       swipeCue: "밀어서 핵심 확인 →",
     },
     slide02: {
-      kicker: "02 // BEFORE vs AFTER",
+      kicker: "02 · 기존 인식 vs 실제 검증",
       leadIn: "표면 보도와 실제 구조",
       title: `${subject} 핵심 대조`,
       before: {
-        label: "BEFORE // 표면 수용",
-        uiTitle: "HEADLINE · 단일 시점",
+        label: "기존 인식",
+        uiTitle: "표면 보도 · 단일 시점",
         uiLines: beforeUiLines,
         points: beforePoints,
       },
       after: {
-        label: "AFTER // 교차 검증",
-        uiTitle: "TREND RADAR · 실측",
+        label: "실제 검증",
+        uiTitle: "교차 실측 · 원문 대조",
         uiLines: afterUiLines,
         points: afterPoints,
       },
       footer: "숫자보다 전제 조건 확인",
     },
     slide03: {
-      kicker: "03 // CORE BREAKDOWN",
+      kicker: "03 · 핵심 쟁점",
       leadIn: "놓치면 손해인 4가지",
       title: "핵심 쟁점 요약",
       items: breakdownItems.slice(0, 4),
       cliffhangerFooter: "다음: 실무 대응 3원칙 →",
     },
     slide04: {
-      kicker: "04 // ACTIONABLE FORMULA",
+      kicker: "04 · 적용 원칙",
       leadIn: "현업 판단 체크 기준",
       title: "실전 적용 3원칙",
       bands: [
-        { step: "RULE 01", label: rule1Label, formula: rule1Formula, diagram: "funnel" },
-        { step: "RULE 02", label: rule2Label, formula: rule2Formula, diagram: "split" },
-        { step: "RULE 03", label: rule3Label, formula: rule3Formula, diagram: "nodes" },
+        { step: "원칙 01", label: rule1Label, formula: rule1Formula, diagram: "funnel" },
+        { step: "원칙 02", label: rule2Label, formula: rule2Formula, diagram: "split" },
+        { step: "원칙 03", label: rule3Label, formula: rule3Formula, diagram: "nodes" },
       ],
-      lockRule: "LOCK // 원문 검증 후 적용",
+      lockRule: "핵심 기준 · 원문 검증 후 적용",
     },
     slide05: {
-      kicker: "05 // SIGNAL TELEMETRY",
+      kicker: "05 · 시그널 지표",
       leadIn: "데이터로 본 파급력",
       title: "시그널 점수 리포트",
       steps: slide05Steps,
       hud: {
-        label: "TREND RADAR TELEMETRY",
+        label: "시그널 지표",
         primaryStat: primaryHud.stat,
         primaryUnit: primaryHud.unit,
         bars: [
@@ -1618,7 +1618,7 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
       footer: "교차 검증 시그널 지표",
     },
     slide06: {
-      kicker: "06 // SAVE & EXECUTE",
+      kicker: "06 · 실행 체크",
       leadIn: "팀 공유 전 3줄 확인",
       title: "실전 적용\n3줄 체크",
       accentHighlight: "3줄 체크",

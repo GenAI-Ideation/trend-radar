@@ -34,9 +34,9 @@ function getFontStack(kind: "sans" | "display" | "mono"): string {
     return '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
   }
   if (kind === "display") {
-    return '"Space Grotesk", "Noto Sans KR", "Pretendard", -apple-system, sans-serif';
+    return '"Space Grotesk", "Noto Sans KR", "Pretendard", "IBM Plex Sans KR", -apple-system, sans-serif';
   }
-  return '"Noto Sans KR", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif';
+  return '"IBM Plex Sans KR", "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif';
 }
 
 function drawRoundedRect(

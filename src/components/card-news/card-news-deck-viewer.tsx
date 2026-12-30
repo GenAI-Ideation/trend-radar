@@ -13,8 +13,6 @@ import {
   Film,
   Layers,
   Loader2,
-  Palette,
-  Sparkles,
 } from "lucide-react";
 import {
   CARD_NEWS_THEMES,
@@ -32,9 +30,16 @@ import type { CardExportScale } from "@/lib/card-news/canvas-export";
 import { CATEGORY_META, SIGNAL_META } from "@/lib/constants";
 import { getNativeShell, trackMonetizeEvent } from "@/lib/monetize";
 import { NativeShareButton } from "@/components/monetize/native-share-button";
+import { useToast } from "@/components/ui/toast-provider";
 import { CardNewsSlide, SLIDE_TABS } from "./card-news-slide";
 
 type CopyKind = "instagram" | "x" | "reels";
+
+const COPY_TOAST_LABELS: Record<CopyKind, string> = {
+  instagram: "인스타·스레드 캡션을 복사했습니다",
+  x: "X 포스트를 클립보드에 복사했습니다",
+  reels: "30초 릴스 대본을 복사했습니다",
+};
 
 export function CardNewsDeckViewer({
   deck,
@@ -58,10 +63,9 @@ export function CardNewsDeckViewer({
     | { kind: "idle" }
     | { kind: "single" }
     | { kind: "all"; completed: number; total: number }
-    | { kind: "done"; message: string }
-    | { kind: "error"; message: string }
   >({ kind: "idle" });
   const [copiedKind, setCopiedKind] = useState<CopyKind | null>(null);
+  const { pushToast } = useToast();
 
   const trackRef = useRef<HTMLDivElement | null>(null);
 
@@ -116,17 +120,31 @@ export function CardNewsDeckViewer({
           : formatReelsScript(deck);
 
     try {
+      let copied = false;
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch {
+          copied = false;
+        }
+      }
+      if (!copied) {
         const ta = document.createElement("textarea");
         ta.value = text;
+        ta.setAttribute("readonly", "");
         ta.style.position = "fixed";
+        ta.style.top = "-9999px";
         ta.style.opacity = "0";
         document.body.appendChild(ta);
+        ta.focus();
         ta.select();
-        document.execCommand("copy");
+        copied = document.execCommand("copy");
         document.body.removeChild(ta);
+      }
+
+      if (!copied) {
+        throw new Error("copy_failed");
       }
 
       setCopiedKind(kind);
@@ -135,11 +153,20 @@ export function CardNewsDeckViewer({
         actionName: `copy_${kind}_caption`,
         screen,
       });
+      pushToast({
+        title: COPY_TOAST_LABELS[kind],
+        description: cleanTitle.slice(0, 46),
+        tone: "success",
+      });
       window.setTimeout(() => {
         setCopiedKind((prev) => (prev === kind ? null : prev));
       }, 2200);
     } catch {
-      setExportState({ kind: "error", message: "클립보드 복사에 실패했습니다." });
+      pushToast({
+        title: "클립보드 복사에 실패했습니다",
+        description: "브라우저 권한을 확인해 주세요.",
+        tone: "error",
+      });
     }
   }
 
@@ -155,15 +182,17 @@ export function CardNewsDeckViewer({
         screen,
         value: exportScale,
       });
-      setExportState({
-        kind: "done",
-        message: `슬라이드 0${activeSlide + 1} PNG 저장 완료 (${exportScale === 2 ? "2160×2700" : "1080×1350"})`,
+      pushToast({
+        title: `슬라이드 0${activeSlide + 1} PNG 저장 완료`,
+        description: exportScale === 2 ? "2160×2700 고해상도 (2x)" : "1080×1350 표준 (1x)",
+        tone: "success",
       });
-      window.setTimeout(() => setExportState({ kind: "idle" }), 3200);
+      setExportState({ kind: "idle" });
     } catch {
-      setExportState({
-        kind: "error",
-        message: "이미지 저장 중 오류가 발생했습니다.",
+      setExportState({ kind: "idle" });
+      pushToast({
+        title: "이미지 저장 중 오류가 발생했습니다",
+        tone: "error",
       });
     }
   }
@@ -182,24 +211,27 @@ export function CardNewsDeckViewer({
         screen,
         value: exportScale,
       });
-      setExportState({
-        kind: "done",
-        message: `카드뉴스 6장 전체 PNG 저장 완료 (${exportScale === 2 ? "2160×2700" : "1080×1350"})`,
+      pushToast({
+        title: "카드뉴스 6장 전체 PNG 저장 완료",
+        description: exportScale === 2 ? "2160×2700 고해상도 (2x)" : "1080×1350 표준 (1x)",
+        tone: "success",
       });
-      window.setTimeout(() => setExportState({ kind: "idle" }), 3600);
+      setExportState({ kind: "idle" });
     } catch {
-      setExportState({
-        kind: "error",
-        message: "전체 이미지 저장 중 오류가 발생했습니다.",
+      setExportState({ kind: "idle" });
+      pushToast({
+        title: "전체 이미지 저장 중 오류가 발생했습니다",
+        tone: "error",
       });
     }
   }
 
   const isExporting = exportState.kind === "single" || exportState.kind === "all";
+  const isModal = mode === "modal";
 
   return (
     <section
-      aria-label={`${deck.title} 6장 카드뉴스`}
+      aria-label={`${cleanTitle} 6장 카드뉴스`}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") {
           e.preventDefault();
@@ -210,17 +242,27 @@ export function CardNewsDeckViewer({
         }
       }}
       tabIndex={0}
-      className="obs-panel-strong relative overflow-hidden rounded-3xl p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 sm:p-6 lg:p-8"
+      className={
+        isModal
+          ? "relative overflow-hidden rounded-[28px] border border-[var(--border-hairline-strong)] bg-[var(--bg-elevated)] p-5 focus:outline-none sm:p-7 lg:p-9"
+          : "relative focus:outline-none"
+      }
+      style={
+        isModal
+          ? {
+              boxShadow: "var(--specular-rim), var(--shadow-stage)",
+            }
+          : undefined
+      }
     >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
-        {/* Left: Swipeable 4:5 Card News Stage */}
-        <div className="mx-auto w-full max-w-[440px] space-y-3.5 lg:col-span-6 lg:max-w-[460px]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+        {/* Left: Floating 4:5 Fluted-Glass / Studio Deck with Realistic Multi-Layer Elevation */}
+        <div className="mx-auto w-full max-w-[430px] space-y-4 lg:col-span-6 lg:max-w-[456px]">
           <div className="relative">
-            {/* Horizontal Scroll-Snap Track */}
             <div
               ref={trackRef}
               onScroll={handleTrackScroll}
-              className="flex snap-x snap-mandatory overflow-x-auto rounded-[26px] [scrollbar-width:none] [touch-action:pan-y] [&::-webkit-scrollbar]:hidden"
+              className="stage-elevation flex snap-x snap-mandatory overflow-x-auto rounded-[26px] [scrollbar-width:none] [touch-action:pan-y] [&::-webkit-scrollbar]:hidden"
             >
               {SLIDE_TABS.map((tab) => (
                 <div key={tab.index} className="w-full shrink-0 snap-center">
@@ -235,13 +277,13 @@ export function CardNewsDeckViewer({
               ))}
             </div>
 
-            {/* Desktop Prev / Next Floating Controls */}
+            {/* Subtle Edge Prev / Next Controls */}
             <button
               type="button"
               onClick={() => scrollToSlide(activeSlide - 1)}
               disabled={activeSlide === 0}
               aria-label="이전 슬라이드"
-              className="absolute top-1/2 left-2.5 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/60 text-white backdrop-blur-md transition-all hover:bg-slate-950/80 disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"
+              className="absolute top-1/2 left-3 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/55 text-white backdrop-blur-md transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-slate-950/80 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -250,17 +292,17 @@ export function CardNewsDeckViewer({
               onClick={() => scrollToSlide(activeSlide + 1)}
               disabled={activeSlide === 5}
               aria-label="다음 슬라이드"
-              className="absolute top-1/2 right-2.5 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/60 text-white backdrop-blur-md transition-all hover:bg-slate-950/80 disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"
+              className="absolute top-1/2 right-3 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-slate-950/55 text-white backdrop-blur-md transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-slate-950/80 active:scale-[0.94] disabled:pointer-events-none disabled:opacity-0 sm:inline-flex"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Clickable 01..06 Slide Tabs */}
+          {/* Unboxed Segmented Slide Scrubber */}
           <div
             role="tablist"
             aria-label="카드뉴스 슬라이드 선택"
-            className="grid grid-cols-6 gap-1.5"
+            className="grid grid-cols-6 gap-1 border-b border-[var(--border-hairline)] pb-1"
           >
             {SLIDE_TABS.map((tab) => {
               const isActive = activeSlide === tab.index;
@@ -271,258 +313,148 @@ export function CardNewsDeckViewer({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => scrollToSlide(tab.index)}
-                  className={`flex flex-col items-center justify-center rounded-xl border py-1.5 text-center transition-all ${
+                  className={`relative flex flex-col items-center justify-center rounded-lg py-1.5 text-center transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                     isActive
-                      ? "border-sky-400/60 bg-sky-400/15 text-[var(--ink-primary)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                      ? "bg-sky-500/10 text-[var(--ink-primary)]"
+                      : "text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
-                  <span className="font-mono text-[10px] font-bold">
+                  <span
+                    className={`font-mono text-[10px] font-bold tabular-nums ${
+                      isActive ? "text-sky-600 dark:text-sky-300" : ""
+                    }`}
+                  >
                     {tab.num}
                   </span>
                   <span className="text-[11px] font-semibold">{tab.label}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 -bottom-1 h-[2px] rounded-full bg-sky-500 dark:bg-sky-300"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Right: Studio Controls (Theme Switcher, PNG Export, SNS Copy, Reading CTA) */}
-        <div className="flex flex-col justify-between space-y-5 lg:col-span-6">
-          {/* Header Meta */}
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        {/* Right: Unboxed, Spacious Editorial Controls (Zero nested sub-boxes) */}
+        <div className="flex flex-col justify-center space-y-6 lg:col-span-6">
+          {/* Refined Editorial Metadata Line */}
+          <div className="space-y-3.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
               {mode === "hero" && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-400/15 px-2.5 py-0.5 text-sky-600 dark:text-sky-300">
-                  <Sparkles className="h-3 w-3" />
-                  오늘의 TOP 1 카드뉴스
-                </span>
+                <>
+                  <span className="inline-flex items-center gap-1.5 font-editorial font-bold text-sky-700 dark:text-sky-300">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-300"
+                    />
+                    오늘의 대표 브리핑
+                  </span>
+                  <span className="text-[var(--ink-muted)]" aria-hidden="true">
+                    ·
+                  </span>
+                </>
               )}
-              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[var(--ink-secondary)]">
+              <span className="font-semibold text-[var(--ink-primary)]">
                 {categoryMeta?.label ?? deck.category}
               </span>
-              <span
-                className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
-                style={{
-                  borderColor: `${signalMeta?.color ?? "#7DD3FC"}55`,
-                  color: signalMeta?.color ?? "#7DD3FC",
-                }}
-              >
-                중요도 {deck.importanceScore}점
+              <span className="text-[var(--ink-muted)]" aria-hidden="true">
+                ·
               </span>
-              <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-                카드 점수 {deck.score.totalScore}/100
+              <span
+                className="font-mono font-semibold tabular-nums"
+                style={{ color: signalMeta?.color ?? "var(--accent-cyan)" }}
+              >
+                중요도 {deck.importanceScore}
+              </span>
+              <span className="text-[var(--ink-muted)]" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono text-[var(--ink-muted)] tabular-nums">
+                6장 카드
               </span>
             </div>
 
             {mode === "hero" ? (
-              <h1 className="break-keep text-2xl font-bold leading-[1.28] tracking-tight text-[var(--ink-primary)] sm:text-[30px]">
+              <h1 className="break-keep font-display text-[26px] font-extrabold leading-[1.16] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[34px]">
                 <Link
                   href={`/trends/${deck.slug}?theme=${themeId}`}
-                  className="transition-colors hover:text-sky-500 dark:hover:text-sky-300"
+                  className="transition-colors duration-150 hover:text-sky-600 dark:hover:text-sky-300"
                 >
                   {cleanTitle}
                 </Link>
               </h1>
             ) : (
-              <h2 className="break-keep text-xl font-bold leading-[1.3] tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+              <h2 className="break-keep font-display text-2xl font-extrabold leading-[1.18] tracking-[-0.03em] text-[var(--ink-primary)] sm:text-[28px]">
                 {cleanTitle}
               </h2>
             )}
 
-            <p className="break-keep text-sm leading-relaxed text-[var(--ink-secondary)]">
+            <p className="max-w-xl break-keep text-[15px] font-normal leading-[1.72] text-[var(--ink-secondary)]">
               {cleanOneLiner}
             </p>
           </div>
 
-          {/* 4-Theme Live Glass Switcher */}
-          <div className="space-y-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+          {/* Inline Tactile Studio Texture Selector (Single crisp 4-col bar — zero 3+1 orphan wrap) */}
+          <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-5">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-bold text-[var(--ink-primary)]">
-                <Palette className="h-3.5 w-3.5 text-sky-400" />
-                글래스 스튜디오 테마
+              <span className="font-semibold text-[var(--ink-primary)]">
+                스튜디오 질감
               </span>
               <span className="font-mono text-[11px] text-[var(--ink-muted)]">
-                {theme.tagline}
+                {theme.label} · {theme.tagline}
               </span>
             </div>
 
             <div
               role="radiogroup"
               aria-label="카드뉴스 테마 선택"
-              className="grid grid-cols-2 gap-2"
+              className="grid grid-cols-2 gap-1.5 rounded-xl bg-[var(--bg-subtle)] p-1 sm:grid-cols-4"
             >
               {CARD_NEWS_THEME_LIST.map((preset) => {
                 const selected = preset.id === themeId;
+                const compactLabel = preset.label
+                  .replace(" 글래스", "")
+                  .replace("글래스 ", "")
+                  .replace("리퀴드 크롬", "크롬");
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     role="radio"
                     aria-checked={selected}
+                    title={preset.label}
                     onClick={() => handleSelectTheme(preset.id)}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-all ${
+                    className={`inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                       selected
-                        ? "border-sky-400/70 bg-sky-400/15 text-[var(--ink-primary)]"
-                        : "border-[var(--border-hairline)] bg-[var(--bg-glass)] text-[var(--ink-secondary)] hover:border-sky-400/40 hover:text-[var(--ink-primary)]"
+                        ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs ring-1 ring-sky-500/35 dark:ring-sky-300/40"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className="h-4 w-4 shrink-0 rounded-full border border-white/30"
+                      className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/30"
                       style={{
                         background: `linear-gradient(135deg, ${preset.swatchColors[0]} 0%, ${preset.swatchColors[1]} 55%, ${preset.swatchColors[2]} 100%)`,
                       }}
                     />
-                    <span className="truncate">{preset.label}</span>
+                    <span className="truncate">{compactLabel}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* PNG Export Controls (Client Canvas 2D — zero server cost) */}
-          <div className="space-y-2.5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
-                <Download className="h-3.5 w-3.5 text-sky-400" />
-                4:5 카드뉴스 PNG 내보내기
-              </span>
-
-              <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-glass)] p-0.5 font-mono text-[10.5px]">
-                <button
-                  type="button"
-                  onClick={() => setExportScale(1)}
-                  className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                    exportScale === 1
-                      ? "bg-sky-400/20 text-sky-600 dark:text-sky-200"
-                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                  }`}
-                >
-                  1080×1350
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExportScale(2)}
-                  className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
-                    exportScale === 2
-                      ? "bg-sky-400/20 text-sky-600 dark:text-sky-200"
-                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                  }`}
-                >
-                  2160×2700 HD
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={isExporting}
-                onClick={() => void handleExportSingle()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--ink-primary)] px-3.5 py-2.5 text-xs font-bold text-[var(--bg-void)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {exportState.kind === "single" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Download className="h-3.5 w-3.5" />
-                )}
-                <span>현재 카드 PNG 저장 (0{activeSlide + 1})</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={isExporting}
-                onClick={() => void handleExportAll()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-400/12 px-3.5 py-2.5 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-400/20 disabled:cursor-not-allowed disabled:opacity-60 dark:text-sky-200"
-              >
-                {exportState.kind === "all" ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>
-                      저장 중 ({exportState.completed}/{exportState.total})
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Layers className="h-3.5 w-3.5" />
-                    <span>6장 전체 저장</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            {exportState.kind === "done" && (
-              <p role="status" className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
-                {exportState.message}
-              </p>
-            )}
-            {exportState.kind === "error" && (
-              <p role="alert" className="text-[11px] font-semibold text-rose-600 dark:text-rose-300">
-                {exportState.message}
-              </p>
-            )}
-          </div>
-
-          {/* 1-Click SNS Caption Copy + Share */}
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void handleCopy("instagram")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-sky-400/50"
-              >
-                {copiedKind === "instagram" ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5 text-sky-500 dark:text-sky-300" />
-                )}
-                <span>
-                  {copiedKind === "instagram" ? "복사됨" : "인스타·스레드 캡션 복사"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void handleCopy("x")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-sky-400/50"
-              >
-                {copiedKind === "x" ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5 text-sky-500 dark:text-sky-300" />
-                )}
-                <span>{copiedKind === "x" ? "복사됨" : "X 포스트 복사"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void handleCopy("reels")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 py-2 text-xs font-semibold text-[var(--ink-primary)] transition-colors hover:border-sky-400/50"
-              >
-                {copiedKind === "reels" ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                ) : (
-                  <Film className="h-3.5 w-3.5 text-sky-500 dark:text-sky-300" />
-                )}
-                <span>
-                  {copiedKind === "reels" ? "복사됨" : "30초 릴스 대본 복사"}
-                </span>
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3.5">
-              <NativeShareButton
-                title={cleanTitle}
-                text={cleanOneLiner}
-                path={`/trends/${deck.slug}?theme=${themeId}`}
-                screen={screen}
-              />
-
+          {/* Primary Reading CTA + Balanced PNG Export Controls (Zero orphan wrapping) */}
+          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
+            <div className="flex flex-wrap items-center gap-2.5">
               {mode === "detail" ? (
                 <a
                   href="#editorial-deep-dive"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-400/12 px-4 py-2 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-400/20 dark:text-sky-200"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0b1221] px-5 text-xs font-bold text-white shadow-[0_12px_28px_-12px_rgba(11,18,33,0.45)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#16233e] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 dark:bg-sky-300 dark:text-slate-950 dark:shadow-[0_12px_28px_-12px_rgba(56,189,248,0.55)] dark:hover:bg-sky-200"
                 >
                   <span>심층 분석 원문 읽기</span>
                   <ArrowDown className="h-3.5 w-3.5" />
@@ -530,13 +462,140 @@ export function CardNewsDeckViewer({
               ) : (
                 <Link
                   href={`/trends/${deck.slug}?theme=${themeId}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-300 px-4 py-2 text-xs font-extrabold text-slate-950 transition-transform hover:scale-[1.01] hover:bg-sky-200"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0b1221] px-5 text-xs font-extrabold text-white shadow-[0_12px_28px_-12px_rgba(11,18,33,0.45)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[#16233e] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 dark:bg-sky-300 dark:text-slate-950 dark:shadow-[0_12px_28px_-12px_rgba(56,189,248,0.55)] dark:hover:bg-sky-200"
                 >
-                  <span>심층 분석 · 비교표 전문 보기</span>
+                  <span>심층 분석 · 비교표 보기</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}
+
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={() => void handleExportSingle()}
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--ink-primary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-sky-400/50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {exportState.kind === "single" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                )}
+                <span className="tabular-nums">PNG 저장 (0{activeSlide + 1})</span>
+              </button>
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={() => void handleExportAll()}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {exportState.kind === "all" ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span className="tabular-nums">
+                      전체 저장 중 ({exportState.completed}/{exportState.total})
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Layers className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                    <span>6장 전체 PNG 저장</span>
+                  </>
+                )}
+              </button>
+
+              <div
+                aria-label="PNG 해상도 선택"
+                className="inline-flex items-center rounded-lg bg-[var(--bg-subtle)] p-0.5 font-mono text-[10.5px] tabular-nums"
+              >
+                <button
+                  type="button"
+                  onClick={() => setExportScale(1)}
+                  className={`rounded-md px-2 py-1 font-semibold transition-colors duration-150 ${
+                    exportScale === 1
+                      ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-2xs"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  1080p
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExportScale(2)}
+                  className={`rounded-md px-2 py-1 font-semibold transition-colors duration-150 ${
+                    exportScale === 2
+                      ? "bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-2xs"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  2x HD
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Quiet SNS Copy & Share Utility Strip (Triggers Toast) */}
+          <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  data-copy-kind="instagram"
+                  onClick={() => void handleCopy("instagram")}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                >
+                  {copiedKind === "instagram" ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                  )}
+                  <span>인스타 캡션</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-copy-kind="x"
+                  onClick={() => void handleCopy("x")}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                >
+                  {copiedKind === "x" ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                  )}
+                  <span>X 포스트</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-copy-kind="reels"
+                  onClick={() => void handleCopy("reels")}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+                >
+                  {copiedKind === "reels" ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Film className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                  )}
+                  <span>릴스 대본</span>
+                </button>
+              </div>
+
+              <NativeShareButton
+                title={cleanTitle}
+                text={cleanOneLiner}
+                path={`/trends/${deck.slug}?theme=${themeId}`}
+                screen={screen}
+              />
+            </div>
+
+            {isModal && (
+              <p className="hidden font-mono text-[10.5px] text-[var(--ink-muted)] sm:block">
+                단축키: ← → 슬라이드 이동 · Esc 닫기
+              </p>
+            )}
           </div>
         </div>
       </div>

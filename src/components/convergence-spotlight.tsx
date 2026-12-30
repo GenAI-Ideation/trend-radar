@@ -126,9 +126,9 @@ export function ConvergenceSpotlight({
                 {lead.oneLiner}
               </p>
 
-              <div className="border-l-2 border-cyan-400/70 pl-4">
-                <p className="line-clamp-2 break-keep text-xs leading-relaxed text-[var(--ink-secondary)] sm:text-[13px]">
-                  <strong className="mr-1.5 font-semibold text-cyan-700 dark:text-cyan-300">
+              <div className="border-t border-[var(--border-hairline)] pt-3">
+                <p className="line-clamp-2 break-keep text-xs font-normal leading-relaxed text-[var(--ink-secondary)] sm:text-[13px]">
+                  <strong className="mr-1.5 font-semibold text-sky-700 dark:text-sky-300">
                     핵심 의미
                   </strong>
                   {lead.whyItMatters}

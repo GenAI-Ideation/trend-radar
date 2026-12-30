@@ -1,8 +1,9 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import Link from "next/link";
-import { ArrowRight, Layers } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import {
   CARD_NEWS_THEMES,
   DEFAULT_CARD_NEWS_THEME,
@@ -16,39 +17,49 @@ import {
 import { CATEGORY_META, SIGNAL_META, SOURCE_META } from "@/lib/constants";
 import { CardPatternBackdrop } from "./card-pattern-backdrop";
 
-function resolveCoverScrim(isDark: boolean, templateId: CardCoverTemplateId): string {
+function resolveCoverScrim(
+  isDark: boolean,
+  templateId: CardCoverTemplateId,
+  isSpread: boolean
+): string {
+  if (isSpread) {
+    return isDark
+      ? "linear-gradient(108deg, rgba(5, 10, 26, 0.88) 0%, rgba(6, 12, 30, 0.56) 46%, rgba(5, 10, 24, 0.78) 100%)"
+      : "linear-gradient(108deg, rgba(247, 250, 255, 0.90) 0%, rgba(245, 249, 255, 0.58) 48%, rgba(241, 247, 254, 0.82) 100%)";
+  }
+
   if (isDark) {
     switch (templateId) {
       case "editorial-poster":
-        return "linear-gradient(180deg, rgba(6, 11, 28, 0.48) 0%, rgba(6, 11, 28, 0.14) 38%, rgba(6, 11, 28, 0.78) 68%, rgba(5, 10, 24, 0.93) 100%)";
+        return "linear-gradient(180deg, rgba(6, 11, 28, 0.48) 0%, rgba(6, 11, 28, 0.12) 38%, rgba(6, 11, 28, 0.78) 68%, rgba(5, 10, 24, 0.93) 100%)";
       case "stat-spotlight":
-        return "linear-gradient(180deg, rgba(6, 11, 28, 0.68) 0%, rgba(6, 11, 28, 0.34) 48%, rgba(5, 10, 24, 0.86) 100%)";
+        return "linear-gradient(180deg, rgba(6, 11, 28, 0.68) 0%, rgba(6, 11, 28, 0.34) 48%, rgba(5, 10, 24, 0.88) 100%)";
       case "split-editorial":
-        return "linear-gradient(180deg, rgba(6, 11, 28, 0.76) 0%, rgba(6, 11, 28, 0.44) 48%, rgba(5, 10, 24, 0.88) 100%)";
+        return "linear-gradient(180deg, rgba(6, 11, 28, 0.74) 0%, rgba(6, 11, 28, 0.42) 48%, rgba(5, 10, 24, 0.88) 100%)";
       case "hero-hook":
       default:
-        return "linear-gradient(180deg, rgba(6, 11, 28, 0.74) 0%, rgba(6, 11, 28, 0.46) 44%, rgba(6, 11, 28, 0.24) 66%, rgba(5, 10, 24, 0.82) 100%)";
+        return "linear-gradient(180deg, rgba(6, 11, 28, 0.72) 0%, rgba(6, 11, 28, 0.44) 44%, rgba(6, 11, 28, 0.22) 66%, rgba(5, 10, 24, 0.84) 100%)";
     }
   }
 
   switch (templateId) {
     case "editorial-poster":
-      return "linear-gradient(180deg, rgba(246, 250, 255, 0.56) 0%, rgba(246, 250, 255, 0.14) 36%, rgba(246, 250, 255, 0.84) 66%, rgba(242, 247, 254, 0.95) 100%)";
+      return "linear-gradient(180deg, rgba(246, 250, 255, 0.56) 0%, rgba(246, 250, 255, 0.12) 36%, rgba(246, 250, 255, 0.84) 66%, rgba(242, 247, 254, 0.95) 100%)";
     case "stat-spotlight":
-      return "linear-gradient(180deg, rgba(246, 250, 255, 0.72) 0%, rgba(246, 250, 255, 0.34) 48%, rgba(242, 247, 254, 0.88) 100%)";
+      return "linear-gradient(180deg, rgba(246, 250, 255, 0.72) 0%, rgba(246, 250, 255, 0.34) 48%, rgba(242, 247, 254, 0.90) 100%)";
     case "split-editorial":
-      return "linear-gradient(180deg, rgba(246, 250, 255, 0.84) 0%, rgba(246, 250, 255, 0.54) 48%, rgba(242, 247, 254, 0.90) 100%)";
+      return "linear-gradient(180deg, rgba(246, 250, 255, 0.84) 0%, rgba(246, 250, 255, 0.52) 48%, rgba(242, 247, 254, 0.90) 100%)";
     case "hero-hook":
     default:
-      return "linear-gradient(180deg, rgba(246, 250, 255, 0.78) 0%, rgba(246, 250, 255, 0.48) 44%, rgba(244, 248, 255, 0.20) 68%, rgba(240, 246, 254, 0.82) 100%)";
+      return "linear-gradient(180deg, rgba(246, 250, 255, 0.78) 0%, rgba(246, 250, 255, 0.46) 44%, rgba(244, 248, 255, 0.18) 68%, rgba(240, 246, 254, 0.84) 100%)";
   }
 }
 
 function statDisplaySizeClass(stat: string): string {
   const len = stat.trim().length;
-  if (len <= 4) return "text-[42px] sm:text-[46px]";
+  if (len <= 4) return "text-[42px] sm:text-[48px]";
   if (len <= 6) return "text-[34px] sm:text-[38px]";
-  return "text-[27px] sm:text-[31px]";
+  return "text-[26px] sm:text-[30px]";
 }
 
 export function CardNewsCoverCard({
@@ -56,20 +67,24 @@ export function CardNewsCoverCard({
   themeId = DEFAULT_CARD_NEWS_THEME,
   templateId = "hero-hook",
   pattern: providedPattern,
+  variant = "cover",
   onOpenDeck,
 }: {
   deck: CardNewsDeck;
   themeId?: CardNewsThemeId;
   templateId?: CardCoverTemplateId;
   pattern?: CardVisualPattern;
+  variant?: "cover" | "feature-spread";
   onOpenDeck?: (deck: CardNewsDeck, assignedTheme: CardNewsThemeId) => void;
 }) {
+  const router = useRouter();
   const theme = CARD_NEWS_THEMES[themeId] ?? CARD_NEWS_THEMES["fluted-glass"];
   const pattern =
     providedPattern ?? getCardVisualPattern(deck.slug, theme.id, deck.category);
   const cat = CATEGORY_META[deck.category];
   const signal = SIGNAL_META[deck.signalStrength] ?? SIGNAL_META.notable;
   const source = SOURCE_META[deck.primarySource] ?? SOURCE_META.web;
+  const isSpread = variant === "feature-spread";
 
   const cleanTitle = stripInlineBackticks(deck.title);
   const cleanOneLiner = stripInlineBackticks(deck.oneLiner);
@@ -80,90 +95,109 @@ export function CardNewsCoverCard({
     .map((line) => stripInlineBackticks(line))
     .filter(Boolean);
 
-  const primaryStat = deck.slides.slide05.hud.primaryStat || `${deck.importanceScore}점`;
+  const primaryStat =
+    deck.slides.slide05.hud.primaryStat || `${deck.importanceScore}점`;
   const primaryUnit =
-    stripInlineBackticks(deck.slides.slide05.hud.primaryUnit) || "트렌드 중요도 지수";
+    stripInlineBackticks(deck.slides.slide05.hud.primaryUnit) ||
+    "트렌드 중요도 지수";
   const isScoreFallback = /^\d+점$/.test(primaryStat.trim());
 
   const accent = pattern.accentColor;
-  const accentSoft = pattern.accentSoft;
   const accentBorder = pattern.accentBorder;
   const textPrimary = theme.isDark ? "#FFFFFF" : "#0B1220";
   const textSecondary = theme.isDark ? "#E2EEFF" : "#1E293B";
-  const textMuted = theme.isDark ? "#B7CBE6" : "#334155";
+  const textMuted = theme.isDark ? "#B7CBE6" : "#475569";
   const dockBg = theme.isDark
     ? theme.id === "liquid-chrome"
-      ? "rgba(13, 10, 28, 0.80)"
-      : "rgba(7, 15, 38, 0.80)"
-    : "rgba(255, 255, 255, 0.88)";
+      ? "rgba(13, 10, 28, 0.78)"
+      : "rgba(7, 15, 38, 0.78)"
+    : "rgba(255, 255, 255, 0.86)";
   const dockBorder = theme.isDark
-    ? "rgba(226, 232, 240, 0.24)"
-    : "rgba(11, 18, 32, 0.14)";
-  const pillBg = theme.isDark
-    ? "rgba(9, 16, 38, 0.78)"
-    : "rgba(255, 255, 255, 0.88)";
+    ? "rgba(226, 232, 240, 0.18)"
+    : "rgba(11, 18, 32, 0.11)";
   const hairline = theme.isDark
-    ? "rgba(226, 232, 240, 0.20)"
-    : "rgba(11, 18, 32, 0.14)";
-  const scoreBg = theme.isDark ? signal.color : "#0B1220";
-  const scoreInk = theme.isDark ? "#0B1220" : "#FFFFFF";
-  const scrim = resolveCoverScrim(theme.isDark, templateId);
-  const sourceLabel = `${source.shortLabel}${deck.crossSourceCount >= 2 ? ` · ${deck.crossSourceCount}채널` : ""}`;
+    ? "rgba(226, 232, 240, 0.18)"
+    : "rgba(11, 18, 32, 0.12)";
+  const scrim = resolveCoverScrim(theme.isDark, templateId, isSpread);
+  const sourceLabel = `${source.shortLabel}${
+    deck.crossSourceCount >= 2 ? ` · ${deck.crossSourceCount}채널` : ""
+  }`;
 
-  function handleCardClick(e: MouseEvent<HTMLElement>) {
-    if (!onOpenDeck) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest("a, button")) return;
-    onOpenDeck(deck, theme.id);
+  function triggerOpen() {
+    if (onOpenDeck) {
+      onOpenDeck(deck, theme.id);
+    } else {
+      router.push(detailHref);
+    }
   }
 
-  const renderActions = (compact = false) => (
+  function handleCardClick(e: MouseEvent<HTMLElement>) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("a, button")) return;
+    triggerOpen();
+  }
+
+  function handleKeyDown(e: KeyboardEvent<HTMLElement>) {
+    if (e.key === "Enter" || e.key === " ") {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("a, button")) return;
+      e.preventDefault();
+      triggerOpen();
+    }
+  }
+
+  // Quiet bottom-edge hover reveal — zero stamped widget buttons at rest
+  const renderHoverCue = () => (
     <div className="flex items-center gap-2">
-      {onOpenDeck && (
-        <button
-          type="button"
-          onClick={() => onOpenDeck(deck, theme.id)}
-          className={`inline-flex items-center gap-1 rounded-lg border font-bold transition-opacity hover:opacity-85 ${
-            compact ? "px-2 py-0.5 text-[10.5px]" : "px-2 py-1 text-[11px]"
-          }`}
-          style={{
-            backgroundColor: accentSoft,
-            borderColor: accentBorder,
-            color: accent,
-          }}
-        >
-          <Layers className="h-3 w-3" />
-          <span>카드 보기</span>
-        </button>
-      )}
+      <span
+        className="inline-flex translate-y-0.5 items-center gap-1 text-[11px] font-semibold opacity-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+        style={{ color: accent }}
+      >
+        <span>6장 보기</span>
+        <ArrowRight className="h-3 w-3" />
+      </span>
       <Link
         href={detailHref}
-        className="inline-flex items-center gap-0.5 text-[11px] font-bold transition-transform group-hover:translate-x-0.5"
-        style={{ color: textPrimary }}
+        aria-label={`${cleanTitle} 심층 분석 전문 보기`}
+        title="심층 분석 전문 보기"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full opacity-0 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-105 group-hover:opacity-85 group-focus-visible:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        style={{
+          color: textPrimary,
+          backgroundColor: theme.isDark
+            ? "rgba(255,255,255,0.12)"
+            : "rgba(11,18,32,0.08)",
+        }}
       >
-        <span>전문</span>
-        <ArrowRight className="h-3 w-3" />
+        <ArrowUpRight className="h-3.5 w-3.5" />
       </Link>
     </div>
   );
 
   return (
     <article
+      role="button"
+      tabIndex={0}
+      aria-label={`${cleanTitle} — 6장 카드뉴스 열기`}
       data-card-theme={theme.id}
-      data-card-template={templateId}
+      data-card-template={isSpread ? "feature-spread" : templateId}
       data-card-palette={pattern.paletteName}
       onClick={handleCardClick}
-      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[24px] border transition-transform duration-300 hover:-translate-y-1 ${
-        onOpenDeck ? "cursor-pointer" : ""
-      }`}
+      onKeyDown={handleKeyDown}
+      className="cover-elevation group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] border hover:-translate-y-1 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-void)]"
       style={{
         backgroundColor: theme.bg,
         borderColor: dockBorder,
         color: textPrimary,
       }}
     >
-      {/* 4:5 Cover Stage (Zero backdrop-filter for 60fps mobile grid scroll) */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden">
+      {/* Full-bleed Studio Glass Stage */}
+      <div
+        className={`relative w-full overflow-hidden ${
+          isSpread
+            ? "aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[420px]"
+            : "aspect-[4/5]"
+        }`}
+      >
         <CardPatternBackdrop
           theme={theme}
           pattern={pattern}
@@ -171,36 +205,160 @@ export function CardNewsCoverCard({
           hoverZoom
         />
 
-        {/* TEMPLATE A: HERO-HOOK */}
-        {templateId === "hero-hook" && (
-          <div className="relative z-10 flex h-full flex-col justify-between p-4 break-keep sm:p-5">
-            <div className="flex items-center justify-between gap-2">
+        {/* FEATURE SPREAD (2-Column Editorial Lead Spread on Desktop/Tablet) */}
+        {isSpread && (
+          <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep sm:p-7 lg:p-8">
+            {/* Refined Typographic Masthead Line (Zero stacked pills) */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold">
+                <span
+                  className="font-editorial text-xs font-bold"
+                  style={{ color: accent }}
+                >
+                  주목 커버
+                </span>
+                <span style={{ color: textMuted }}>·</span>
+                <span style={{ color: textPrimary }}>
+                  {cat?.label ?? deck.category}
+                </span>
+                <span style={{ color: textMuted }}>·</span>
+                <span
+                  className="font-mono font-bold tabular-nums"
+                  style={{ color: accent }}
+                >
+                  중요도 {deck.importanceScore}
+                </span>
+              </div>
+
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
+                className="font-mono text-[11px] font-semibold tabular-nums"
+                style={{ color: textMuted }}
+              >
+                6장
+              </span>
+            </div>
+
+            {/* Asymmetric Two-Column Interior Spread on Desktop */}
+            <div className="my-auto grid grid-cols-1 gap-5 py-4 lg:grid-cols-12 lg:items-end lg:gap-8">
+              <div className="space-y-3 lg:col-span-7">
+                <p
+                  className="text-xs font-semibold sm:text-[13px]"
+                  style={{ color: textSecondary }}
+                >
+                  {stripInlineBackticks(deck.slides.slide01.leadIn)}
+                </p>
+                <h3 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[36px] lg:text-[42px]">
+                  {hookLines.map((line, idx) => (
+                    <span
+                      key={idx}
+                      className="block"
+                      style={{ color: idx === 1 ? accent : textPrimary }}
+                    >
+                      {line}
+                    </span>
+                  ))}
+                </h3>
+                <div className="flex items-center pt-1">
+                  <span
+                    className="h-[2px] w-12 shrink-0 rounded-full"
+                    style={{ backgroundColor: accent }}
+                  />
+                  <span
+                    className="h-px flex-1"
+                    style={{ backgroundColor: hairline }}
+                  />
+                </div>
+                <p
+                  className="line-clamp-2 text-[13.5px] font-semibold leading-snug sm:text-[14.5px]"
+                  style={{ color: textPrimary }}
+                >
+                  {cleanTitle}
+                </p>
+              </div>
+
+              {/* Optical Metric & Brief Lens on Right (Desktop/Tablet) */}
+              <div
+                className="hidden space-y-3 rounded-2xl border p-5 sm:block lg:col-span-5"
                 style={{
-                  backgroundColor: pillBg,
+                  backgroundColor: dockBg,
                   borderColor: dockBorder,
-                  color: textPrimary,
+                  boxShadow: theme.innerHighlight,
                 }}
               >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                  <span style={{ color: accent }}>
+                    {isScoreFallback ? "시그널 지수" : "핵심 수치"}
+                  </span>
+                  <span
+                    className="font-mono tabular-nums"
+                    style={{ color: textMuted }}
+                  >
+                    {signal.label}
+                  </span>
+                </div>
+                <div
+                  className={`font-display font-extrabold leading-none tracking-[-0.035em] tabular-nums ${statDisplaySizeClass(
+                    primaryStat
+                  )}`}
+                  style={{ color: textPrimary }}
+                >
+                  {primaryStat}
+                </div>
+                <p
+                  className="line-clamp-1 text-xs font-semibold"
+                  style={{ color: textSecondary }}
+                >
+                  {primaryUnit}
+                </p>
+                <p
+                  className="line-clamp-2 border-t pt-2.5 text-[12px] font-normal leading-relaxed"
+                  style={{
+                    borderColor: hairline,
+                    color: textMuted,
+                  }}
+                >
+                  {cleanOneLiner}
+                </p>
+              </div>
+            </div>
+
+            {/* Clean Editorial Footer Strip */}
+            <div
+              className="flex items-center justify-between gap-2 border-t pt-3 text-[11px]"
+              style={{ borderColor: hairline }}
+            >
+              <span
+                className="truncate font-mono font-medium tabular-nums"
+                style={{ color: textMuted }}
+              >
+                {sourceLabel}
+              </span>
+              {renderHoverCue()}
+            </div>
+          </div>
+        )}
+
+        {/* TEMPLATE A: HERO-HOOK (Clean Magazine Cover — Zero stacked pills, Zero widget bar) */}
+        {!isSpread && templateId === "hero-hook" && (
+          <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+              <div className="flex items-center gap-1.5">
                 <span
-                  className="inline-flex h-4 min-w-[22px] items-center justify-center rounded px-1 font-mono text-[10px] font-extrabold"
-                  style={{ backgroundColor: scoreBg, color: scoreInk }}
+                  className="font-mono font-bold tabular-nums"
+                  style={{ color: accent }}
                 >
                   {deck.importanceScore}
                 </span>
-                <span>{cat?.label ?? deck.category}</span>
-              </span>
-
+                <span style={{ color: textMuted }}>·</span>
+                <span style={{ color: textPrimary }}>
+                  {cat?.label ?? deck.category}
+                </span>
+              </div>
               <span
-                className="rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold"
-                style={{
-                  backgroundColor: pillBg,
-                  borderColor: dockBorder,
-                  color: accent,
-                }}
+                className="font-mono text-[10.5px] font-semibold tabular-nums"
+                style={{ color: textMuted }}
               >
-                6 SLIDES
+                6장
               </span>
             </div>
 
@@ -211,7 +369,7 @@ export function CardNewsCoverCard({
               >
                 {stripInlineBackticks(deck.slides.slide01.leadIn)}
               </p>
-              <h3 className="font-display text-[25px] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[28px]">
+              <h3 className="font-display text-[25px] font-extrabold leading-[1.13] tracking-[-0.03em] sm:text-[28px]">
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -241,46 +399,52 @@ export function CardNewsCoverCard({
                 {cleanTitle}
               </p>
               <div
-                className="flex items-center justify-between gap-2 border-t pt-2.5 text-[11px] font-bold"
+                className="flex items-center justify-between gap-2 border-t pt-2 text-[11px]"
                 style={{ borderColor: hairline }}
               >
-                <span className="truncate font-mono" style={{ color: textMuted }}>
+                <span
+                  className="truncate font-mono font-medium"
+                  style={{ color: textMuted }}
+                >
                   {sourceLabel}
                 </span>
-                {renderActions()}
+                {renderHoverCue()}
               </div>
             </div>
           </div>
         )}
 
-        {/* TEMPLATE B: EDITORIAL-POSTER (Airy full-bleed glass artwork, zero summary box clutter) */}
-        {templateId === "editorial-poster" && (
-          <div className="relative z-10 flex h-full flex-col justify-between p-4 break-keep sm:p-5">
-            {/* Minimal Editorial Masthead */}
+        {/* TEMPLATE B: EDITORIAL-POSTER (Airy Full-Bleed Glass Poster) */}
+        {!isSpread && templateId === "editorial-poster" && (
+          <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 font-mono text-[10.5px] font-bold tracking-[0.12em] uppercase">
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold">
                 <span
-                  className="h-2 w-2 rounded-full"
+                  className="h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: accent }}
                 />
                 <span style={{ color: textPrimary }}>
                   {cat?.label ?? deck.category}
                 </span>
                 <span style={{ color: textMuted }}>·</span>
-                <span style={{ color: textMuted }}>{deck.importanceScore}P</span>
+                <span
+                  className="font-mono tabular-nums"
+                  style={{ color: textMuted }}
+                >
+                  {deck.importanceScore}
+                </span>
               </div>
 
               <span
-                className="font-mono text-[10px] font-bold tracking-[0.1em]"
+                className="font-mono text-[10.5px] font-bold tabular-nums"
                 style={{ color: accent }}
               >
                 01 / 06
               </span>
             </div>
 
-            {/* Bottom-Anchored Poster Typography (Open Artwork Above) */}
             <div className="mt-auto space-y-3 pt-10">
-              <h3 className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.035em] sm:text-[31px]">
+              <h3 className="font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[31px]">
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -294,8 +458,7 @@ export function CardNewsCoverCard({
                 ))}
               </h3>
 
-              {/* Crisp Hairline Rule with Accent Lead */}
-              <div className="flex items-center gap-0">
+              <div className="flex items-center">
                 <span
                   className="h-[2px] w-10 shrink-0 rounded-full"
                   style={{ backgroundColor: accent }}
@@ -313,44 +476,34 @@ export function CardNewsCoverCard({
                 {cleanTitle}
               </p>
 
-              <div className="flex items-center justify-between gap-2 pt-1 text-[11px] font-bold">
-                <span className="truncate font-mono" style={{ color: textMuted }}>
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+                <span
+                  className="truncate font-mono font-medium"
+                  style={{ color: textMuted }}
+                >
                   {sourceLabel}
                 </span>
-                {renderActions(true)}
+                {renderHoverCue()}
               </div>
             </div>
           </div>
         )}
 
-        {/* TEMPLATE C: STAT-SPOTLIGHT (Oversized Tabular Metric Lens + Punchy Headline) */}
-        {templateId === "stat-spotlight" && (
-          <div className="relative z-10 flex h-full flex-col justify-between p-4 break-keep sm:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
-                style={{
-                  backgroundColor: pillBg,
-                  borderColor: dockBorder,
-                  color: textPrimary,
-                }}
-              >
-                <span>{cat?.label ?? deck.category}</span>
+        {/* TEMPLATE C: STAT-SPOTLIGHT (Oversized Tabular Metric Lens, Natural Korean Labels) */}
+        {!isSpread && templateId === "stat-spotlight" && (
+          <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+              <span style={{ color: textPrimary }}>
+                {cat?.label ?? deck.category}
               </span>
-
               <span
-                className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold"
-                style={{
-                  backgroundColor: pillBg,
-                  borderColor: accentBorder,
-                  color: accent,
-                }}
+                className="font-mono font-bold tabular-nums"
+                style={{ color: accent }}
               >
                 {signal.label} · {deck.importanceScore}
               </span>
             </div>
 
-            {/* Prominent Tabular Metric Lens Block */}
             <div
               className="my-auto space-y-2 rounded-2xl border px-4 py-4 sm:px-5 sm:py-5"
               style={{
@@ -359,23 +512,22 @@ export function CardNewsCoverCard({
                 boxShadow: theme.innerHighlight,
               }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="font-mono text-[10px] font-bold tracking-[0.12em] uppercase"
-                  style={{ color: accent }}
-                >
-                  {isScoreFallback ? "SIGNAL INDEX" : "KEY METRIC"}
+              <div className="flex items-center justify-between gap-2 text-[10.5px] font-semibold">
+                <span style={{ color: accent }}>
+                  {isScoreFallback ? "시그널 지수" : "핵심 수치"}
                 </span>
                 <span
-                  className="font-mono text-[10px] font-bold"
+                  className="font-mono tabular-nums"
                   style={{ color: textMuted }}
                 >
-                  6 SLIDES
+                  6장
                 </span>
               </div>
 
               <div
-                className={`font-display font-extrabold leading-none tracking-[-0.035em] tabular-nums ${statDisplaySizeClass(primaryStat)}`}
+                className={`font-display font-extrabold leading-none tracking-[-0.035em] tabular-nums ${statDisplaySizeClass(
+                  primaryStat
+                )}`}
                 style={{ color: textPrimary }}
               >
                 {primaryStat}
@@ -389,9 +541,8 @@ export function CardNewsCoverCard({
               </p>
             </div>
 
-            {/* Crisp Headline & Minimal Footer Below Lens */}
             <div className="space-y-2.5 pt-2">
-              <h3 className="font-display text-[21px] font-extrabold leading-[1.2] tracking-[-0.025em] sm:text-[23px]">
+              <h3 className="font-display text-[21px] font-extrabold leading-[1.18] tracking-[-0.03em] sm:text-[23px]">
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -404,103 +555,106 @@ export function CardNewsCoverCard({
               </h3>
 
               <div
-                className="flex items-center justify-between gap-2 border-t pt-2.5 text-[11px] font-bold"
+                className="flex items-center justify-between gap-2 border-t pt-2.5 text-[11px]"
                 style={{ borderColor: hairline }}
               >
-                <span className="truncate font-mono" style={{ color: textMuted }}>
+                <span
+                  className="truncate font-mono font-medium"
+                  style={{ color: textMuted }}
+                >
                   {sourceLabel}
                 </span>
-                {renderActions(true)}
+                {renderHoverCue()}
               </div>
             </div>
           </div>
         )}
 
-        {/* TEMPLATE D: SPLIT-EDITORIAL (Top Metadata Band + Vertical Accent Rail + Bottom Takeaway Strip) */}
-        {templateId === "split-editorial" && (
+        {/* TEMPLATE D: SPLIT-EDITORIAL (Swiss Index + Top Hairline Rule — Zero Side-Stripe Bar) */}
+        {!isSpread && templateId === "split-editorial" && (
           <div className="relative z-10 flex h-full flex-col justify-between break-keep">
-            {/* High-Contrast Top Metadata Band */}
             <div
-              className="flex items-center justify-between gap-2 border-b px-4 py-3 sm:px-5"
+              className="flex items-center justify-between gap-2 border-b px-5 py-3.5 text-[11px] font-semibold"
               style={{
                 backgroundColor: dockBg,
                 borderColor: dockBorder,
               }}
             >
-              <div className="flex items-center gap-2 text-[11px] font-bold">
+              <div className="flex items-center gap-2">
                 <span
-                  className="inline-flex h-4 min-w-[22px] items-center justify-center rounded px-1 font-mono text-[10px] font-extrabold"
-                  style={{ backgroundColor: scoreBg, color: scoreInk }}
-                >
-                  {deck.importanceScore}
-                </span>
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: accent }}
+                />
                 <span style={{ color: textPrimary }}>
                   {cat?.label ?? deck.category}
                 </span>
               </div>
               <span
-                className="font-mono text-[10px] font-bold tracking-[0.08em]"
+                className="font-mono text-[10.5px] font-bold tabular-nums"
                 style={{ color: accent }}
               >
-                {source.shortLabel} · 6 SLIDES
+                중요도 {deck.importanceScore}
               </span>
             </div>
 
-            {/* Center Editorial Headline with Strong Vertical Accent Bar */}
-            <div className="my-auto px-4 py-4 sm:px-5">
-              <div className="flex items-stretch gap-3.5">
-                <div
+            {/* Clean Top-Ruled Editorial Typography (Zero vertical side-stripe!) */}
+            <div className="my-auto space-y-3 px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span
                   aria-hidden="true"
-                  className="w-[4px] shrink-0 rounded-full"
+                  className="h-px w-8 shrink-0"
                   style={{ backgroundColor: accent }}
                 />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <p
-                    className="line-clamp-1 font-mono text-[10.5px] font-bold tracking-[0.04em]"
-                    style={{ color: accent }}
-                  >
-                    {stripInlineBackticks(deck.slides.slide01.leadIn)}
-                  </p>
-                  <h3 className="font-display text-[25px] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[27px]">
-                    {hookLines.map((line, idx) => (
-                      <span
-                        key={idx}
-                        className="block"
-                        style={{ color: idx === 1 ? accent : textPrimary }}
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </h3>
-                  <p
-                    className="line-clamp-2 pt-0.5 text-[12.5px] font-semibold leading-snug"
-                    style={{ color: textSecondary }}
-                  >
-                    {cleanTitle}
-                  </p>
-                </div>
+                <p
+                  className="line-clamp-1 text-[11px] font-semibold"
+                  style={{ color: accent }}
+                >
+                  {stripInlineBackticks(deck.slides.slide01.leadIn)}
+                </p>
               </div>
+
+              <h3 className="font-display text-[25px] font-extrabold leading-[1.13] tracking-[-0.03em] sm:text-[27px]">
+                {hookLines.map((line, idx) => (
+                  <span
+                    key={idx}
+                    className="block"
+                    style={{ color: idx === 1 ? accent : textPrimary }}
+                  >
+                    {line}
+                  </span>
+                ))}
+              </h3>
+
+              <p
+                className="line-clamp-2 text-[12.5px] font-semibold leading-snug"
+                style={{ color: textSecondary }}
+              >
+                {cleanTitle}
+              </p>
             </div>
 
-            {/* Structured Bottom Takeaway Strip */}
             <div
-              className="space-y-2 border-t px-4 py-3 sm:px-5"
+              className="space-y-1.5 border-t px-5 py-3.5"
               style={{
                 backgroundColor: dockBg,
                 borderColor: dockBorder,
               }}
             >
               <p
-                className="line-clamp-1 text-[11.5px] font-medium leading-snug"
+                className="line-clamp-1 text-[11.5px] font-normal leading-snug"
                 style={{ color: textMuted }}
               >
                 {cleanOneLiner}
               </p>
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                <span className="truncate font-mono text-[10.5px]" style={{ color: textMuted }}>
-                  {deck.crossSourceCount >= 2 ? `${deck.crossSourceCount}채널 교차검증` : signal.label}
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span
+                  className="truncate font-mono text-[10.5px] font-medium"
+                  style={{ color: textMuted }}
+                >
+                  {sourceLabel}
                 </span>
-                {renderActions(true)}
+                {renderHoverCue()}
               </div>
             </div>
           </div>
