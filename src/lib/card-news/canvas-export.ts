@@ -434,21 +434,21 @@ function drawChromeHeaderFooter(
   const padX = 76;
 
   // Top bar
-  drawPill(ctx, kicker, padX, 66, {
+  drawPill(ctx, kicker, padX, 64, {
     bg: theme.surface,
     border: theme.border,
     ink: theme.accent,
-    fontSize: 22,
+    fontSize: 25,
     fontWeight: 700,
-    padX: 24,
-    height: 48,
+    padX: 26,
+    height: 52,
     fontKind: "mono",
   });
 
   // Slide index badge 01 / 06
   const pageText = `${String(slideIndex + 1).padStart(2, "0")} / 06`;
   ctx.save();
-  ctx.font = `700 24px ${getFontStack("mono")}`;
+  ctx.font = `700 26px ${getFontStack("mono")}`;
   const pageW = ctx.measureText(pageText).width;
   ctx.fillStyle = theme.textSubtle;
   ctx.textBaseline = "middle";
@@ -456,7 +456,7 @@ function drawChromeHeaderFooter(
   ctx.restore();
 
   // Bottom bar
-  const footerY = CARD_BASE_HEIGHT - 88;
+  const footerY = CARD_BASE_HEIGHT - 86;
   ctx.save();
   ctx.strokeStyle = theme.borderSubtle;
   ctx.lineWidth = 1.5;
@@ -465,12 +465,12 @@ function drawChromeHeaderFooter(
   ctx.lineTo(CARD_BASE_WIDTH - padX, footerY - 26);
   ctx.stroke();
 
-  ctx.font = `700 22px ${getFontStack("display")}`;
+  ctx.font = `700 24px ${getFontStack("display")}`;
   ctx.fillStyle = theme.textPrimary;
   ctx.textBaseline = "middle";
   ctx.fillText(deck.brand.name, padX, footerY + 12);
 
-  ctx.font = `500 20px ${getFontStack("mono")}`;
+  ctx.font = `500 22px ${getFontStack("mono")}`;
   ctx.fillStyle = theme.textSubtle;
   const handleW = ctx.measureText(deck.brand.handle).width;
   ctx.fillText(deck.brand.handle, CARD_BASE_WIDTH - padX - handleW, footerY + 12);
@@ -544,36 +544,36 @@ function drawSlide01(
   });
 
   // Bottom frosted glass summary dock
-  const dockY = 900;
-  const dockH = 290;
+  const dockY = 890;
+  const dockH = 300;
   drawGlassPanel(ctx, padX, dockY, maxW, dockH, 28, theme, { elevated: true });
 
-  ctx.font = `600 30px ${getFontStack("sans")}`;
+  ctx.font = `700 34px ${getFontStack("sans")}`;
   ctx.fillStyle = theme.textPrimary;
   const titleLines = wrapTextLines(ctx, cleanInlineText(deck.title), maxW - 88, 2);
-  let ty = dockY + 46;
+  let ty = dockY + 42;
   for (const line of titleLines) {
     ctx.fillText(line, padX + 44, ty);
-    ty += 44;
+    ty += 46;
   }
 
-  ctx.font = `500 24px ${getFontStack("sans")}`;
+  ctx.font = `500 27px ${getFontStack("sans")}`;
   ctx.fillStyle = theme.textSubtle;
   const oneLines = wrapTextLines(ctx, cleanInlineText(deck.oneLiner), maxW - 88, 2);
   ty += 8;
   for (const line of oneLines) {
     ctx.fillText(line, padX + 44, ty);
-    ty += 34;
+    ty += 37;
   }
 
   // Swipe cue pill inside dock bottom
   drawPill(ctx, s.swipeCue, padX + 44, dockY + dockH - 76, {
     bg: theme.ctaBg,
     ink: theme.ctaInk,
-    fontSize: 23,
+    fontSize: 25,
     fontWeight: 800,
     padX: 28,
-    height: 50,
+    height: 52,
     fontKind: "sans",
   });
 
@@ -730,22 +730,22 @@ function drawSlide03(
       fontKind: "mono",
     });
 
-    ctx.font = `800 38px ${getFontStack("sans")}`;
+    ctx.font = `800 40px ${getFontStack("sans")}`;
     ctx.fillStyle = theme.textPrimary;
     const nameLines = wrapTextLines(ctx, item.name, cardW - 64, 2);
-    let ny = y + 150;
+    let ny = y + 146;
     for (const line of nameLines) {
       ctx.fillText(line, x + 32, ny);
       ny += 48;
     }
 
-    ctx.font = `500 26px ${getFontStack("sans")}`;
+    ctx.font = `500 29px ${getFontStack("sans")}`;
     ctx.fillStyle = theme.textMuted;
     const detLines = wrapTextLines(ctx, item.detail, cardW - 64, 3);
-    let dy = Math.max(ny + 12, y + 258);
+    let dy = Math.max(ny + 10, y + 252);
     for (const line of detLines) {
       ctx.fillText(line, x + 32, dy);
-      dy += 36;
+      dy += 38;
     }
   });
 
@@ -801,17 +801,17 @@ function drawSlide04(
       fontKind: "mono",
     });
 
-    ctx.font = `800 40px ${getFontStack("sans")}`;
+    ctx.font = `800 42px ${getFontStack("sans")}`;
     ctx.fillStyle = theme.textPrimary;
-    ctx.fillText(band.label, padX + 36, y + 98);
+    ctx.fillText(band.label, padX + 36, y + 96);
 
-    ctx.font = `500 28px ${getFontStack("sans")}`;
+    ctx.font = `500 30px ${getFontStack("sans")}`;
     ctx.fillStyle = theme.textMuted;
     const fLines = wrapTextLines(ctx, band.formula, maxW - 72, 2);
-    let fy = y + 158;
+    let fy = y + 156;
     for (const line of fLines) {
       ctx.fillText(line, padX + 36, fy);
-      fy += 36;
+      fy += 38;
     }
 
     y += bandH + gap;
@@ -857,17 +857,17 @@ function drawSlide05(
     const sx = padX + idx * (stepW + stepGap);
     drawGlassPanel(ctx, sx, stepY, stepW, stepH, 22, theme);
 
-    ctx.font = `700 20px ${getFontStack("mono")}`;
-    ctx.fillStyle = theme.accent;
-    ctx.fillText(step.num, sx + 26, stepY + 26);
-
-    ctx.font = `800 32px ${getFontStack("sans")}`;
-    ctx.fillStyle = theme.textPrimary;
-    ctx.fillText(step.title, sx + 26, stepY + 66);
-
     ctx.font = `700 24px ${getFontStack("mono")}`;
+    ctx.fillStyle = theme.accent;
+    ctx.fillText(step.num, sx + 24, stepY + 24);
+
+    ctx.font = `800 34px ${getFontStack("sans")}`;
+    ctx.fillStyle = theme.textPrimary;
+    ctx.fillText(step.title, sx + 24, stepY + 64);
+
+    ctx.font = `700 26px ${getFontStack("mono")}`;
     ctx.fillStyle = theme.textSubtle;
-    ctx.fillText(step.metric, sx + 26, stepY + 122);
+    ctx.fillText(step.metric, sx + 24, stepY + 122);
   });
 
   // Telemetry HUD glass panel
@@ -1097,12 +1097,12 @@ function drawSlide01CustomCover(
   y += 28;
 
   // Compact article headline
-  ctx.font = `600 30px ${getFontStack("sans")}`;
-  ctx.fillStyle = "#E2E8F0";
+  ctx.font = `600 33px ${getFontStack("sans")}`;
+  ctx.fillStyle = "#F1F5F9";
   const titleLines = wrapTextLines(ctx, cleanInlineText(deck.title), maxW, 2);
   for (const line of titleLines) {
     ctx.fillText(line, padX, y);
-    y += 42;
+    y += 45;
   }
 
   // Sub-tag pill (raised clamp to 1162 for clean breathing room below 2-line hook + 2-line title)
@@ -1111,10 +1111,10 @@ function drawSlide01CustomCover(
     bg: theme.accentSoft,
     border: theme.accentBorder,
     ink: "#FFFFFF",
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: 700,
-    padX: 24,
-    height: 52,
+    padX: 26,
+    height: 54,
     fontKind: "sans",
   });
   ctx.restore();

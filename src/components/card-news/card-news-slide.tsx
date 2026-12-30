@@ -139,11 +139,11 @@ export function CardNewsSlide({
       />
 
       {/* Content Layer */}
-      <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep sm:p-7">
+      <div className="relative z-10 flex h-full flex-col justify-between p-5 break-keep sm:p-6">
         {/* Slide Header */}
         <div className="flex items-center justify-between gap-2">
           <span
-            className="inline-flex max-w-[78%] truncate rounded-full border px-3 py-1 font-mono text-[10px] font-bold tracking-[0.08em] backdrop-blur-md sm:text-[11px]"
+            className="inline-flex max-w-[78%] truncate rounded-full border px-3 py-1 font-mono text-[12px] font-bold tracking-[0.06em] backdrop-blur-md sm:text-[12.5px]"
             style={{
               backgroundColor: resolvedTheme.surface,
               borderColor: resolvedTheme.border,
@@ -153,7 +153,7 @@ export function CardNewsSlide({
             {kicker}
           </span>
           <span
-            className="shrink-0 font-mono text-[11px] font-bold tabular-nums"
+            className="shrink-0 font-mono text-[12.5px] font-bold tabular-nums sm:text-[13px]"
             style={{ color: resolvedTheme.textSubtle }}
           >
             {String(slideIndex + 1).padStart(2, "0")} / 06
@@ -161,7 +161,7 @@ export function CardNewsSlide({
         </div>
 
         {/* Slide Body */}
-        <div className="my-auto flex flex-1 flex-col justify-center py-3 sm:py-4">
+        <div className="my-auto flex flex-1 flex-col justify-center py-2.5 sm:py-3.5">
           {slideIndex === 0 && (
             <Slide01Body
               deck={deck}
@@ -213,10 +213,10 @@ export function CardNewsSlide({
 
         {/* Slide Footer */}
         <footer
-          className="flex items-center justify-between border-t pt-2.5 text-[10px] sm:pt-3 sm:text-[11px]"
+          className="flex items-center justify-between border-t pt-2.5 text-[12px] sm:pt-3 sm:text-[12.5px]"
           style={{ borderColor: resolvedTheme.borderSubtle }}
         >
-          <span className="font-display font-bold tracking-[0.14em]">
+          <span className="font-display font-bold tracking-[0.12em]">
             {deck.brand.name}
           </span>
           <div className="flex items-center gap-1" aria-hidden="true">
@@ -267,9 +267,9 @@ function Slide01Body({
 
   if (hasCustomCover) {
     return (
-      <div className="mt-auto flex flex-col justify-end gap-3 pt-32 sm:pt-44">
+      <div className="mt-auto flex flex-col justify-end gap-2.5 pt-28 sm:pt-36">
         <p
-          className="text-xs font-semibold sm:text-sm"
+          className="text-[13.5px] font-semibold sm:text-[15px]"
           style={{
             color: "#E2E8F0",
             textShadow: "0 1px 12px rgba(4, 6, 11, 0.95)",
@@ -279,7 +279,7 @@ function Slide01Body({
         </p>
 
         <h3
-          className="font-display text-[30px] font-extrabold leading-[1.12] tracking-[-0.032em] sm:text-[40px]"
+          className="font-display text-[32px] font-extrabold leading-[1.12] tracking-[-0.032em] sm:text-[42px]"
           style={{ textShadow: "0 2px 18px rgba(0, 0, 0, 0.72)" }}
         >
           {hookLines.map((line, idx) => {
@@ -310,13 +310,13 @@ function Slide01Body({
           />
         </div>
 
-        <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-200 sm:text-sm">
+        <p className="line-clamp-2 text-[14px] font-semibold leading-[1.45] text-slate-100 sm:text-[15.5px]">
           {cleanCardCopy(deck.title)}
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span
-            className="inline-flex rounded-full border px-3 py-1 text-[11px] font-bold backdrop-blur-md sm:text-xs"
+            className="inline-flex rounded-full border px-3 py-1 text-[12.5px] font-bold backdrop-blur-md sm:text-[13.5px]"
             style={{
               backgroundColor: theme.accentSoft,
               borderColor: theme.accentBorder,
@@ -326,7 +326,7 @@ function Slide01Body({
             {s.subTag}
           </span>
           <span
-            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[11px] font-extrabold sm:text-xs"
+            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold sm:text-[13.5px]"
             style={{
               background: theme.ctaGradient ?? theme.ctaBg,
               color: theme.ctaInk,
@@ -340,16 +340,16 @@ function Slide01Body({
   }
 
   return (
-    <div className="flex h-full flex-col justify-between gap-4">
-      <div className="space-y-2.5 pt-2 sm:space-y-3.5 sm:pt-4">
+    <div className="flex h-full flex-col justify-between gap-3.5">
+      <div className="space-y-2.5 pt-1 sm:space-y-3 sm:pt-2">
         <p
-          className="text-sm font-semibold sm:text-base"
+          className="text-[14.5px] font-semibold sm:text-[17px]"
           style={{ color: theme.textMuted }}
         >
           {s.leadIn}
         </p>
 
-        <h3 className="font-display text-[32px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[44px]">
+        <h3 className="font-display text-[34px] font-extrabold leading-[1.11] tracking-[-0.03em] sm:text-[46px]">
           {hookLines.map((line, idx) => {
             const isHighlighted =
               idx === 1 || (s.accentHighlight && line.includes(s.accentHighlight));
@@ -367,9 +367,9 @@ function Slide01Body({
           })}
         </h3>
 
-        <div className="pt-1">
+        <div className="pt-0.5">
           <span
-            className="inline-flex rounded-full border px-3 py-1 text-xs font-bold backdrop-blur-md sm:px-3.5 sm:py-1.5 sm:text-sm"
+            className="inline-flex rounded-full border px-3.5 py-1.5 text-[13px] font-bold backdrop-blur-md sm:text-[14.5px]"
             style={{
               backgroundColor: theme.accentSoft,
               borderColor: theme.accentBorder,
@@ -386,18 +386,18 @@ function Slide01Body({
         className="space-y-2.5 rounded-2xl border p-4 backdrop-blur-md sm:p-5"
         style={elevatedGlassStyle}
       >
-        <p className="line-clamp-2 text-sm font-bold leading-snug sm:text-[15px]">
+        <p className="line-clamp-2 text-[15.5px] font-bold leading-[1.38] sm:text-[17px]">
           {cleanCardCopy(deck.title)}
         </p>
         <p
-          className="line-clamp-2 text-xs leading-relaxed sm:text-[13px]"
+          className="line-clamp-2 text-[13.5px] leading-[1.52] sm:text-[14.5px]"
           style={{ color: theme.textSubtle }}
         >
           {cleanCardCopy(deck.oneLiner)}
         </p>
         <div className="pt-0.5">
           <span
-            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[11px] font-extrabold sm:text-xs"
+            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[12.5px] font-extrabold sm:text-[13.5px]"
             style={{
               background: theme.ctaGradient ?? theme.ctaBg,
               color: theme.ctaInk,
@@ -425,12 +425,12 @@ function Slide02Body({
   const s = deck.slides.slide02;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3">
+    <div className="flex h-full flex-col justify-between gap-2.5">
       <div>
-        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+        <p className="text-[13px] font-semibold sm:text-[14.5px]" style={{ color: theme.textSubtle }}>
           {s.leadIn}
         </p>
-        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+        <h3 className="mt-0.5 font-display text-[22px] font-extrabold leading-[1.18] tracking-tight sm:text-[26px]">
           {s.title}
         </h3>
       </div>
@@ -445,7 +445,7 @@ function Slide02Body({
       >
         <div className="flex items-center justify-between gap-2">
           <span
-            className="rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold sm:text-[11px]"
+            className="rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold sm:text-[12.5px]"
             style={{
               backgroundColor: theme.errorSoft,
               borderColor: theme.errorBorder,
@@ -454,7 +454,7 @@ function Slide02Body({
           >
             {s.before.label}
           </span>
-          <span className="font-mono text-[10px]" style={{ color: theme.textSubtle }}>
+          <span className="truncate font-mono text-[12px]" style={{ color: theme.textSubtle }}>
             {s.before.uiTitle}
           </span>
         </div>
@@ -462,9 +462,9 @@ function Slide02Body({
           {s.before.points.slice(0, 3).map((point, idx) => (
             <li
               key={idx}
-              className="flex items-center justify-between gap-2 text-xs font-semibold sm:text-[13.5px]"
+              className="flex items-baseline justify-between gap-2 text-[13.5px] font-semibold leading-[1.38] sm:text-[15px]"
             >
-              <span>
+              <span className="min-w-0">
                 <span className="mr-1.5 font-mono" style={{ color: theme.error }}>
                   ×
                 </span>
@@ -472,7 +472,7 @@ function Slide02Body({
               </span>
               {s.before.uiLines[idx] && (
                 <span
-                  className="hidden shrink-0 font-mono text-[10px] sm:inline"
+                  className="hidden max-w-[38%] shrink-0 truncate font-mono text-[12px] sm:inline"
                   style={{ color: theme.textSubtle }}
                 >
                   {s.before.uiLines[idx]}
@@ -493,7 +493,7 @@ function Slide02Body({
       >
         <div className="flex items-center justify-between gap-2">
           <span
-            className="rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold sm:text-[11px]"
+            className="rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold sm:text-[12.5px]"
             style={{
               backgroundColor: theme.accentSoft,
               borderColor: theme.accentBorder,
@@ -502,7 +502,7 @@ function Slide02Body({
           >
             {s.after.label}
           </span>
-          <span className="font-mono text-[10px]" style={{ color: theme.textSubtle }}>
+          <span className="truncate font-mono text-[12px]" style={{ color: theme.textSubtle }}>
             {s.after.uiTitle}
           </span>
         </div>
@@ -510,9 +510,9 @@ function Slide02Body({
           {s.after.points.slice(0, 3).map((point, idx) => (
             <li
               key={idx}
-              className="flex items-center justify-between gap-2 text-xs font-semibold sm:text-[13.5px]"
+              className="flex items-baseline justify-between gap-2 text-[13.5px] font-semibold leading-[1.38] sm:text-[15px]"
             >
-              <span>
+              <span className="min-w-0">
                 <span className="mr-1.5 font-mono" style={{ color: theme.accent }}>
                   ✓
                 </span>
@@ -520,7 +520,7 @@ function Slide02Body({
               </span>
               {s.after.uiLines[idx] && (
                 <span
-                  className="hidden shrink-0 font-mono text-[10px] font-semibold sm:inline"
+                  className="hidden max-w-[38%] shrink-0 truncate font-mono text-[12px] font-semibold sm:inline"
                   style={{ color: theme.accent }}
                 >
                   {s.after.uiLines[idx]}
@@ -532,7 +532,7 @@ function Slide02Body({
       </div>
 
       <p
-        className="rounded-xl border px-3 py-2 text-xs font-bold backdrop-blur-sm sm:text-[13px]"
+        className="rounded-xl border px-3.5 py-2 text-[13px] font-bold leading-snug backdrop-blur-sm sm:text-[14px]"
         style={{
           ...glassStyle,
           color: theme.accent,
@@ -558,12 +558,12 @@ function Slide03Body({
   const s = deck.slides.slide03;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3">
+    <div className="flex h-full flex-col justify-between gap-2.5">
       <div>
-        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+        <p className="text-[13px] font-semibold sm:text-[14.5px]" style={{ color: theme.textSubtle }}>
           {s.leadIn}
         </p>
-        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+        <h3 className="mt-0.5 font-display text-[22px] font-extrabold leading-[1.18] tracking-tight sm:text-[26px]">
           {s.title}
         </h3>
       </div>
@@ -572,19 +572,19 @@ function Slide03Body({
         {s.items.slice(0, 4).map((item, idx) => (
           <div
             key={`${item.name}-${idx}`}
-            className="flex flex-col justify-between rounded-2xl border p-3 backdrop-blur-md sm:p-4"
+            className="flex flex-col justify-between rounded-2xl border p-3 backdrop-blur-md sm:p-3.5"
             style={idx === 0 ? elevatedGlassStyle : glassStyle}
           >
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-1">
                 <span
-                  className="font-mono text-[10px] font-bold"
+                  className="font-mono text-[12px] font-bold"
                   style={{ color: theme.textSubtle }}
                 >
                   0{idx + 1}
                 </span>
                 <span
-                  className="truncate rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold sm:text-[11px]"
+                  className="truncate rounded-full border px-2 py-0.5 font-mono text-[12px] font-bold sm:text-[12.5px]"
                   style={{
                     backgroundColor: theme.accentSoft,
                     borderColor: theme.accentBorder,
@@ -594,12 +594,12 @@ function Slide03Body({
                   {item.verdict}
                 </span>
               </div>
-              <h4 className="text-sm font-extrabold leading-snug sm:text-base">
+              <h4 className="line-clamp-2 text-[15px] font-extrabold leading-[1.28] sm:text-[17px]">
                 {item.name}
               </h4>
             </div>
             <p
-              className="mt-1.5 text-[11.5px] leading-snug sm:text-xs"
+              className="mt-1.5 line-clamp-3 text-[12.5px] leading-[1.42] sm:text-[13.5px]"
               style={{ color: theme.textMuted }}
             >
               {item.detail}
@@ -609,7 +609,7 @@ function Slide03Body({
       </div>
 
       <p
-        className="rounded-xl border px-3 py-2 text-xs font-bold backdrop-blur-sm sm:text-[13px]"
+        className="rounded-xl border px-3.5 py-2 text-[13px] font-bold leading-snug backdrop-blur-sm sm:text-[14px]"
         style={{
           ...glassStyle,
           borderColor: theme.accentBorder,
@@ -636,12 +636,12 @@ function Slide04Body({
   const s = deck.slides.slide04;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3">
+    <div className="flex h-full flex-col justify-between gap-2.5">
       <div>
-        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+        <p className="text-[13px] font-semibold sm:text-[14.5px]" style={{ color: theme.textSubtle }}>
           {s.leadIn}
         </p>
-        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+        <h3 className="mt-0.5 font-display text-[22px] font-extrabold leading-[1.18] tracking-tight sm:text-[26px]">
           {s.title}
         </h3>
       </div>
@@ -658,7 +658,7 @@ function Slide04Body({
           >
             <div className="flex items-center gap-2">
               <span
-                className="rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold"
+                className="shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-bold"
                 style={{
                   backgroundColor: theme.accentSoft,
                   borderColor: theme.accentBorder,
@@ -667,10 +667,12 @@ function Slide04Body({
               >
                 {band.step}
               </span>
-              <h4 className="text-sm font-extrabold sm:text-base">{band.label}</h4>
+              <h4 className="truncate text-[15px] font-extrabold sm:text-[17px]">
+                {band.label}
+              </h4>
             </div>
             <p
-              className="mt-1.5 text-xs leading-relaxed sm:text-[13.5px]"
+              className="mt-1.5 line-clamp-2 text-[13px] leading-[1.48] sm:text-[14.5px]"
               style={{ color: theme.textMuted }}
             >
               {band.formula}
@@ -680,7 +682,7 @@ function Slide04Body({
       </div>
 
       <p
-        className="rounded-xl border px-3 py-2 font-mono text-[11px] font-bold backdrop-blur-sm sm:text-xs"
+        className="rounded-xl border px-3.5 py-2 font-mono text-[12.5px] font-bold leading-snug backdrop-blur-sm sm:text-[13.5px]"
         style={{
           backgroundColor: theme.accentSoft,
           borderColor: theme.accentBorder,
@@ -707,12 +709,12 @@ function Slide05Body({
   const s = deck.slides.slide05;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3">
+    <div className="flex h-full flex-col justify-between gap-2.5">
       <div>
-        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textSubtle }}>
+        <p className="text-[13px] font-semibold sm:text-[14.5px]" style={{ color: theme.textSubtle }}>
           {s.leadIn}
         </p>
-        <h3 className="mt-1 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+        <h3 className="mt-0.5 font-display text-[22px] font-extrabold leading-[1.18] tracking-tight sm:text-[26px]">
           {s.title}
         </h3>
       </div>
@@ -725,12 +727,14 @@ function Slide05Body({
             className="rounded-xl border p-2.5 backdrop-blur-md sm:p-3"
             style={glassStyle}
           >
-            <p className="font-mono text-[10px] font-bold" style={{ color: theme.accent }}>
+            <p className="font-mono text-[12px] font-bold" style={{ color: theme.accent }}>
               {step.num}
             </p>
-            <p className="mt-0.5 text-xs font-extrabold sm:text-sm">{step.title}</p>
+            <p className="mt-0.5 truncate text-[13.5px] font-extrabold sm:text-[15px]">
+              {step.title}
+            </p>
             <p
-              className="mt-1 font-mono text-[10px] font-semibold"
+              className="mt-0.5 truncate font-mono text-[12px] font-semibold"
               style={{ color: theme.textSubtle }}
             >
               {step.metric}
@@ -741,30 +745,30 @@ function Slide05Body({
 
       {/* Hero KPI + 4 Progress Bars */}
       <div
-        className="flex flex-1 flex-col justify-between rounded-2xl border p-4 backdrop-blur-md sm:p-5"
+        className="flex flex-1 flex-col justify-between rounded-2xl border p-4 backdrop-blur-md sm:p-4.5"
         style={{
           ...elevatedGlassStyle,
           borderColor: theme.accentBorder,
         }}
       >
         <div>
-          <p className="font-mono text-[10px] font-bold tracking-wider" style={{ color: theme.accent }}>
+          <p className="font-mono text-[12px] font-bold tracking-wider" style={{ color: theme.accent }}>
             {s.hud.label}
           </p>
           <div className="mt-1 flex items-baseline gap-2.5">
-            <span className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            <span className="font-display text-[34px] font-extrabold leading-none tracking-tight sm:text-[42px]">
               {s.hud.primaryStat}
             </span>
-            <span className="text-xs font-semibold sm:text-sm" style={{ color: theme.textMuted }}>
+            <span className="truncate text-[13.5px] font-semibold sm:text-[15px]" style={{ color: theme.textMuted }}>
               {s.hud.primaryUnit}
             </span>
           </div>
         </div>
 
-        <div className="mt-3 space-y-2">
+        <div className="mt-2.5 space-y-2">
           {s.hud.bars.slice(0, 4).map((bar) => (
             <div key={bar.label} className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-semibold sm:text-xs">
+              <div className="flex items-center justify-between text-[12.5px] font-semibold sm:text-[13.5px]">
                 <span>{bar.label}</span>
                 <span
                   className="font-mono tabular-nums"
@@ -774,7 +778,7 @@ function Slide05Body({
                 </span>
               </div>
               <div
-                className="h-2 w-full overflow-hidden rounded-full"
+                className="h-2.5 w-full overflow-hidden rounded-full"
                 style={{ backgroundColor: theme.borderSubtle }}
               >
                 <div
@@ -790,7 +794,7 @@ function Slide05Body({
         </div>
       </div>
 
-      <p className="text-[11px] font-semibold" style={{ color: theme.textSubtle }}>
+      <p className="truncate text-[12.5px] font-semibold sm:text-[13px]" style={{ color: theme.textSubtle }}>
         {s.footer}
       </p>
     </div>
@@ -813,12 +817,12 @@ function Slide06Body({
     .filter(Boolean);
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3.5">
+    <div className="flex h-full flex-col justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold sm:text-sm" style={{ color: theme.textMuted }}>
+        <p className="text-[13.5px] font-semibold sm:text-[15px]" style={{ color: theme.textMuted }}>
           {s.leadIn}
         </p>
-        <h3 className="mt-1 font-display text-2xl font-extrabold leading-[1.15] tracking-tight sm:text-3xl">
+        <h3 className="mt-1 font-display text-[26px] font-extrabold leading-[1.15] tracking-tight sm:text-[32px]">
           {titleLines.map((line, idx) => (
             <span
               key={idx}
@@ -831,7 +835,7 @@ function Slide06Body({
         </h3>
       </div>
 
-      <ol className="space-y-2 sm:space-y-2.5">
+      <ol className="space-y-2.5">
         {s.checklist.slice(0, 3).map((item, idx) => (
           <li
             key={idx}
@@ -839,7 +843,7 @@ function Slide06Body({
             style={elevatedGlassStyle}
           >
             <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-mono text-xs font-extrabold"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border font-mono text-[13px] font-extrabold"
               style={{
                 backgroundColor: theme.accentSoft,
                 borderColor: theme.accentBorder,
@@ -848,14 +852,16 @@ function Slide06Body({
             >
               0{idx + 1}
             </span>
-            <span className="text-xs font-bold leading-snug sm:text-sm">{item}</span>
+            <span className="text-[14px] font-bold leading-[1.38] sm:text-[15.5px]">
+              {item}
+            </span>
           </li>
         ))}
       </ol>
 
-      <div className="space-y-1.5 text-center">
+      <div className="space-y-2 text-center">
         <div
-          className="flex w-full items-center justify-center rounded-2xl px-4 py-3 text-xs font-extrabold sm:py-3.5 sm:text-sm"
+          className="flex w-full items-center justify-center rounded-2xl px-4 py-3.5 text-[14px] font-extrabold sm:text-[15.5px]"
           style={{
             background: theme.ctaGradient ?? theme.ctaBg,
             color: theme.ctaInk,
@@ -863,7 +869,7 @@ function Slide06Body({
         >
           {s.ctaText}
         </div>
-        <p className="text-[11px] font-medium" style={{ color: theme.textMuted }}>
+        <p className="text-[12.5px] font-medium sm:text-[13.5px]" style={{ color: theme.textMuted }}>
           {s.ctaSub}
         </p>
       </div>

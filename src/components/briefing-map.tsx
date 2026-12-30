@@ -107,7 +107,7 @@ export function BriefingMap({ items }: { items: MapItem[] }) {
               </button>
             )
           )}
-          <span className="ml-auto text-xs font-medium text-[var(--ink-secondary)]">
+          <span className="ml-auto text-[13px] font-semibold text-[var(--ink-secondary)]">
             총 {items.length}건
           </span>
         </div>
@@ -170,7 +170,7 @@ export function BriefingMap({ items }: { items: MapItem[] }) {
             className="float-right mt-5 mr-4 ml-3 max-[365px]:hidden aspect-[24/11] w-[30%] rounded-lg sm:mr-6 lg:float-none lg:m-0 lg:w-full lg:rounded-none"
           />
           <div className="px-4 pt-5 sm:px-6">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-[var(--ink-secondary)]">
               <span className="font-mono font-bold text-cyan-700 dark:text-cyan-300">
                 #{String(rank + 1).padStart(2, "0")}
               </span>
@@ -178,12 +178,12 @@ export function BriefingMap({ items }: { items: MapItem[] }) {
               <span aria-hidden="true">→</span>
               {CATEGORY_META[item.category].label}
             </div>
-            <h3 className="mt-2.5 line-clamp-3 text-base font-bold leading-snug tracking-tight lg:text-lg">
+            <h3 className="mt-2.5 line-clamp-3 text-[17px] font-bold leading-snug tracking-tight lg:text-xl">
               <Link href={`#item-${item.slug}`} className="hover:text-[var(--accent-cyan)]">
                 {item.title}
               </Link>
             </h3>
-            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--ink-secondary)] lg:line-clamp-3">
+            <p className="mt-2 line-clamp-2 text-[14.5px] leading-relaxed text-[var(--ink-secondary)] lg:line-clamp-3">
               {item.oneLiner}
             </p>
           </div>
@@ -257,14 +257,14 @@ function ChannelFlow({
 
   return (
     <>
-      <div className="mt-2 flex min-h-8 items-center justify-between gap-1 text-xs font-medium text-[var(--ink-secondary)]">
+      <div className="mt-2 flex min-h-8 items-center justify-between gap-1 text-[13px] font-medium text-[var(--ink-secondary)]">
         <span className="shrink-0">대표 채널</span>
         {selected && (
           <button
             type="button"
             aria-label={`${selected.label} 필터 해제`}
             onClick={() => select(selected)}
-            className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-cyan-500/10 px-2 text-[11px] font-semibold text-cyan-700 hover:bg-cyan-500/20 sm:gap-2 sm:px-3 sm:text-xs dark:text-cyan-200"
+            className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-cyan-500/10 px-2.5 text-[12.5px] font-semibold text-cyan-700 hover:bg-cyan-500/20 sm:gap-2 sm:px-3 sm:text-[13px] dark:text-cyan-200"
           >
             {selected.label}
             <span className="max-sm:hidden">· {selected.indices.length}건</span>{" "}
@@ -283,11 +283,11 @@ function ChannelFlow({
               {...controls(node)}
               aria-label={`${node.label} ${node.indices.length}건`}
               style={{ top: `${(node.y + node.height / 2) / 3.6}%` }}
-              className="absolute right-0 flex min-h-9 w-full -translate-y-1/2 cursor-pointer flex-col items-end justify-center rounded-lg pr-2 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)] aria-pressed:bg-cyan-400/10 sm:pr-4 sm:text-sm"
+              className="absolute right-0 flex min-h-9 w-full -translate-y-1/2 cursor-pointer flex-col items-end justify-center rounded-lg pr-2 text-[13px] font-semibold transition-colors hover:bg-[var(--bg-subtle)] aria-pressed:bg-cyan-400/10 sm:pr-4 sm:text-sm"
             >
               <span className="max-sm:hidden">{node.label}</span>
               <span className="sm:hidden">{node.shortLabel}</span>
-              <span className="mt-0.5 whitespace-nowrap text-[10px] font-normal tabular-nums text-[var(--ink-secondary)] sm:text-xs">
+              <span className="mt-0.5 whitespace-nowrap text-[12px] font-normal tabular-nums text-[var(--ink-secondary)] sm:text-[12.5px]">
                 {node.indices.length}건 · {Math.round((node.indices.length * 100) / total)}%
               </span>
             </button>
@@ -380,7 +380,7 @@ function ChannelFlow({
           ))}
         </div>
       </div>
-      <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+      <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
         채널, 분야, 연결선을 눌러 관련 기사를 살펴보세요.
       </p>
     </>

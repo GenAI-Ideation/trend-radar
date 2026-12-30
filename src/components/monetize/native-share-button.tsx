@@ -61,13 +61,13 @@ export function NativeShareButton({
     <button
       type="button"
       onClick={() => void handleShare()}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${className}`.trim()}
+      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold text-[var(--ink-secondary)] transition-all duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:text-sm ${className}`.trim()}
       aria-label={`${title} 공유하기`}
     >
       {statusLabel ? (
-        <Check className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" />
+        <Check className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
       ) : (
-        <Share2 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+        <Share2 className="h-4 w-4 text-sky-600 dark:text-sky-300" />
       )}
       <span>{statusLabel ?? "링크 공유"}</span>
     </button>
