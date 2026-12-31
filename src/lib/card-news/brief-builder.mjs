@@ -394,7 +394,7 @@ export function compactPhrase(
   }
 
   const result = cleanUnbalancedDelimiters(picked.join(" "))
-    .replace(/^[\s,:;·—–-]+|[,:;·—–-]+$/g, "")
+    .replace(/^[\s,:;·—–]+|^-(?!\d)|[,:;·—–-]+$/g, "")
     .trim();
   return result || fallback;
 }
@@ -470,22 +470,48 @@ export function parseDeepDive(deepDive) {
  */
 export function extractMetrics(text, options = {}) {
   const { excludeCommunityScores = false } = options;
-  let clean = stripMarkdown(text);
+  let clean = stripMarkdown(text).replace(/\u2212/g, "-");
   if (excludeCommunityScores) {
     clean = clean
-      .replace(/\((?:HN|GN|Reddit|arXiv|ePrint)[^)]*\)/gi, " ")
-      .replace(/\b(?:HN|GN|Reddit)\s*[\d,]+\s*점(?:[·,\s]*[\d,]+\s*댓글)?/gi, " ")
-      .replace(/(?:추천|업보트|좋아요|점수|득표)\s*[\d,]+\s*점?/g, " ")
-      .replace(/\b\d{1,3}(?:,\d{3})+\s*점\b/g, " ")
-      .replace(/댓글\s*[\d,]+\s*개?/g, " ")
+      .replace(/\((?:HN|GN|Hacker\s+News|GeekNews|Reddit|레딧|arXiv|ePrint)[^)]*\)/gi, " ")
+      .replace(
+        /(?:^|[\s([,])(?:HN|GN|Hacker\s+News|GeekNews|Reddit|레딧)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:[KMBkmb]|점|표|업보트|추천)?(?:[·,\s]*(?:\d{1,3}(?:,\d{3})+|\d+)\s*(?:댓글|개|표|점|업보트|추천))?/gi,
+        " "
+      )
+      .replace(/(?:추천|업보트|좋아요|점수|득표)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:[KMBkmb]|점|표)?/gi, " ")
+      .replace(/(?<![\d,.])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:[KMBkmb]\s*)?(?:업보트|추천|표)(?=$|[\s.,!?)·/'"”’\-~])/gi, " ")
+      .replace(/\b\d{1,3}(?:,\d{3})+\s*점(?=$|[\s.,!?)·/'"”’\-~])/g, " ")
+      .replace(/댓글\s*(?:\d{1,3}(?:,\d{3})+|\d+)\s*개?/g, " ")
       .replace(/\b(?:arXiv|ePrint)\s*:?\s*[\d./-]+/gi, " ")
       .replace(/\bOS\/2\b/gi, "OS2")
       .replace(/\s{2,}/g, " ")
       .trim();
   }
   const sentences = splitSentences(clean);
-  const regex =
-    /(?:\d+(?:[.,]\d+)?\s*조\s*[\d,]+\s*억(?:\s*원)?|\d+(?:[.,]\d+)?\s*조\s*(?:원|달러|파라미터)|\$\d+(?:[.,]\d+)?(?:\s*[KMBkmb])?|[+-]?\d+(?:[.,]\d+)?(?:\s*[~–-]\s*\d+(?:[.,]\d+)?)?\s*(?:tok\/s|%|배|분의\s*\d+|달러|유로|원|만\s*유로|만\s*달러|만\s*건|만\s*토큰|만\s*개|만\s*명|만|억|점|초|분|시간|개월|좌|표|TiB|GiB|MiB|KiB|TB|GB|MB|KB|ms|W|RPS|FPS|GHz|MHz)(?=$|[\s.,!?)·/'"”’\-~])|\d+(?:[.,]\d+)?[MBK](?=$|[\s.,!?)·/'"”’\-~])|\b[1-9]\/(?:[2-9]|1[0-2])\b)/g;
+  const NUM = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?";
+  const regex = new RegExp(
+    `(?:(?<![\\d,.])${NUM}\\s*조\\s*(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\s*억(?:\\s*원)?|(?<![\\d,.])${NUM}\\s*조\\s*(?:원|달러|파라미터)|\\$${NUM}(?:\\s*[KMBkmb])?(?=$|[\\s.,!?)·/'"”’\\-~])|(?<![\\d,.])[+-]?${NUM}(?:\\s*[~–-]\\s*${NUM})?\\s*(?:tok\\/s|%|배|분의\\s*\\d+|억\\s*달러|억\\s*유로|억\\s*원|달러|유로|원|만\\s*유로|만\\s*달러|만\\s*건|만\\s*토큰|만\\s*개|만\\s*명|만|억|점|초|분|시간|개월|좌|표|TiB|GiB|MiB|KiB|TB|GB|MB|KB|ms|W|RPS|FPS|GHz|MHz)(?=$|[\\s.,!?)·/'"”’\\-~])|(?<![\\d,.])${NUM}[MBK](?=$|[\\s.,!?)·/'"”’\\-~])|\\b[1-9]\\/(?:[2-9]|1[0-2])\\b)`,
+    "g"
+  );
+
+  // Detect "A → B" / "A -> B" / "A에서 B로" transitions so result B is preferred over stale before-value A
+  const beforeTransitionTokens = new Set();
+  const transitionRegex = new RegExp(
+    `([+-]?${NUM}\\s*(?:%|배|tok\\/s|ms|W|GB|MB|TB|초|분|달러|원))\\s*(?:→|->|에서)\\s*([+-]?${NUM}\\s*(?:%|배|tok\\/s|ms|W|GB|MB|TB|초|분|달러|원))`,
+    "gi"
+  );
+  let tMatch;
+  while ((tMatch = transitionRegex.exec(clean)) !== null) {
+    const beforeNorm = /tok\/s/i.test(tMatch[1])
+      ? tMatch[1].replace(/\s*tok\/s/i, " tok/s").replace(/\s{2,}/g, " ").trim()
+      : tMatch[1].replace(/\s+/g, "");
+    const afterNorm = /tok\/s/i.test(tMatch[2])
+      ? tMatch[2].replace(/\s*tok\/s/i, " tok/s").replace(/\s{2,}/g, " ").trim()
+      : tMatch[2].replace(/\s+/g, "");
+    if (beforeNorm !== afterNorm) {
+      beforeTransitionTokens.add(beforeNorm);
+    }
+  }
 
   const seen = new Set();
   const matches = [];
@@ -504,11 +530,11 @@ export function extractMetrics(text, options = {}) {
       const eok = Number(joEokMatch[2].replace(/,/g, ""));
       const decimal = Math.round((jo + eok / 10000) * 10) / 10;
       token = `${decimal}조원`;
-    } else if (/^\d+\s*조\s*파라미터$/.test(token)) {
+    } else if (/^\d+(?:\.\d+)?\s*조\s*파라미터$/.test(token)) {
       token = token.replace(/\s*파라미터$/, "").replace(/\s+/g, "") + "P";
     }
     if (/^20\d{2}/.test(token)) continue;
-    if (excludeCommunityScores && /^[\d,]+점$/.test(token)) continue;
+    if (excludeCommunityScores && /^[\d,]+(?:점|표)$/.test(token)) continue;
     if (seen.has(token)) continue;
     seen.add(token);
 
@@ -518,6 +544,7 @@ export function extractMetrics(text, options = {}) {
     matches.push({
       token,
       context: matchingSentence.trim(),
+      isBeforeTransition: beforeTransitionTokens.has(token),
     });
   }
   return matches;
@@ -897,7 +924,7 @@ const BANNED_HEADLINE_FILLERS = [
 const COMPLETE_KOREAN_WORD_WHITELIST = new Set([
   // -가
   "단가", "평가", "추가", "불가", "증가", "허가", "국가", "물가", "주가", "전문가",
-  "비평가", "특가", "정가", "원가", "전가", "인상가", "참가", "부가", "인가", "정상인가", "가능한가", "무엇인가", "될까", "줄어들까",
+  "비평가", "특가", "정가", "원가", "전가", "인상가", "참가", "부가", "인가", "최저가", "최고가", "정상인가", "가능한가", "무엇인가", "될까", "줄어들까",
   // -과
   "결과", "성과", "효과", "통과", "초과", "부과", "경과", "분과", "학과",
   // -도
@@ -909,7 +936,7 @@ const COMPLETE_KOREAN_WORD_WHITELIST = new Set([
   "경로", "회로", "통로", "진로", "제로", "프로", "매크로", "마이크로", "나노", "모노",
   "스테레오", "아스트로", "뉴로", "에어로", "히어로", "워크플로", "데이터플로", "플로",
   // -의
-  "논의", "주의", "합의", "동의", "정의", "회의", "결의", "심의", "질의", "항의",
+  "논의", "주의", "합의", "동의", "정의", "재정의", "회의", "결의", "심의", "질의", "항의",
   "건의", "의의", "편의", "이의", "문의", "주의보",
   // -인
   "확인", "원인", "승인", "개인", "체인", "툴체인", "라인", "파이프라인", "오프라인",
@@ -919,16 +946,16 @@ const COMPLETE_KOREAN_WORD_WHITELIST = new Set([
   // -한
   "제한", "상한", "하한", "기한", "시한", "권한", "무한", "유한", "극한", "북한",
   // -서
-  "문서", "보고서", "분석서", "제안서", "명세서", "설명서", "계획서", "계약서", "백서",
+  "문서", "인증서", "보고서", "분석서", "제안서", "명세서", "설명서", "계획서", "계약서", "백서",
   "지침서", "안내서", "커서", "프로세서", "센서", "파서", "컴포저", "브라우저",
   "인덱서", "트레이서", "스캐너", "컴파일러", "어셈블러", "디코더", "인코더", "컴포지터",
   // -만
   "미만", "기만", "불만", "충만",
   // -이
-  "차이", "풀이", "깊이", "높이", "길이", "넓이", "쓰기", "읽기", "찾기", "부팅하기",
-  "놀이", "사이", "추이", "전이", "변이", "나이", "파이", "하이", "바이", "아이",
+  "차이", "풀이", "깊이", "높이", "길이", "넓이", "쓰기", "읽기", "찾기", "부팅하기", "길잡이",
+  "놀이", "사이", "추이", "전이", "변이", "나이", "파이", "하이", "바이", "아이", "릴레이", "디스플레이", "게이트웨이",
   // -은 / -는 / -을 / -를 / -운 / -고 / -며
-  "지문", "질문", "논문", "원문", "전문", "입문", "성문", "부문", "관문", "창문",
+  "지문", "질문", "논문", "원문", "전문", "입문", "성문", "부문", "관문", "창문", "합의문",
   "다운", "타운", "카운", "라운", "브라운", "크라운", "이유", "이슈", "공유", "경유",
   "권고", "경고", "광고", "보고", "예고", "선고", "참고", "재고", "창고", "원고",
   "로고", "알고", "사고",
@@ -1019,9 +1046,12 @@ function parseTitleStructure(rawTitle) {
     break;
   }
 
+  // Remove raw http(s) URLs so port colons never corrupt headline splitting or leak raw URLs
   // Remove noisy parenthetical codes & non-signed short spec parentheticals (CVE-..., arXiv:..., N.D. Cal., dualcoll, 40B 미만, 128GB, 1985)
   // Preserve signed percentage parentheticals like (-40~57%) or (+94%)
   const cleanedFull = working
+    .replace(/\u2212/g, "-")
+    .replace(/https?:\/\/[^\s]+/gi, " ")
     .replace(/\((?:CVE-[\w-]+|arXiv:[\w./-]+|ePrint[\s:]*[\w./-]+|GHSA-[\w-]+|CWE-\d+|RFC\s*\d+|N\.D\.\s*Cal\.|S\.D\.\s*N\.Y\.|dualcoll|HN[^)]*|GN[^)]*|Reddit[^)]*|19\d{2}|20\d{2})\)/gi, "")
     .replace(/\((?![+-]\d)[^)]{1,26}\)/g, "")
     .replace(/\s+([,.:：])/g, "$1")
@@ -1197,7 +1227,7 @@ function findNamedEntity(text) {
     }
   }
 
-  // 3. General capitalized English brand/product token (skipping generic acronyms & metric units)
+  // 3. General capitalized English brand/product token (skipping generic acronyms, community scores & metric units)
   for (const m of clean.matchAll(
     /\b([A-Z][A-Za-z0-9.+-]*(?:\s+[A-Z0-9][A-Za-z0-9.+-]*){0,1})\b/g
   )) {
@@ -1206,7 +1236,7 @@ function findNamedEntity(text) {
       candidate.length >= 3 &&
       candidate.length <= 20 &&
       !GENERIC_ACRONYM_SKIP.has(candidate) &&
-      !/^(?:HN|GN)\s*\d+$/i.test(candidate) &&
+      !/^(?:HN|GN|Reddit|AI|ML|API|GPU|CPU|RAM|LLM)\s+\d/i.test(candidate) &&
       !/^\d+(?:[.,]\d+)?(?:GB|MB|KB|TB|MiB|GiB|W|M|K|B)$/i.test(candidate)
     ) {
       return candidate;
@@ -1228,7 +1258,11 @@ function extractSubjectAndLeadIn(parsed, item) {
     if (entity) entitySource = "right";
   }
   if (!entity && oneLiner) {
-    const oneEntity = findNamedEntity(oneLiner);
+    const sanitizedOneLiner = oneLiner.replace(
+      /(?:^|[\s([,])(?:HN|GN|Hacker\s+News|GeekNews|Reddit|레딧)\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:[KMBkmb]|점|표|업보트|추천)?/gi,
+      " "
+    );
+    const oneEntity = findNamedEntity(sanitizedOneLiner);
     if (oneEntity) {
       entity = oneEntity;
       entitySource = "oneLiner";
@@ -1280,7 +1314,12 @@ function extractSubjectAndLeadIn(parsed, item) {
 
   // Korean topical subject fallback when no English brand exists
   if (!subject) {
-    if (/PQC/.test(cleanedFull) && /미\s*5개\s*기관/.test(cleanedFull)) {
+    if (/오픈AI/.test(cleanedFull)) {
+      subject = "오픈AI";
+    } else if (/애플\s*M\d+/.test(cleanedFull)) {
+      const m = cleanedFull.match(/(애플\s*M\d+)/);
+      subject = m ? m[1] : "애플";
+    } else if (/PQC/.test(cleanedFull) && /미\s*5개\s*기관/.test(cleanedFull)) {
       subject = "미 5개 기관 · PQC";
     } else if (/과기정통부/.test(cleanedFull) && /프론티어\s*AI/.test(cleanedFull)) {
       subject = "과기정통부 · 프론티어 AI";
@@ -1711,9 +1750,9 @@ function splitBalancedTwoLines(headline) {
 
 function isMeaningfulStatMetric(metricObj, fullContext) {
   const token = metricObj?.token || "";
-  if (!token || token.length > 12) return false;
+  if (!token || token.length > 14) return false;
   // Ban community scores, trivial counts, and durations (3개월, 36시간, 30분, 21시간, 25~31초)
-  if (/^[\d,]+점$/.test(token)) return false;
+  if (/^[\d,]+(?:점|표)$/.test(token)) return false;
   if (/^1(?:좌|표|인|회)$/.test(token)) return false;
   if (/(?:개월|시간|분|초|년|일)$/.test(token)) return false;
   if (/^\d+\/\d+$/.test(token) && !/비용|토큰|절감|축소/.test(fullContext)) return false;
@@ -1725,19 +1764,20 @@ function isMeaningfulStatMetric(metricObj, fullContext) {
   return true;
 }
 
-function rankMetricImpact(token) {
-  if (/tok\/s/i.test(token)) return 8;
-  if (/조원/.test(token)) return 7;
-  if (/[+-]\d{2,}%/.test(token)) return 6;
-  if (/배$/.test(token)) return 5;
-  if (/%/.test(token)) return 5;
-  if (/유로|달러|\$|원/.test(token)) return 5;
-  if (/W$|ms$|RPS|FPS/i.test(token)) return 4;
-  if (/분의/.test(token)) return 4;
-  if (/조P$/.test(token)) return 3;
-  if (/만|억/.test(token)) return 3;
-  if (/GB|TB|MB|KB|MiB|GiB|KiB|[MBK]$/.test(token)) return 3;
-  return 1;
+function rankMetricImpact(token, isBeforeTransition = false) {
+  const transitionPenalty = isBeforeTransition ? -2 : 0;
+  if (/tok\/s/i.test(token)) return 8 + transitionPenalty;
+  if (/조원/.test(token)) return 7 + transitionPenalty;
+  if (/[+-]\d{2,}%/.test(token)) return 6 + transitionPenalty;
+  if (/배$/.test(token)) return 5 + transitionPenalty;
+  if (/%/.test(token)) return 5 + transitionPenalty;
+  if (/유로|달러|\$|원/.test(token)) return 5 + transitionPenalty;
+  if (/W$|ms$|RPS|FPS/i.test(token)) return 4 + transitionPenalty;
+  if (/분의/.test(token)) return 4 + transitionPenalty;
+  if (/조P$/.test(token)) return 3 + transitionPenalty;
+  if (/만|억/.test(token)) return 3 + transitionPenalty;
+  if (/GB|TB|MB|KB|MiB|GiB|KiB|[MBK]$/.test(token)) return 3 + transitionPenalty;
+  return 1 + transitionPenalty;
 }
 
 function pickBestShortMetric(titleMetrics, oneLinerMetrics, fullContext = "") {
@@ -1745,21 +1785,76 @@ function pickBestShortMetric(titleMetrics, oneLinerMetrics, fullContext = "") {
     list.filter((m) => isMeaningfulStatMetric(m, fullContext));
 
   const titlePool = filterValid(titleMetrics).sort(
-    (a, b) => rankMetricImpact(b.token) - rankMetricImpact(a.token)
+    (a, b) =>
+      rankMetricImpact(b.token, b.isBeforeTransition) -
+      rankMetricImpact(a.token, a.isBeforeTransition)
   );
   if (titlePool[0]) return titlePool[0];
 
   const oneLinerPool = filterValid(oneLinerMetrics).sort(
-    (a, b) => rankMetricImpact(b.token) - rankMetricImpact(a.token)
+    (a, b) =>
+      rankMetricImpact(b.token, b.isBeforeTransition) -
+      rankMetricImpact(a.token, a.isBeforeTransition)
   );
   return oneLinerPool[0] || null;
+}
+
+function normalizeVerbatimCoverKicker(raw) {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/\r\n?/g, " ")
+    .replace(/\n+/g, " ")
+    .replace(/`/g, "")
+    .trim();
+}
+
+function normalizeVerbatimCoverHeadline(raw) {
+  if (typeof raw !== "string") return null;
+  const lines = raw
+    .replace(/\r\n?/g, "\n")
+    .replace(/`/g, "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  return lines.length > 0 ? lines : null;
 }
 
 export function extractHeadlineHook(item, titleOnlyMetrics = [], oneLinerMetrics = [], allMetrics = []) {
   const rawTitle = String(item.title || "");
   const oneLiner = String(item.oneLiner || "");
   const parsed = parseTitleStructure(rawTitle);
-  const { entity, subject, shortSubject, leadIn } = extractSubjectAndLeadIn(parsed, item);
+  const { entity, subject, shortSubject, leadIn: derivedLeadIn } = extractSubjectAndLeadIn(parsed, item);
+
+  const fullContext = `${rawTitle} ${oneLiner}`;
+  const bestMetric = pickBestShortMetric(titleOnlyMetrics, oneLinerMetrics, fullContext);
+  const fallbackMetric =
+    bestMetric ||
+    pickBestShortMetric(
+      [],
+      allMetrics.filter((m) => !/^[0-3](?:\.\d+)?%$/.test(m.token)),
+      fullContext
+    );
+
+  // Tier 1: Explicit editorial coverKicker / coverHeadline render VERBATIM (zero rewriting, zero splitting, zero fabricated 2nd line)
+  const explicitKicker = normalizeVerbatimCoverKicker(item.coverKicker);
+  const explicitLines = normalizeVerbatimCoverHeadline(item.coverHeadline);
+  const leadIn = explicitKicker || derivedLeadIn;
+
+  if (explicitLines) {
+    const powerHook = explicitLines.join("\n");
+    const accentHighlight = explicitLines.length > 1 ? explicitLines[1] : "";
+    return {
+      leadIn,
+      powerHook,
+      accentHighlight,
+      subject: shortSubject,
+      fullSubject: subject,
+      editorialTag: parsed.editorialTag,
+      heroMetric: bestMetric?.token || fallbackMetric?.token || null,
+      headlineMetric: bestMetric?.token || null,
+    };
+  }
 
   const { left, right, cleanedFull } = parsed;
   const bareLeft = Boolean(right) && isBareLeadLabel(left, entity);
@@ -1782,21 +1877,22 @@ export function extractHeadlineHook(item, titleOnlyMetrics = [], oneLinerMetrics
     coreCandidate = cleanedFull;
   }
 
+  const minAcceptableLen = bareLeft || cleanedFull.length <= 12 ? 6 : 10;
   let headline = condenseKoreanHeadline(coreCandidate, {
     entity,
     subject,
     maxChars: 37,
   });
 
-  if (headline.length < 10 || hasDanglingKoreanEnding(headline)) {
+  if (headline.length < minAcceptableLen || hasDanglingKoreanEnding(headline)) {
     const fallbackPool = [
-      bareLeft ? cleanedFull : right,
-      cleanedFull,
+      bareLeft ? `${left} ${right}` : right,
+      cleanedFull.replace(/[:：]\s+/g, " "),
       sanitizeDirectKorean(oneLiner),
     ].filter(Boolean);
     for (const fb of fallbackPool) {
       const next = condenseKoreanHeadline(fb, { entity, subject, maxChars: 37 });
-      if (next.length >= 10 && !hasDanglingKoreanEnding(next)) {
+      if (next.length >= minAcceptableLen && !hasDanglingKoreanEnding(next)) {
         headline = next;
         break;
       }
@@ -1828,16 +1924,6 @@ export function extractHeadlineHook(item, titleOnlyMetrics = [], oneLinerMetrics
 
   const powerHook = `${line1}\n${line2}`;
   const accentHighlight = line2;
-
-  const fullContext = `${rawTitle} ${oneLiner}`;
-  const bestMetric = pickBestShortMetric(titleOnlyMetrics, oneLinerMetrics, fullContext);
-  const fallbackMetric =
-    bestMetric ||
-    pickBestShortMetric(
-      [],
-      allMetrics.filter((m) => !/^[0-3](?:\.\d+)?%$/.test(m.token)),
-      fullContext
-    );
 
   return {
     leadIn,

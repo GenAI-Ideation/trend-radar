@@ -111,17 +111,27 @@ export async function PATCH(
     const db = getDb();
 
     const updateSet: {
-      coverImageUrl: string | null;
+      coverImageUrl?: string | null;
       coverAccentColor?: string | null;
+      coverKicker?: string | null;
+      coverHeadline?: string | null;
       updatedAt: Date;
     } = {
-      coverImageUrl: parsed.data.coverImageUrl,
       updatedAt: new Date(),
     };
+    if (parsed.data.coverImageUrl !== undefined) {
+      updateSet.coverImageUrl = parsed.data.coverImageUrl;
+    }
     if (parsed.data.coverAccentColor !== undefined) {
       updateSet.coverAccentColor = parsed.data.coverAccentColor;
     } else if (parsed.data.coverImageUrl === null) {
       updateSet.coverAccentColor = null;
+    }
+    if (parsed.data.coverKicker !== undefined) {
+      updateSet.coverKicker = parsed.data.coverKicker;
+    }
+    if (parsed.data.coverHeadline !== undefined) {
+      updateSet.coverHeadline = parsed.data.coverHeadline;
     }
 
     const [updated] = await db
@@ -133,6 +143,8 @@ export async function PATCH(
         briefingId: trendItems.briefingId,
         coverImageUrl: trendItems.coverImageUrl,
         coverAccentColor: trendItems.coverAccentColor,
+        coverKicker: trendItems.coverKicker,
+        coverHeadline: trendItems.coverHeadline,
       });
 
     if (!updated) {
@@ -164,6 +176,8 @@ export async function PATCH(
       slug: updated.slug,
       coverImageUrl: updated.coverImageUrl,
       coverAccentColor: updated.coverAccentColor,
+      coverKicker: updated.coverKicker,
+      coverHeadline: updated.coverHeadline,
     });
   } catch (error) {
     outcome = "error";

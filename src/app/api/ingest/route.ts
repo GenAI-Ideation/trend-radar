@@ -175,11 +175,20 @@ export async function POST(request: NextRequest) {
         sources: item.sources,
         coverImageUrl: item.coverImageUrl ?? null,
         coverAccentColor: item.coverAccentColor ?? null,
+        coverKicker: item.coverKicker ?? null,
+        coverHeadline: item.coverHeadline ?? null,
         status: targetStatus,
         publishedAt,
         updatedAt: now,
       };
     });
+
+    const explicitKickerSlugs = items
+      .filter((item) => item.coverKicker !== undefined)
+      .map((item) => item.slug);
+    const explicitHeadlineSlugs = items
+      .filter((item) => item.coverHeadline !== undefined)
+      .map((item) => item.slug);
 
     const insertItems = db.insert(trendItems).values(itemValues);
     const writeItems = newHour
@@ -204,6 +213,20 @@ export async function POST(request: NextRequest) {
             sources: sql`excluded.sources`,
             coverImageUrl: sql`coalesce(excluded.cover_image_url, ${trendItems.coverImageUrl})`,
             coverAccentColor: sql`coalesce(excluded.cover_accent_color, ${trendItems.coverAccentColor})`,
+            coverKicker:
+              explicitKickerSlugs.length > 0
+                ? sql`case when excluded.slug = any(array[${sql.join(
+                    explicitKickerSlugs.map((s) => sql`${s}`),
+                    sql`, `
+                  )}]::text[]) then excluded.cover_kicker else ${trendItems.coverKicker} end`
+                : trendItems.coverKicker,
+            coverHeadline:
+              explicitHeadlineSlugs.length > 0
+                ? sql`case when excluded.slug = any(array[${sql.join(
+                    explicitHeadlineSlugs.map((s) => sql`${s}`),
+                    sql`, `
+                  )}]::text[]) then excluded.cover_headline else ${trendItems.coverHeadline} end`
+                : trendItems.coverHeadline,
             status: sql`excluded.status`,
             publishedAt: sql`excluded.published_at`,
             updatedAt: sql`excluded.updated_at`,

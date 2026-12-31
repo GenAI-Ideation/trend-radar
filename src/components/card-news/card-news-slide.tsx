@@ -292,7 +292,7 @@ function Slide01Body({
         </p>
 
         <h3
-          className={`font-display font-extrabold tracking-[-0.03em] break-keep ${slide01HookSizeClass(
+          className={`font-display font-extrabold tracking-[-0.03em] break-keep [overflow-wrap:anywhere] ${slide01HookSizeClass(
             hookLines,
             true
           )}`}
@@ -366,7 +366,7 @@ function Slide01Body({
         </p>
 
         <h3
-          className={`font-display font-extrabold tracking-[-0.03em] break-keep ${slide01HookSizeClass(
+          className={`font-display font-extrabold tracking-[-0.03em] break-keep [overflow-wrap:anywhere] ${slide01HookSizeClass(
             hookLines,
             false
           )}`}

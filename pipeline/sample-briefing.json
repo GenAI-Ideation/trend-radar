@@ -18,6 +18,8 @@
     {
       "slug": "2026-12-12-parallel-worktree-agents",
       "title": "Git Worktree 기반 병렬 코딩 에이전트 실전 운영기: 하루 PR 처리량을 3배 높인 패턴",
+      "coverKicker": "멀티-워크트리 · 자동 검증 게이트",
+      "coverHeadline": "Git Worktree 병렬 에이전트\n하루 PR 처리량 3배 확대",
       "originalTitle": "Running Parallel Coding Agents on Isolated Git Worktrees",
       "oneLiner": "하나의 저장소에서 여러 에이전트가 충돌 없이 기능 구현·테스트·리뷰를 병렬 수행하도록 Git worktree와 자동 검증 게이트를 결합한 실전 사례입니다.",
       "deepDive": "## 배경과 핵심 변화\n\n최근 몇 달 사이 개발자 커뮤니티에서 가장 빠르게 퍼진 패턴 중 하나는 **단일 브랜치에서 에이전트를 순차 호출하는 방식**을 버리고, 작업 단위로 `git worktree`를 분기해 여러 에이전트를 병렬 실행하는 구조입니다.\n\n## 기술적 포인트\n\n- 각 에이전트가 독립된 작업 디렉터리와 테스트 데이터베이스를 점유해 파일 잠금이나 빌드 캐시 충돌을 원천 차단합니다.\n- 메인 브랜치로 병합하기 전 `typecheck`, `lint`, `build` 게이트를 에이전트 스스로 통과시킨 뒤 PR을 열도록 표준화했습니다.\n\n## 실무 적용 시사점\n\n에이전트 수를 늘리는 것보다 **작업 스펙을 명확히 쪼개고 검증 명령을 결정론적으로 고정하는 것**이 품질을 좌우합니다.",
@@ -60,6 +62,8 @@
     {
       "slug": "2026-12-12-apple-silicon-kv-cache-runtime",
       "title": "Apple Silicon 통합 메모리에 맞춘 저지연 KV 캐시 압축 추론 런타임 공개",
+      "coverKicker": "32GB 맥 · 64K 컨텍스트 60 tok/s",
+      "coverHeadline": "Apple Silicon 저지연\nKV 캐시 압축 런타임 공개",
       "originalTitle": "Zero-Copy KV Cache Compression for Unified Memory Inference",
       "oneLiner": "32GB 메모리 맥북·맥미니에서도 64K 컨텍스트 창을 유지하면서 초당 60토큰 이상을 달성하는 오픈소스 로컬 추론 런타임이 공개되었습니다.",
       "deepDive": "## 무엇이 달라졌나\n\n기존 로컬 추론 엔진은 긴 문맥(32K~64K)을 입력할 때 KV 캐시 메모리 대역폭이 급격히 포화되며 토큰 생성 속도가 반토막 나는 문제가 있었습니다. 이번 릴리즈는 Metal 커널 수준에서 블록 단위 혼합 정밀도 KV 압축을 적용해 대역폭 병목을 줄였습니다.\n\n## 벤치마크와 한계\n\n- M4 Pro 48GB 기준 32K 컨텍스트에서 기존 대비 1.8배 빠른 토큰 처리량을 기록했습니다.\n- 다만 코드 생성 정확도 테스트에서는 초장문 컨텍스트의 미세한 변수명 참조 정확도가 약 1.2%p 하락하는 트레이드오프가 보고되었습니다.",
@@ -93,6 +97,8 @@
     {
       "slug": "2026-12-12-mcp-scoped-permissions-spec",
       "title": "MCP 도구 호출 권한 스코핑 가이드: 사내 에이전트 도입 전 점검할 5가지 경계",
+      "coverKicker": "읽기·쓰기 분리 · 감사 로그 설계",
+      "coverHeadline": "MCP 도구 권한 스코핑\n사내 도입 전 5가지 경계",
       "originalTitle": "Practical Least-Privilege Patterns for Production MCP Servers",
       "oneLiner": "MCP 서버를 실무 DB·문서 시스템에 연결할 때 읽기/쓰기 권한 분리와 감사 로그를 설계하는 실전 보안 아키텍처 가이드입니다.",
       "deepDive": "## 핵심 아키텍처 제안\n\n모델이 외부 도구를 직접 호출하는 환경에서는 프롬프트 인젝션이나 오판 한 번으로 파괴적 쓰기 작업이 실행될 위험이 큽니다. 이 글은 MCP 서버 앞단에 **읽기 전용 도구와 상태 변경 도구를 물리적으로 분리**하고, 쓰기 도구에는 단기 스코프 토큰과 사람 승인 게이트를 두는 구조를 제안합니다.\n\n## 실전 체크리스트\n\n1. 기본 토큰은 `read-only`로 발급하고 쓰기 작업은 별도 엔드포인트로 격리\n2. 모든 도구 호출 인자와 응답 크기를 구조화 로그로 보관\n3. 외부 웹 페이지를 읽는 도구와 내부 시크릿에 접근하는 도구를 동일 세션에 혼재시키지 않기",

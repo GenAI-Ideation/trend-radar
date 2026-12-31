@@ -64,6 +64,10 @@ The existing Orca job runs at the top of each hour in Asia/Seoul. See [the hourl
   - Reddit and Arca Live sources require a direct HTTPS discussion URL on a monitored channel, in `discussionUrl` or `url`. Use `arcalive` for both Arca Live boards.
   - `primaryUrl`: valid `http(s)://` URL
   - `sources`: non-empty array of `{ platform, url, discussionUrl?, title?, author?, points?, comments?, excerpt? }`
+  - `coverKicker` (optional, nullable): single-line Korean cover eyebrow/context tag (2..36 chars, recommended 10..22 chars, no backticks or control/invisible chars, non-overlapping with `coverHeadline`). Rendered verbatim when provided; pass `null` on re-ingest to explicitly clear.
+  - `coverHeadline` (optional, nullable): intuitive 1–2 line Korean cover headline separated by `\n` (4..41 chars total, each line `<= 20` chars, recommended 8..15 chars/line, no backticks or control/invisible chars, 100% factual fidelity to `title`). Rendered verbatim when provided; pass `null` on re-ingest to explicitly clear.
+  - `coverImageUrl` (optional): same-origin `/api/media/<slug>?v=<hash>` path
+  - `coverAccentColor` (optional): 6-digit hex accent (`#RRGGBB`)
 - `run` (optional): `{ runKey, status, sourcesScanned, durationMs?, notes? }` for idempotent run telemetry.
 
 ## Independent experiment updates

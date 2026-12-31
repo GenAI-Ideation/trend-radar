@@ -48,6 +48,8 @@ async function runSchemaMigrations(databaseUrl: string): Promise<void> {
       "sources" jsonb DEFAULT '[]'::jsonb NOT NULL,
       "cover_image_url" text,
       "cover_accent_color" text,
+      "cover_kicker" text,
+      "cover_headline" text,
       "status" text DEFAULT 'draft' NOT NULL,
       "published_at" timestamp with time zone,
       "created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -60,6 +62,8 @@ async function runSchemaMigrations(databaseUrl: string): Promise<void> {
 
   await sql`ALTER TABLE "trend_items" ADD COLUMN IF NOT EXISTS "cover_image_url" text`;
   await sql`ALTER TABLE "trend_items" ADD COLUMN IF NOT EXISTS "cover_accent_color" text`;
+  await sql`ALTER TABLE "trend_items" ADD COLUMN IF NOT EXISTS "cover_kicker" text`;
+  await sql`ALTER TABLE "trend_items" ADD COLUMN IF NOT EXISTS "cover_headline" text`;
 
   await sql`
     CREATE TABLE IF NOT EXISTS "trend_media" (

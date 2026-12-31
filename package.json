@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "node --test src/lib/card-news/card-news.test.mjs src/lib/media-validation.test.mjs pipeline/hourly.test.mjs scripts/monetize-content-daily.test.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",

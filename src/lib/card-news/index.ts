@@ -261,6 +261,8 @@ export interface CardNewsDeck {
   primaryUrl: string;
   coverImageUrl?: string | null;
   coverAccentColor?: string | null;
+  coverKicker?: string | null;
+  coverHeadline?: string | null;
   publishedAt: string | null;
   defaultTheme: CardNewsThemeId;
   brand: {
@@ -303,6 +305,8 @@ export type CardNewsInputItem = Pick<
 > & {
   coverImageUrl?: string | null;
   coverAccentColor?: string | null;
+  coverKicker?: string | null;
+  coverHeadline?: string | null;
 };
 
 interface RawContentConfig {
@@ -378,6 +382,8 @@ export function buildCardNewsDeck(
     primaryUrl: item.primaryUrl,
     coverImageUrl: resolveSafeCoverImageUrl(item.coverImageUrl),
     coverAccentColor: resolveSafeCoverAccent(item.coverAccentColor),
+    coverKicker: item.coverKicker?.trim() || null,
+    coverHeadline: item.coverHeadline?.trim() || null,
     publishedAt: item.publishedAt ?? null,
     defaultTheme,
     brand: {
