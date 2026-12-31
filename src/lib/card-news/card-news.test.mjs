@@ -9,6 +9,7 @@ import {
   SLIDE_WORD_HARD_LIMIT,
   buildContentBriefFromTrend,
   countWords,
+  hasDanglingKoreanEnding,
   scoreTrendItem,
   selectTopTrendItem,
   stripInlineBackticks,
@@ -335,4 +336,178 @@ test("getCardVisualPattern generates distinct, deterministic patterns per slug e
     signatures.add(sig);
   }
   assert.equal(signatures.size, slugs.length, "Every card in the same theme must have a distinct generated pattern");
+});
+
+test("intuitive editorial headline engine produces complete Korean headlines with zero robotic fillers or dangling modifiers", () => {
+  const BANNED_FILLERS = ["핵심 지표", "임팩트", "실무 효용", "핵심 수치", "주요 변화", "효율 도약", "실측 검증"];
+
+  const trickyRealWorldCases = [
+    {
+      ...richItem,
+      slug: "case-claude-opus56",
+      category: "agents",
+      title: "Claude Opus 5.6 무단 코드 삭제 제보와 ‘에이전트 신뢰 위기’: 리팩터링 중 고정 UA 제거·연구 IP 중복 논란 확산",
+      oneLiner: "Claude Opus 5.6이 리팩터링 도중 고정 User-Agent 코드를 경고 없이 삭제했다는 제보가 확산됐습니다.",
+      expectLeadIncludes: "Claude Opus 5.6",
+      expectHookIncludes: "에이전트 신뢰 위기",
+    },
+    {
+      ...richItem,
+      slug: "case-abstraction-layer",
+      category: "agents",
+      title: "소프트웨어의 다음 혁신은 추상화 계층을 걷어내는 데서 온다 — AI 에이전트가 바꾼 소프트웨어 엔지니어링",
+      oneLiner: "AI 에이전트 시대에는 복잡한 추상화 계층을 걷어내는 설계가 경쟁력이 된다는 분석입니다.",
+      expectLeadIncludes: "에이전트",
+      expectHookIncludes: "추상화",
+    },
+    {
+      ...richItem,
+      slug: "case-troomi",
+      category: "infra",
+      title: "Troomi: 군사급 보안 내세운 키즈 스마트폰 앱, 평문 토큰과 취약한 API로 아동 위치 노출",
+      oneLiner: "키즈 스마트폰 앱 Troomi에서 평문 토큰과 API 결함이 발견돼 아동 위치 정보가 노출됐습니다.",
+      expectLeadIncludes: "Troomi",
+      expectHookIncludes: "아동 위치 노출",
+    },
+    {
+      ...richItem,
+      slug: "case-hackerrank",
+      category: "dev-tools",
+      title: "코딩 테스트에 macOS 전체 디스크 접근 권한 요구가 정상인가 — HackerRank 데스크톱 감독 앱 논란",
+      oneLiner: "HackerRank 감독 앱이 응시자에게 macOS 전체 디스크 접근 권한을 요구해 개발자 반발이 커졌습니다.",
+      expectLeadIncludes: "HackerRank",
+      expectHookIncludes: "전체 디스크 접근 권한",
+    },
+    {
+      ...richItem,
+      slug: "case-sony-playstation",
+      category: "industry",
+      title: "Sony PlayStation, 개인정보처리방침에 옵트아웃 없는 AI 학습 조항 추가 — 9월 시행 후 3개월 내 적용",
+      oneLiner: "소니 플레이스테이션이 개인정보처리방침을 개정해 옵트아웃 없는 AI 학습 조항을 추가했습니다.",
+      expectLeadIncludes: "Sony PlayStation",
+      expectHookIncludes: "옵트아웃",
+      forbidStatPattern: /개월/,
+    },
+    {
+      ...richItem,
+      slug: "case-md5-sha1-dualcoll",
+      category: "infra",
+      title: "MD5·SHA-1 최초 동시 충돌 실증(dualcoll): 16코어 CPU 20초 만에 같은 입력으로 두 해시 충돌",
+      oneLiner: "16코어 CPU에서 단 20초 만에 MD5와 SHA-1 동시 충돌을 일으키는 실증이 공개됐습니다.",
+      expectLeadIncludes: "MD5·SHA-1",
+      expectHookIncludes: "충돌",
+      forbidStatPattern: /초/,
+    },
+    {
+      ...richItem,
+      slug: "case-glibc-cve",
+      category: "infra",
+      title: "26년 묵은 glibc 로컬 루트 취약점(CVE-2026-136270): OUTPUT_CHARSET=UTF-7이 setuid 바이너리에 포맷 스트링을 여는 경로",
+      oneLiner: "주요 리눅스 배포판에서 비밀번호 없이 루트 셸을 얻는 26년 묵은 취약점이 공개됐습니다.",
+      communityPulse: "HN 1,158점·댓글 412개로 폭발적인 보안 경보가 이어졌습니다.",
+      expectLeadIncludes: "glibc",
+      expectHookIncludes: "로컬 루트 취약점",
+      forbidStatPattern: /1,158점/,
+    },
+    {
+      ...richItem,
+      slug: "case-ansible-followup",
+      category: "infra",
+      title: "[후속·정정] Ansible Galaxy 장기 중단은 12월 7일 제로데이 인프라 침해 — 버전 고정도 무결성 못 지켜",
+      oneLiner: "Ansible Galaxy 중단이 36시간 넘는 제로데이 프로덕션 침해로 확인됐습니다.",
+      expectLeadIncludes: "Ansible Galaxy",
+      expectHookIncludes: "제로데이 인프라 침해",
+      forbidStatPattern: /시간/,
+    },
+    {
+      ...richItem,
+      slug: "case-unute-100k",
+      category: "dev-tools",
+      title: "Unute: 10만 사용자 규모 실시간 협업 상태 동기화 엔진 공개",
+      oneLiner: "Unute가 10만 동시 사용자를 지원하는 경량 실시간 협업 엔진을 공개했습니다.",
+      expectLeadIncludes: "Unute",
+      expectHookIncludes: "협업 상태 동기화",
+    },
+    {
+      ...richItem,
+      slug: "case-gemini-price-double",
+      category: "ai-models",
+      title: "1월 1일부 Gemini 3.8·3.6 Flash 유료 API 단가 2배 전환 — 신형 4 Hydrogen과 가격 동일·캐시 역전 발생",
+      oneLiner: "Gemini 3.8·3.6 Flash 유료 API 단가가 2배로 인상됐습니다.",
+      expectLeadIncludes: "Gemini 3.8·3.6 Flash",
+      expectHookIncludes: "단가 2배 전환",
+    },
+    {
+      ...richItem,
+      slug: "case-show-gn-sori-mp3",
+      category: "open-source",
+      title: "Show GN ‘sori-mp3’: C·FFI·unsafe 없는 순수 Rust MP3 코덱 — 모노 객관 지표 LAME 동등",
+      oneLiner: "C와 unsafe 없이 순수 Rust로 작성된 MP3 코덱입니다.",
+      expectLeadIncludes: "Show GN",
+      expectHookIncludes: "순수 Rust MP3 코덱",
+    },
+    {
+      ...richItem,
+      slug: "case-claude-class-action",
+      category: "industry",
+      title: "[후속] Anthropic Claude Desktop 집단소송 제기(N.D. Cal.)와 ‘Glistening Summit’·데이터 보전 요청 확산",
+      oneLiner: "북부캘리포니아 연방법원에 집단소송이 제기되고 데이터 보전 요청이 확산됐습니다.",
+      expectLeadIncludes: "후속",
+      expectHookIncludes: "집단소송",
+    },
+  ];
+
+  for (const tc of trickyRealWorldCases) {
+    const brief = buildContentBriefFromTrend(tc, {});
+    const { leadIn, powerHook } = brief.slides.slide01;
+    const { primaryStat, primaryUnit } = brief.slides.slide05.hud;
+    const flatHook = powerHook.replace(/\n/g, " ");
+
+    assert.ok(powerHook.includes("\n"), `Expected 2-line powerHook for ${tc.slug}: "${powerHook}"`);
+    assert.equal(hasDanglingKoreanEnding(flatHook), false, `Dangling Korean ending in ${tc.slug}: "${flatHook}"`);
+    assert.equal(/\[[^\]]+\]|CVE-|arXiv:|Show\s+[HG]N/i.test(flatHook), false, `Noisy tag/code leaked into powerHook for ${tc.slug}: "${flatHook}"`);
+
+    for (const banned of BANNED_FILLERS) {
+      assert.equal(flatHook.includes(banned), false, `Banned filler "${banned}" in powerHook for ${tc.slug}: "${flatHook}"`);
+      assert.equal(primaryUnit.includes(banned), false, `Banned filler "${banned}" in primaryUnit for ${tc.slug}: "${primaryUnit}"`);
+    }
+
+    assert.ok(
+      leadIn.includes(tc.expectLeadIncludes),
+      `Expected leadIn "${leadIn}" to include "${tc.expectLeadIncludes}" for ${tc.slug}`
+    );
+    assert.ok(
+      flatHook.includes(tc.expectHookIncludes),
+      `Expected powerHook "${flatHook}" to include "${tc.expectHookIncludes}" for ${tc.slug}`
+    );
+    if (tc.forbidStatPattern) {
+      assert.equal(
+        tc.forbidStatPattern.test(primaryStat),
+        false,
+        `Forbidden stat "${primaryStat}" matched ${tc.forbidStatPattern} for ${tc.slug}`
+      );
+    }
+    assert.ok(countWords(`${leadIn} ${flatHook}`) <= SLIDE_WORD_HARD_LIMIT);
+  }
+});
+
+test("hasDanglingKoreanEnding accurately flags dangling modifiers/particles while allowing valid Korean nouns", () => {
+  // Dangling fragments that MUST be flagged
+  assert.equal(hasDanglingKoreanEnding("리팩터링 중 고정"), true);
+  assert.equal(hasDanglingKoreanEnding("AI 에이전트가 바꾼"), true);
+  assert.equal(hasDanglingKoreanEnding("군사급 보안 내세운"), true);
+  assert.equal(hasDanglingKoreanEnding("지원 중인 모든"), true);
+  assert.equal(hasDanglingKoreanEnding("에이전트가"), true);
+  assert.equal(hasDanglingKoreanEnding("버전 고정도 무결성 못"), true);
+  assert.equal(hasDanglingKoreanEnding("옵트아웃 없는"), true);
+  assert.equal(hasDanglingKoreanEnding("AI 에이전트를 위한"), true);
+
+  // Valid complete Korean headlines that MUST pass
+  assert.equal(hasDanglingKoreanEnding("무단 코드 삭제 제보와 에이전트 신뢰 위기"), false);
+  assert.equal(hasDanglingKoreanEnding("개인정보처리방침에 옵트아웃 없는 AI 학습 조항 추가"), false);
+  assert.equal(hasDanglingKoreanEnding("코딩 테스트에 macOS 전체 디스크 권한 요구가 정상인가"), false);
+  assert.equal(hasDanglingKoreanEnding("26년 묵은 glibc 로컬 루트 취약점"), false);
+  assert.equal(hasDanglingKoreanEnding("듀얼스택 기본 설정서 14년 잠복한 원격 메모리 손상·RCE 경로"), false);
+  assert.equal(hasDanglingKoreanEnding("thinking 비활성화 불가"), false);
+  assert.equal(hasDanglingKoreanEnding("읽기만 되는 파일로 root가 된다"), false);
 });

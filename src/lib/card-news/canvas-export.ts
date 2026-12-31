@@ -490,6 +490,23 @@ function drawChromeHeaderFooter(
   ctx.restore();
 }
 
+function fitHeadlineFontSize(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  maxWidth: number,
+  startSize: number,
+  minSize: number
+): number {
+  let fontSize = startSize;
+  while (fontSize > minSize) {
+    ctx.font = `800 ${fontSize}px ${getFontStack("display")}`;
+    const widest = Math.max(...lines.map((line) => ctx.measureText(line).width), 0);
+    if (widest <= maxWidth) break;
+    fontSize -= 4;
+  }
+  return fontSize;
+}
+
 function drawSlide01(
   ctx: CanvasRenderingContext2D,
   deck: CardNewsDeck,
@@ -499,25 +516,30 @@ function drawSlide01(
   const padX = 76;
   const maxW = CARD_BASE_WIDTH - padX * 2;
 
-  // Lead-in eyebrow
+  // Subject eyebrow (leadIn)
   ctx.save();
-  ctx.font = `600 34px ${getFontStack("sans")}`;
-  ctx.fillStyle = theme.textMuted;
+  ctx.font = `700 34px ${getFontStack("sans")}`;
+  ctx.fillStyle = theme.accent;
   ctx.textBaseline = "top";
-  const leadLines = wrapTextLines(ctx, s.leadIn, maxW, 2);
-  let y = 176;
-  for (const line of leadLines) {
-    ctx.fillText(line, padX, y);
-    y += 48;
+  const leadLines = wrapTextLines(ctx, s.leadIn, maxW, 1);
+  let y = 186;
+  if (leadLines[0]) {
+    ctx.fillText(leadLines[0], padX, y);
+    y += 52;
   }
 
-  // Oversized 2-line power hook
-  y += 26;
+  // Intuitive 2-line power hook with auto-fitted bold display scale
+  y += 18;
   const hookLines = s.powerHook
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  ctx.font = `800 104px ${getFontStack("display")}`;
+  const maxLineLen = Math.max(...hookLines.map((l) => l.length), 0);
+  const startFont = maxLineLen <= 12 ? 86 : maxLineLen <= 15 ? 74 : 64;
+  const hookFontSize = fitHeadlineFontSize(ctx, hookLines, maxW, startFont, 50);
+  const hookLineHeight = Math.round(hookFontSize * 1.24);
+  ctx.font = `800 ${hookFontSize}px ${getFontStack("display")}`;
+
   for (let i = 0; i < Math.min(3, hookLines.length); i += 1) {
     const line = hookLines[i];
     const wrapped = wrapTextLines(ctx, line, maxW, 2);
@@ -526,12 +548,12 @@ function drawSlide01(
         s.accentHighlight && wLine.includes(s.accentHighlight);
       ctx.fillStyle = hasAccent || i === 1 ? theme.accent : theme.textPrimary;
       ctx.fillText(wLine, padX, y);
-      y += 124;
+      y += hookLineHeight;
     }
   }
 
   // Sub-tag frosted pill
-  y += 18;
+  y += 28;
   drawPill(ctx, s.subTag, padX, y, {
     bg: theme.accentSoft,
     border: theme.accentBorder,
@@ -543,27 +565,19 @@ function drawSlide01(
     fontKind: "sans",
   });
 
-  // Bottom frosted glass summary dock
+  // Bottom frosted glass summary dock (clean oneLiner context — no redundant title repeat)
   const dockY = 890;
   const dockH = 300;
   drawGlassPanel(ctx, padX, dockY, maxW, dockH, 28, theme, { elevated: true });
 
-  ctx.font = `700 34px ${getFontStack("sans")}`;
+  ctx.font = `600 32px ${getFontStack("sans")}`;
   ctx.fillStyle = theme.textPrimary;
-  const titleLines = wrapTextLines(ctx, cleanInlineText(deck.title), maxW - 88, 2);
-  let ty = dockY + 42;
-  for (const line of titleLines) {
+  const summaryCopy = cleanInlineText(deck.oneLiner || deck.title);
+  const summaryLines = wrapTextLines(ctx, summaryCopy, maxW - 88, 3);
+  let ty = dockY + 46;
+  for (const line of summaryLines) {
     ctx.fillText(line, padX + 44, ty);
     ty += 46;
-  }
-
-  ctx.font = `500 27px ${getFontStack("sans")}`;
-  ctx.fillStyle = theme.textSubtle;
-  const oneLines = wrapTextLines(ctx, cleanInlineText(deck.oneLiner), maxW - 88, 2);
-  ty += 8;
-  for (const line of oneLines) {
-    ctx.fillText(line, padX + 44, ty);
-    ty += 37;
   }
 
   // Swipe cue pill inside dock bottom
@@ -1062,9 +1076,9 @@ function drawSlide01CustomCover(
   ctx.textBaseline = "top";
 
   // Anchor typography cleanly into the pitch-obsidian lower 38% (upper 58% showcases 3D hero!)
-  let y = 780;
-  ctx.font = `600 32px ${getFontStack("sans")}`;
-  ctx.fillStyle = "#CBD5E1";
+  let y = 786;
+  ctx.font = `700 32px ${getFontStack("sans")}`;
+  ctx.fillStyle = theme.accent;
   const leadLines = wrapTextLines(ctx, s.leadIn, maxW, 1);
   if (leadLines[0]) {
     ctx.fillText(leadLines[0], padX, y);
@@ -1075,15 +1089,20 @@ function drawSlide01CustomCover(
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  ctx.font = `800 84px ${getFontStack("display")}`;
+  const maxLineLen = Math.max(...hookLines.map((l) => l.length), 0);
+  const startFont = maxLineLen <= 12 ? 76 : maxLineLen <= 15 ? 66 : 58;
+  const hookFontSize = fitHeadlineFontSize(ctx, hookLines, maxW, startFont, 46);
+  const hookLineHeight = Math.round(hookFontSize * 1.24);
+  ctx.font = `800 ${hookFontSize}px ${getFontStack("display")}`;
+
   for (let i = 0; i < Math.min(2, hookLines.length); i += 1) {
     const line = hookLines[i];
-    const wrapped = wrapTextLines(ctx, line, maxW, 1);
+    const wrapped = wrapTextLines(ctx, line, maxW, 2);
     for (const wLine of wrapped) {
       const hasAccent = s.accentHighlight && wLine.includes(s.accentHighlight);
       ctx.fillStyle = hasAccent || i === 1 ? theme.accent : "#FFFFFF";
       ctx.fillText(wLine, padX, y);
-      y += 98;
+      y += hookLineHeight;
     }
   }
 
@@ -1096,16 +1115,16 @@ function drawSlide01CustomCover(
   ctx.fillRect(padX + 108, y + 2, maxW - 108, 2);
   y += 28;
 
-  // Compact article headline
-  ctx.font = `600 33px ${getFontStack("sans")}`;
-  ctx.fillStyle = "#F1F5F9";
-  const titleLines = wrapTextLines(ctx, cleanInlineText(deck.title), maxW, 2);
-  for (const line of titleLines) {
+  // Concise oneLiner context (no double title repetition)
+  ctx.font = `500 31px ${getFontStack("sans")}`;
+  ctx.fillStyle = "#E2E8F0";
+  const summaryLines = wrapTextLines(ctx, cleanInlineText(deck.oneLiner || deck.title), maxW, 2);
+  for (const line of summaryLines) {
     ctx.fillText(line, padX, y);
-    y += 45;
+    y += 44;
   }
 
-  // Sub-tag pill (raised clamp to 1162 for clean breathing room below 2-line hook + 2-line title)
+  // Sub-tag pill (clamped for clean breathing room above footer)
   y = Math.min(y + 14, 1162);
   drawPill(ctx, s.subTag, padX, y, {
     bg: theme.accentSoft,

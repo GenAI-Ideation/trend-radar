@@ -67,6 +67,32 @@ function statDisplaySizeClass(stat: string): string {
   return "text-[30px] sm:text-[34px]";
 }
 
+function hookDisplaySizeClass(
+  lines: string[],
+  layout: "spread" | "poster" | "standard" | "stat" | "blender"
+): string {
+  const maxLen = Math.max(...lines.map((line) => line.length), 0);
+  if (layout === "spread") {
+    if (maxLen <= 12) return "text-[28px] leading-[1.13] sm:text-[36px] lg:text-[42px]";
+    if (maxLen <= 16) return "text-[24px] leading-[1.17] sm:text-[31px] lg:text-[35px]";
+    return "text-[21.5px] leading-[1.21] sm:text-[26px] lg:text-[31px]";
+  }
+  if (layout === "poster") {
+    if (maxLen <= 12) return "text-[26px] leading-[1.15] sm:text-[29px]";
+    if (maxLen <= 15) return "text-[22.5px] leading-[1.19] sm:text-[24.5px]";
+    return "text-[20px] leading-[1.23] sm:text-[22px]";
+  }
+  if (layout === "stat") {
+    if (maxLen <= 12) return "text-[22px] leading-[1.18] sm:text-[24px]";
+    if (maxLen <= 15) return "text-[19.5px] leading-[1.22] sm:text-[21.5px]";
+    return "text-[18px] leading-[1.25] sm:text-[19.5px]";
+  }
+  // "standard" (hero-hook, split-editorial) and "blender"
+  if (maxLen <= 12) return "text-[25px] leading-[1.16] sm:text-[28px]";
+  if (maxLen <= 15) return "text-[22px] leading-[1.2] sm:text-[24px]";
+  return "text-[19.5px] leading-[1.24] sm:text-[21.5px]";
+}
+
 export function CardNewsCoverCard({
   deck,
   themeId = DEFAULT_CARD_NEWS_THEME,
@@ -93,6 +119,14 @@ export function CardNewsCoverCard({
 
   const cleanTitle = stripInlineBackticks(deck.title);
   const cleanOneLiner = stripInlineBackticks(deck.oneLiner);
+  const contextCopy = cleanOneLiner || cleanTitle;
+  const cleanLeadIn = stripInlineBackticks(deck.slides.slide01.leadIn);
+  const spreadWhyLine = stripInlineBackticks(deck.sns.twistLine || "");
+  const spreadMetricCopy =
+    spreadWhyLine &&
+    spreadWhyLine.replace(/[.!?]+$/, "") !== contextCopy.replace(/[.!?]+$/, "")
+      ? spreadWhyLine
+      : deck.slides.slide02.footer;
   const detailHref = `/trends/${deck.slug}?theme=${theme.id}`;
 
   const hookLines = deck.slides.slide01.powerHook
@@ -282,20 +316,23 @@ export function CardNewsCoverCard({
               </span>
             </div>
 
-            <div className="mt-auto space-y-2.5 pt-14">
+            <div className="mt-auto space-y-2.5 pt-10">
               <p
-                className="line-clamp-1 text-[13.5px] font-semibold sm:text-[14px]"
+                className="line-clamp-1 text-[13px] font-bold tracking-[-0.01em] sm:text-[13.5px]"
                 style={{
-                  color: "#E2E8F0",
+                  color: accent,
                   textShadow: "0 1px 12px rgba(4, 6, 11, 0.95)",
                 }}
               >
-                {stripInlineBackticks(deck.slides.slide01.leadIn)}
+                {cleanLeadIn}
               </p>
 
               <h3
-                className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.032em] sm:text-[31px]"
-                style={{ textShadow: "0 2px 16px rgba(0, 0, 0, 0.76)" }}
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                  hookLines,
+                  "blender"
+                )}`}
+                style={{ textShadow: "0 2px 16px rgba(0, 0, 0, 0.78)" }}
               >
                 {hookLines.map((line, idx) => (
                   <span
@@ -322,10 +359,10 @@ export function CardNewsCoverCard({
               </div>
 
               <p
-                className="line-clamp-2 text-[14px] font-medium leading-[1.48] sm:text-[14.5px]"
+                className="line-clamp-2 text-[13.5px] font-medium leading-[1.5] sm:text-[14px]"
                 style={{ color: "#E2E8F0" }}
               >
-                {cleanTitle}
+                {contextCopy}
               </p>
 
               <div
@@ -381,12 +418,17 @@ export function CardNewsCoverCard({
             <div className="my-auto grid grid-cols-1 gap-5 py-4 lg:grid-cols-12 lg:items-end lg:gap-8">
               <div className="space-y-3 lg:col-span-7">
                 <p
-                  className="text-[14px] font-semibold sm:text-[15.5px]"
-                  style={{ color: textSecondary }}
+                  className="text-[14px] font-bold sm:text-[15px]"
+                  style={{ color: accent }}
                 >
-                  {stripInlineBackticks(deck.slides.slide01.leadIn)}
+                  {cleanLeadIn}
                 </p>
-                <h3 className="font-display text-[32px] font-extrabold leading-[1.09] tracking-[-0.035em] sm:text-[40px] lg:text-[48px]">
+                <h3
+                  className={`font-display font-extrabold tracking-[-0.032em] break-keep ${hookDisplaySizeClass(
+                    hookLines,
+                    "spread"
+                  )}`}
+                >
                   {hookLines.map((line, idx) => (
                     <span
                       key={idx}
@@ -408,10 +450,10 @@ export function CardNewsCoverCard({
                   />
                 </div>
                 <p
-                  className="line-clamp-2 text-[15px] font-semibold leading-[1.45] sm:text-[16.5px]"
-                  style={{ color: textPrimary }}
+                  className="line-clamp-2 text-[14.5px] font-medium leading-[1.52] sm:text-[15.5px]"
+                  style={{ color: textSecondary }}
                 >
-                  {cleanTitle}
+                  {contextCopy}
                 </p>
               </div>
 
@@ -426,7 +468,7 @@ export function CardNewsCoverCard({
               >
                 <div className="flex items-center justify-between gap-2 text-[13px] font-semibold">
                   <span style={{ color: accent }}>
-                    {isScoreFallback ? "시그널 지수" : "핵심 수치"}
+                    {isScoreFallback ? "시그널 지수" : "실측 데이터"}
                   </span>
                   <span
                     className="font-mono tabular-nums"
@@ -456,7 +498,7 @@ export function CardNewsCoverCard({
                     color: textMuted,
                   }}
                 >
-                  {cleanOneLiner}
+                  {spreadMetricCopy}
                 </p>
               </div>
             </div>
@@ -503,12 +545,17 @@ export function CardNewsCoverCard({
 
             <div className="space-y-2 py-2">
               <p
-                className="line-clamp-1 text-[13.5px] font-semibold sm:text-[14px]"
-                style={{ color: textSecondary }}
+                className="line-clamp-1 text-[13.5px] font-bold tracking-[-0.01em] sm:text-[14px]"
+                style={{ color: accent }}
               >
-                {stripInlineBackticks(deck.slides.slide01.leadIn)}
+                {cleanLeadIn}
               </p>
-              <h3 className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[32px]">
+              <h3
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                  hookLines,
+                  "standard"
+                )}`}
+              >
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -532,10 +579,10 @@ export function CardNewsCoverCard({
               }}
             >
               <p
-                className="line-clamp-2 text-[14.5px] font-bold leading-[1.44] sm:text-[15px]"
-                style={{ color: textPrimary }}
+                className="line-clamp-2 text-[13.5px] font-medium leading-[1.5] sm:text-[14px]"
+                style={{ color: textSecondary }}
               >
-                {cleanTitle}
+                {contextCopy}
               </p>
               <div
                 className="flex items-center justify-between gap-2 border-t pt-2.5 text-[12.5px]"
@@ -582,8 +629,20 @@ export function CardNewsCoverCard({
               </span>
             </div>
 
-            <div className="mt-auto space-y-3 pt-8">
-              <h3 className="font-display text-[30px] font-extrabold leading-[1.09] tracking-[-0.035em] sm:text-[35px]">
+            <div className="mt-auto space-y-2.5 pt-6">
+              <p
+                className="line-clamp-1 text-[13.5px] font-bold tracking-[-0.01em] sm:text-[14px]"
+                style={{ color: accent }}
+              >
+                {cleanLeadIn}
+              </p>
+
+              <h3
+                className={`font-display font-extrabold tracking-[-0.032em] break-keep ${hookDisplaySizeClass(
+                  hookLines,
+                  "poster"
+                )}`}
+              >
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -609,10 +668,10 @@ export function CardNewsCoverCard({
               </div>
 
               <p
-                className="line-clamp-2 text-[14.5px] font-semibold leading-[1.45] sm:text-[15px]"
+                className="line-clamp-2 text-[13.5px] font-medium leading-[1.5] sm:text-[14px]"
                 style={{ color: textSecondary }}
               >
-                {cleanTitle}
+                {contextCopy}
               </p>
 
               <div className="flex items-center justify-between gap-2 pt-0.5 text-[12.5px]">
@@ -653,7 +712,7 @@ export function CardNewsCoverCard({
             >
               <div className="flex items-center justify-between gap-2 text-[12.5px] font-semibold">
                 <span style={{ color: accent }}>
-                  {isScoreFallback ? "시그널 지수" : "핵심 수치"}
+                  {isScoreFallback ? "시그널 지수" : "실측 데이터"}
                 </span>
                 <span
                   className="font-mono tabular-nums"
@@ -680,8 +739,20 @@ export function CardNewsCoverCard({
               </p>
             </div>
 
-            <div className="space-y-2.5 pt-2">
-              <h3 className="font-display text-[24px] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[27px]">
+            <div className="space-y-2 pt-2">
+              <p
+                className="line-clamp-1 text-[13px] font-bold tracking-[-0.01em] sm:text-[13.5px]"
+                style={{ color: accent }}
+              >
+                {cleanLeadIn}
+              </p>
+
+              <h3
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                  hookLines,
+                  "stat"
+                )}`}
+              >
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -746,14 +817,19 @@ export function CardNewsCoverCard({
                   style={{ backgroundColor: accent }}
                 />
                 <p
-                  className="line-clamp-1 text-[13px] font-semibold sm:text-[13.5px]"
+                  className="line-clamp-1 text-[13px] font-bold sm:text-[13.5px]"
                   style={{ color: accent }}
                 >
-                  {stripInlineBackticks(deck.slides.slide01.leadIn)}
+                  {cleanLeadIn}
                 </p>
               </div>
 
-              <h3 className="font-display text-[28px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[31px]">
+              <h3
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                  hookLines,
+                  "standard"
+                )}`}
+              >
                 {hookLines.map((line, idx) => (
                   <span
                     key={idx}
@@ -764,27 +840,20 @@ export function CardNewsCoverCard({
                   </span>
                 ))}
               </h3>
-
-              <p
-                className="line-clamp-2 text-[14px] font-semibold leading-[1.44] sm:text-[14.5px]"
-                style={{ color: textSecondary }}
-              >
-                {cleanTitle}
-              </p>
             </div>
 
             <div
-              className="space-y-1.5 border-t px-5 py-3.5"
+              className="space-y-2 border-t px-5 py-3.5"
               style={{
                 backgroundColor: dockBg,
                 borderColor: dockBorder,
               }}
             >
               <p
-                className="line-clamp-1 text-[13.5px] font-normal leading-[1.45]"
-                style={{ color: textMuted }}
+                className="line-clamp-2 text-[13.5px] font-medium leading-[1.48]"
+                style={{ color: textSecondary }}
               >
-                {cleanOneLiner}
+                {contextCopy}
               </p>
               <div className="flex items-center justify-between gap-2 text-[12.5px]">
                 <span

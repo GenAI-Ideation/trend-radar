@@ -474,8 +474,10 @@ export function extractMetrics(text, options = {}) {
   if (excludeCommunityScores) {
     clean = clean
       .replace(/\((?:HN|GN|Reddit|arXiv|ePrint)[^)]*\)/gi, " ")
-      .replace(/\b(?:HN|GN)\s*\d+\s*점(?:[·,\s]*\d+\s*댓글)?/gi, " ")
-      .replace(/댓글\s*\d+\s*개?/g, " ")
+      .replace(/\b(?:HN|GN|Reddit)\s*[\d,]+\s*점(?:[·,\s]*[\d,]+\s*댓글)?/gi, " ")
+      .replace(/(?:추천|업보트|좋아요|점수|득표)\s*[\d,]+\s*점?/g, " ")
+      .replace(/\b\d{1,3}(?:,\d{3})+\s*점\b/g, " ")
+      .replace(/댓글\s*[\d,]+\s*개?/g, " ")
       .replace(/\b(?:arXiv|ePrint)\s*:?\s*[\d./-]+/gi, " ")
       .replace(/\bOS\/2\b/gi, "OS2")
       .replace(/\s{2,}/g, " ")
@@ -483,17 +485,30 @@ export function extractMetrics(text, options = {}) {
   }
   const sentences = splitSentences(clean);
   const regex =
-    /(?:\$\d+(?:[.,]\d+)?(?:\s*[KMBkmb])?|\d+(?:[.,]\d+)?(?:\s*[~–-]\s*\d+(?:[.,]\d+)?)?\s*(?:tok\/s|%|배|분의\s*\d+|달러|유로|원|만\s*유로|만\s*달러|만\s*건|만|억|점|초|분|시간|개월|좌|표|TiB|GiB|MiB|KiB|TB|GB|MB|KB|ms|W|RPS|FPS|GHz|MHz)(?=$|[\s.,!?)·/'"”’\-~])|\d+(?:[.,]\d+)?[MBK](?=$|[\s.,!?)·/'"”’\-~])|\b[1-9]\/(?:[2-9]|1[0-2])\b)/g;
+    /(?:\d+(?:[.,]\d+)?\s*조\s*[\d,]+\s*억(?:\s*원)?|\d+(?:[.,]\d+)?\s*조\s*(?:원|달러|파라미터)|\$\d+(?:[.,]\d+)?(?:\s*[KMBkmb])?|[+-]?\d+(?:[.,]\d+)?(?:\s*[~–-]\s*\d+(?:[.,]\d+)?)?\s*(?:tok\/s|%|배|분의\s*\d+|달러|유로|원|만\s*유로|만\s*달러|만\s*건|만\s*토큰|만\s*개|만\s*명|만|억|점|초|분|시간|개월|좌|표|TiB|GiB|MiB|KiB|TB|GB|MB|KB|ms|W|RPS|FPS|GHz|MHz)(?=$|[\s.,!?)·/'"”’\-~])|\d+(?:[.,]\d+)?[MBK](?=$|[\s.,!?)·/'"”’\-~])|\b[1-9]\/(?:[2-9]|1[0-2])\b)/g;
 
   const seen = new Set();
   const matches = [];
   let match;
   while ((match = regex.exec(clean)) !== null) {
     const rawToken = match[0].trim();
-    const token = /tok\/s/i.test(rawToken)
+    let token = /tok\/s/i.test(rawToken)
       ? rawToken.replace(/\s*tok\/s/i, " tok/s").replace(/\s{2,}/g, " ")
-      : rawToken.replace(/\s+/g, "");
+      : /\d+\s*조/.test(rawToken)
+        ? rawToken.replace(/\s+/g, " ").trim()
+        : rawToken.replace(/\s+/g, "");
+    // Compact Korean large currency like "4조 6,450억 원" -> "4.6조원" for clean stat display
+    const joEokMatch = token.match(/^(\d+)\s*조\s*([\d,]+)\s*억(?:\s*원)?$/);
+    if (joEokMatch) {
+      const jo = Number(joEokMatch[1]);
+      const eok = Number(joEokMatch[2].replace(/,/g, ""));
+      const decimal = Math.round((jo + eok / 10000) * 10) / 10;
+      token = `${decimal}조원`;
+    } else if (/^\d+\s*조\s*파라미터$/.test(token)) {
+      token = token.replace(/\s*파라미터$/, "").replace(/\s+/g, "") + "P";
+    }
     if (/^20\d{2}/.test(token)) continue;
+    if (excludeCommunityScores && /^[\d,]+점$/.test(token)) continue;
     if (seen.has(token)) continue;
     seen.add(token);
 
@@ -762,6 +777,7 @@ const GENERIC_ACRONYM_SKIP = new Set([
   "UX",
   "OS",
   "UA",
+  "IP",
   "RAM",
   "ROM",
   "GPU",
@@ -782,14 +798,65 @@ const GENERIC_ACRONYM_SKIP = new Set([
   "SIMD",
   "WASM",
   "JSON",
+  "HTML",
+  "CSS",
+  "HTTP",
+  "SSH",
+  "TLS",
+  "SSL",
+  "DNS",
   "GPL",
+  "MIT",
+  "BSD",
   "CD",
   "NES",
+  "MCP",
+  "OCR",
+  "CLIP",
+  "PBR",
+  "FFI",
+  "AST",
+  "MSRV",
+  "TTP",
+  "RCE",
+  "ICMP",
+  "IPv4",
+  "IPv6",
+  "UTF-7",
+  "CRITICAL",
+  "CNAME",
+  "KYC",
+  "OSS",
+  "IGV",
+  "ETF",
+  "PQC",
+  "DSA",
+  "ECDSA",
+  "P-256",
+  "P-384",
+  "Ed25519",
+  "ODNI",
+  "ONCD",
+  "NSA",
+  "CISA",
+  "NIST",
+  "SI",
+  "SaaS",
+  "STEM",
+  "ECI",
+  "LAME",
+  "Pkg",
+  "Hex",
+  "SemVer",
+  "LoRA",
+  "GC",
   "Show",
   "Show GN",
   "Show HN",
   "Ask HN",
+  "Ask GN",
   "Launch HN",
+  "Launch GN",
   "Apache",
   "Apache 2.0",
   "GeekNews",
@@ -799,389 +866,1067 @@ const GENERIC_ACRONYM_SKIP = new Set([
   "GitHub",
   "Common",
   "Common Voice",
-  "Show",
+  "Press",
+  "Release",
+  "Press/Release",
+  "Lean",
+  "Linux",
+  "Mac",
+  "macOS",
+  "iOS",
+  "Android",
+  "Rust",
+  "Python",
+  "Swift",
+  "Bash",
 ]);
+
+const BANNED_HEADLINE_FILLERS = [
+  "핵심 지표",
+  "임팩트",
+  "실무 효용",
+  "핵심 수치",
+  "주요 변화",
+  "효율 도약",
+  "실측 검증",
+  "핵심 구조 변화",
+  "구조 변화 분석",
+];
+
+// Complete Korean nouns that end in characters identical to particles/adnominals (가/과/도/로/의/이/인/한/서/만/은/는/을/를/운)
+const COMPLETE_KOREAN_WORD_WHITELIST = new Set([
+  // -가
+  "단가", "평가", "추가", "불가", "증가", "허가", "국가", "물가", "주가", "전문가",
+  "비평가", "특가", "정가", "원가", "전가", "인상가", "참가", "부가", "인가", "정상인가", "가능한가", "무엇인가", "될까", "줄어들까",
+  // -과
+  "결과", "성과", "효과", "통과", "초과", "부과", "경과", "분과", "학과",
+  // -도
+  "특이도", "정확도", "속도", "강도", "밀도", "중요도", "신뢰도", "완성도", "제도",
+  "시도", "지도", "온도", "구도", "의도", "주도", "선도", "태도", "한도", "척도",
+  "빈도", "각도", "해상도", "민감도", "유사도", "난이도", "위험도", "성숙도", "복잡도",
+  "의존도", "정밀도", "호환도", "기여도", "인지도", "만족도", "보도", "각도", "연도", "용도",
+  // -로
+  "경로", "회로", "통로", "진로", "제로", "프로", "매크로", "마이크로", "나노", "모노",
+  "스테레오", "아스트로", "뉴로", "에어로", "히어로", "워크플로", "데이터플로", "플로",
+  // -의
+  "논의", "주의", "합의", "동의", "정의", "회의", "결의", "심의", "질의", "항의",
+  "건의", "의의", "편의", "이의", "문의", "주의보",
+  // -인
+  "확인", "원인", "승인", "개인", "체인", "툴체인", "라인", "파이프라인", "오프라인",
+  "온라인", "가이드라인", "타임라인", "베이스라인", "헤드라인", "디자인", "도메인",
+  "로그인", "사인", "플러그인", "머신", "엔진", "메인", "레인", "트레인", "브레인",
+  "캠페인", "코인", "조인", "본인", "타인", "요인", "색인", "할인", "법인", "무인",
+  // -한
+  "제한", "상한", "하한", "기한", "시한", "권한", "무한", "유한", "극한", "북한",
+  // -서
+  "문서", "보고서", "분석서", "제안서", "명세서", "설명서", "계획서", "계약서", "백서",
+  "지침서", "안내서", "커서", "프로세서", "센서", "파서", "컴포저", "브라우저",
+  "인덱서", "트레이서", "스캐너", "컴파일러", "어셈블러", "디코더", "인코더", "컴포지터",
+  // -만
+  "미만", "기만", "불만", "충만",
+  // -이
+  "차이", "풀이", "깊이", "높이", "길이", "넓이", "쓰기", "읽기", "찾기", "부팅하기",
+  "놀이", "사이", "추이", "전이", "변이", "나이", "파이", "하이", "바이", "아이",
+  // -은 / -는 / -을 / -를 / -운 / -고 / -며
+  "지문", "질문", "논문", "원문", "전문", "입문", "성문", "부문", "관문", "창문",
+  "다운", "타운", "카운", "라운", "브라운", "크라운", "이유", "이슈", "공유", "경유",
+  "권고", "경고", "광고", "보고", "예고", "선고", "참고", "재고", "창고", "원고",
+  "로고", "알고", "사고",
+]);
+
+const STANDALONE_DANGLING_WORDS = new Set([
+  "위한", "대한", "통한", "따른", "관한", "인한", "의한", "향한", "걸친", "앞둔",
+  "맞은", "없는", "있는", "하는", "되는", "중인", "모든", "다른", "새로운", "주요",
+  "고정", "바꾼", "내세운", "풀린", "잠복한", "묵은", "열리는", "실행되는", "조합하는",
+  "주장하는", "재구성하는", "조작하는", "찾는", "뽑는", "읽는", "쓰는", "잇는",
+  "따라가면", "읽고도", "못", "안", "잘", "더", "덜", "가장", "매우", "바로", "직접",
+  "연속", "뒤", "중", "전", "후", "및", "등", "수", "것", "때", "순간", "단락", "순수",
+  "새", "약", "총", "각", "매", "단", "두", "세", "네", "한", "첫", "초", "저", "이", "그",
+  "왜", "어떻게", "얼마나",
+]);
+
+const DANGLING_SUFFIX_REGEX =
+  /(?:하는|되는|있는|없는|주는|받는|만드는|보여주는|이끄는|바꾸는|여는|막는|찾는|뽑는|잇는|따르는|걸친|잠복한|묵은|바꾼|내세운|풀린|된|적인|스러운|로운|하고|되고|이고|하며|되며|이며|지만|는데|해서|하여|고도|면서|으면|려면|도록|자마자|니까|에서|에게|으로|까지|부터|보다|처럼|마저|조차)$/;
+
+const DANGLING_SINGLE_PARTICLE_REGEX = /[은는이가을를의에로와과및·,]$/;
+
+export function hasDanglingKoreanEnding(text) {
+  const clean = String(text || "").replace(/['"“”‘’)\]}>]+$/g, "").trim();
+  if (!clean) return true;
+  if (/[·,(\[<{—–-]$/.test(clean)) return true;
+
+  const words = clean.split(/\s+/).filter(Boolean);
+  const lastWord = words[words.length - 1] || "";
+  if (!lastWord) return true;
+
+  // Allow complete Korean question / finite verb endings (된다, 찾는다, 나온다, 독주다, 없다, 줄어들까?, 정상인가)
+  if (/(?:다|까|냐|요|죠)[?!]?$/.test(lastWord)) return false;
+  if (/[?]$/.test(lastWord)) return false;
+
+  const stripped = lastWord.replace(/[?!.]+$/g, "");
+  if (STANDALONE_DANGLING_WORDS.has(stripped)) return true;
+
+  // Pure ASCII / numbers / model names are complete
+  if (!/[가-힣]/.test(stripped)) return false;
+
+  // Check explicit complete Korean noun whitelist (exact match or trailing 2-4 char compound match)
+  if (COMPLETE_KOREAN_WORD_WHITELIST.has(stripped)) return false;
+  for (const ok of COMPLETE_KOREAN_WORD_WHITELIST) {
+    if (ok.length >= 2 && stripped.endsWith(ok)) return false;
+  }
+
+  if (DANGLING_SUFFIX_REGEX.test(stripped)) return true;
+
+  // Trailing single-char adnominal/particle on a multi-syllable Korean word (e.g., 에이전트가, 리팩터링의, 고정된, 내세운)
+  if (stripped.length >= 2 && DANGLING_SINGLE_PARTICLE_REGEX.test(stripped)) {
+    return true;
+  }
+  if (stripped.length >= 2 && /[한인운]$/.test(stripped)) {
+    return true;
+  }
+  // Single-syllable Korean trailing word that isn't a known complete noun (e.g., 못, 안, 뒤, 중, 새; 웜/앱/웹 are valid!)
+  const VALID_SINGLE_SYLLABLE_NOUNS = new Set(["웜", "앱", "웹", "칩", "키", "탭", "팩", "맵", "툴", "봇", "망", "법", "값", "폭", "선", "차", "판", "팀", "원", "배", "건", "곳", "명", "개", "종", "점", "초", "분"]);
+  if (stripped.length === 1 && /[가-힣]/.test(stripped) && !VALID_SINGLE_SYLLABLE_NOUNS.has(stripped)) {
+    return true;
+  }
+
+  return false;
+}
+
+function parseTitleStructure(rawTitle) {
+  let working = stripInlineBackticks(stripMarketingEmojis(String(rawTitle || "")))
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const tags = [];
+  // Extract leading editorial bracket tags & channel prefixes ([후속], [후속·정정], Show HN:, Show GN:, Ask HN:)
+  for (let i = 0; i < 3; i += 1) {
+    const bracketMatch = working.match(/^\[([^\]]{1,18})\]\s*/);
+    if (bracketMatch) {
+      tags.push(bracketMatch[1].trim());
+      working = working.slice(bracketMatch[0].length).trim();
+      continue;
+    }
+    const channelMatch = working.match(/^(Show\s+(?:HN|GN)|Ask\s+(?:HN|GN)|Launch\s+(?:HN|GN))\s*[:：]?\s*/i);
+    if (channelMatch) {
+      const normalized = channelMatch[1].replace(/\s+/g, " ").trim();
+      tags.push(normalized);
+      working = working.slice(channelMatch[0].length).trim();
+      continue;
+    }
+    break;
+  }
+
+  // Remove noisy parenthetical codes & non-signed short spec parentheticals (CVE-..., arXiv:..., N.D. Cal., dualcoll, 40B 미만, 128GB, 1985)
+  // Preserve signed percentage parentheticals like (-40~57%) or (+94%)
+  const cleanedFull = working
+    .replace(/\((?:CVE-[\w-]+|arXiv:[\w./-]+|ePrint[\s:]*[\w./-]+|GHSA-[\w-]+|CWE-\d+|RFC\s*\d+|N\.D\.\s*Cal\.|S\.D\.\s*N\.Y\.|dualcoll|HN[^)]*|GN[^)]*|Reddit[^)]*|19\d{2}|20\d{2})\)/gi, "")
+    .replace(/\((?![+-]\d)[^)]{1,26}\)/g, "")
+    .replace(/\s+([,.:：])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  // Split strong editorial separators: em-dash / en-dash / spaced hyphen first, then colon
+  let left = cleanedFull;
+  let right = "";
+  let tailNote = "";
+
+  const dashMatch = cleanedFull.match(/^(.*?)\s*(?:[—–]|\s-\s)\s*(.+)$/);
+  if (dashMatch && dashMatch[1].trim().length >= 4 && dashMatch[2].trim().length >= 4) {
+    left = dashMatch[1].trim();
+    right = dashMatch[2].trim();
+
+    // Handle "A: B — C" (e.g. "sori-mp3: C·FFI·unsafe 없는 순수 Rust MP3 코덱 — 모노 객관 지표...")
+    const innerColon = left.match(/^([^:：]{2,36})[:：]\s*(.+)$/);
+    if (innerColon && !/https?$/i.test(innerColon[1])) {
+      tailNote = right;
+      left = innerColon[1].trim();
+      right = innerColon[2].trim();
+    }
+  } else {
+    const colonMatch = cleanedFull.match(/^([^:：]{2,64})(?:：\s*|:\s+)(.+)$/);
+    if (colonMatch && !/https?$/i.test(colonMatch[1]) && !/\b(?:arXiv|ePrint)$/i.test(colonMatch[1])) {
+      left = colonMatch[1].trim();
+      right = colonMatch[2].trim();
+    }
+  }
+
+  return {
+    tags,
+    editorialTag: tags[0] || "",
+    cleanedFull,
+    left,
+    right,
+    tailNote,
+  };
+}
+
+function cleanDisplayQuotes(text) {
+  let out = String(text || "")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .trim();
+  // Strip outer enclosing quotes around the whole string
+  if (
+    (out.startsWith('"') && out.endsWith('"')) ||
+    (out.startsWith("'") && out.endsWith("'"))
+  ) {
+    out = out.slice(1, -1).trim();
+  }
+  // Remove decorative single/double quotes around multi-char phrases, keeping short literal tokens like 'md5'
+  out = out.replace(/"([^"]{2,})"/g, "$1");
+  out = out.replace(/'([^']{5,})'/g, "$1");
+  return cleanUnbalancedDelimiters(out).replace(/\s{2,}/g, " ").trim();
+}
 
 function trimModelBrandToken(token) {
   let out = stripInlineBackticks(token)
     .replace(/['"“”‘’]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  // Shorten verbose checkpoint/preview suffixes for bold cover display
-  if (out.length > 13) {
+  if (out.length > 22) {
     out = out
-      .replace(/-(?:Flash|Preview|Instruct|Chat|Base|Alpha|Beta|Release)(?:-[A-Za-z0-9.]+)?$/i, "")
+      .replace(/-(?:Preview|Instruct|Chat|Base|Alpha|Beta|Release)(?:-[A-Za-z0-9.]+)?$/i, "")
       .replace(/-\d{4}$/, "")
-      .replace(/\s+Bros\.?$/i, "")
       .trim();
   }
   return out;
 }
 
-function extractSubjectName(title) {
-  const raw = String(title || "");
-  const strippedNoise = raw
-    .replace(/^(?:Show|Ask|Launch)\s+(?:GN|HN)\s*/i, "")
-    .replace(/\((?:HN|GN|arXiv|ePrint|\d{4})[^)]*\)/gi, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+function findNamedEntity(text) {
+  const clean = String(text || "").replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+  if (!clean) return "";
 
-  const colonPrefixRaw = strippedNoise.split(/[:：—–…]/)[0] || strippedNoise;
-  const clean = sanitizeDirectKorean(strippedNoise);
-  const colonPrefix = (clean.split(/[:：—–…]/)[0] || clean).replace(/['"]/g, "").trim();
-
-  // 1. Named product/model/tool inside backticks or ASCII single quotes in the title prefix
-  const quotedOrTicked = [];
-  for (const m of colonPrefixRaw.matchAll(/`([^`]{2,32})`|['‘’]([^'‘’]{2,26})['‘’]/g)) {
-    const candidate = (m[1] || m[2] || "").trim();
-    if (!candidate) continue;
-    if (candidate.includes("·") || candidate.includes(",")) continue;
-    // Prefer ASCII brand/tool names in quotes; skip Korean descriptive phrases like 'JIT 재컴파일 끊김'
-    if (/[가-힣]/.test(candidate)) continue;
-    const trimmed = trimModelBrandToken(candidate);
-    if (trimmed.length >= 2 && trimmed.length <= 14 && !GENERIC_ACRONYM_SKIP.has(trimmed)) {
-      quotedOrTicked.push(trimmed);
-    }
-  }
-  if (quotedOrTicked.length > 0) {
-    // If multiple backticked/quoted tokens exist (e.g. `nixpkgs` ... 'nami'), prefer the named app/tool over package repo
-    const preferred =
-      quotedOrTicked.find((t) => !/^(?:nixpkgs|read|write|edit|dcbf)$/i.test(t)) ||
-      quotedOrTicked[0];
-    // Combine AWS + Doppio, etc.
-    if (/^AWS\b/.test(colonPrefix) && preferred !== "AWS") {
-      const combined = `AWS ${preferred}`;
-      if (combined.length <= 14) return combined;
-    }
-    return preferred;
-  }
-
-  // 2. Explicit recognizable brand/project compound patterns
-  const specialPatterns = [
-    /\b(M\d+\s+(?:Max|Pro|Ultra))\b/i,
-    /\b(GPT-[\d.]+(?:\s+[A-Z][a-z]+)?)\b/,
+  // 1. Explicit rich multi-word / versioned brand, model, and project patterns
+  const patterns = [
+    /\b(Anthropic\s+Claude\s+Desktop)\b/i,
+    /\b(Claude\s+Opus\s+[\d.]+)\b/i,
+    /\b(Claude\s+Sonnet\s+[\d.]+)\b/i,
+    /\b(Claude\s+Desktop)\b/i,
+    /\b(Claude\s+Code)\b/i,
+    /\b(Claude\s+Fable\s+[\d.]+)\b/i,
+    /\b(Opus\s+[\d.]+·Sonnet\s+[\d.]+)\b/i,
+    /\b(OpenAI\s+GPT-[\d.]+(?:\s+[A-Z][a-zA-Z]+)?)\b/,
+    /\b(OpenAI\s+Skydive)\b/i,
+    /\b(GPT-[\d.]+(?:\s+(?:Astra|Cyber|Pro|Mini|Turbo|Flash))?)\b/i,
+    /\b(Gemini\s+[\d.]+(?:·[\d.]+)?\s*(?:Flash|Pro|Ultra|Hydrogen|Carbon)?)\b/i,
+    /\b(Gemini\s+Titanium)\b/i,
+    /\b(Mistral\s+[\d.]+(?:\s+[A-Za-z·]+)?)\b/i,
     /\b(DeepSeek-[A-Za-z0-9.]+)\b/i,
-    /\b(Claude(?:\s+[A-Za-z0-9.]+)?)\b/,
-    /\b(Gemini(?:\s+[A-Za-z0-9.]+)?)\b/,
-    /\b(Google\s+DeepMind)\b/,
-    /\b(Dolphin\s+\d+)\b/,
-    /\b(SHA-\d+)\b/,
-    /\b(Epoch\s+AI)\b/,
-    /\b(CosyAI)\b/,
+    /\b(Sony\s+PlayStation)\b/i,
+    /\b(PlayStation\s*\d+)\b/i,
+    /\b(Google\s+Cloud)\b/i,
+    /\b(Google\s+DeepMind)\b/i,
+    /\b(Apple\s+M\d+(?:\s+(?:Pro|Max|Ultra))?)\b/i,
+    /\b(M\d+(?:\s+(?:Pro|Max|Ultra))?\s+(?:Mac(?:\s+\d+GB)?|Linux))\b/i,
+    /\b(M\d+\s+(?:Pro|Max|Ultra))\b/i,
+    /\b(Ansible\s+Galaxy)\b/i,
+    /\b(OpenSSH\s+[\d.]+)\b/i,
+    /\b(WhatsApp\s+Mac)\b/i,
+    /\b(Epoch\s+AI)\b/i,
+    /\b(TRACE\s+Act)\b/i,
+    /\b(AI\s+Hulud)\b/i,
+    /\b(Blood\s+Ouroboros)\b/i,
+    /\b(Comfy\s+Tatami)\b/i,
+    /\b(Computer,\s*Please)\b/i,
+    /\b(Dirty\s+Wrap)\b/i,
+    /\b(ConfusedTCP)\b/i,
+    /\b(HackerRank)\b/i,
+    /\b(PgBouncer)\b/i,
+    /\b(SpannerCG)\b/i,
+    /\b(Niri\s+[\d.]+)\b/i,
+    /\b(Gleam\s+v?[\d.]+)\b/i,
+    /\b(Dolphin\s+\d+)\b/i,
+    /\b(Windows\s+(?:NT\s+)?[\d.]+)\b/i,
+    /\b(Super\s+Mario\s+Bros\.?)\b/i,
+    /\b(Alloy-\d+M)\b/i,
+    /\b(Riemann-\d+K)\b/i,
+    /\b(MD5·SHA-1)\b/i,
+    /\b(SHA-\d+)\b/i,
+    /\b(AB\s*\d+·SB\s*\d+)\b/i,
+    /\b(GNU\s*프로젝트)/i,
+    /\b(ARTEX)\b/,
+    /\b(Troomi)\b/i,
+    /\b(Unute)\b/i,
+    /\b(Anubis)\b/i,
+    /\b(TinyASR)\b/i,
+    /\b(Chromium)\b/i,
+    /\b(glibc)\b/,
+    /\b(hotd0g)\b/i,
+    /\b(Julia)\b/,
+    /\b(PHP)\b/,
     /\b(OpenAI)\b/,
-    /\b(Nvidia)\b/,
-    /\b(Windows\s+[\d.]+)\b/,
-    /\b(Bash)\b/,
-    /\b(Rust)\b/,
+    /\b(Anthropic)\b/,
+    /\b(Google)\b/,
+    /\b(Nvidia|NVIDIA)\b/,
   ];
-  for (const pat of specialPatterns) {
-    const m = colonPrefix.match(pat);
-    if (m) {
-      let picked = m[1].trim();
-      if (picked === "Google DeepMind") picked = "DeepMind";
-      if (picked === "Bash" && /에이전트/.test(colonPrefix)) picked = "Bash 에이전트";
-      if (picked === "M4 Max" && /Linux/i.test(colonPrefix)) picked = "M4 Max Linux";
-      return picked;
+
+  // Find the earliest-occurring named entity in text so "GPT-6.3 Astra, Claude Fable 5.2에..." picks GPT-6.3 Astra
+  let bestMatch = null;
+  for (const pat of patterns) {
+    const m = clean.match(pat);
+    if (m && typeof m.index === "number") {
+      if (
+        !bestMatch ||
+        m.index < bestMatch.index ||
+        (m.index === bestMatch.index && m[1].length > bestMatch.text.length)
+      ) {
+        bestMatch = { index: m.index, text: m[1] };
+      }
     }
   }
+  if (bestMatch) {
+    let picked = trimModelBrandToken(bestMatch.text);
+    if (picked === "Google DeepMind") picked = "DeepMind";
+    if (picked === "Anthropic Claude Desktop") picked = "Claude Desktop";
+    if (picked === "Opus 5.6·Sonnet 5.6") picked = "Opus 5.6 · Sonnet 5.6";
+    return picked;
+  }
 
-  // 3. General English brand/project token in prefix (skipping generic acronyms & scores)
-  for (const m of colonPrefix.matchAll(
-    /\b([A-Z][A-Za-z0-9.+-]*(?:\s+[A-Z0-9][A-Za-z0-9.+-]*){0,1})\b/g
-  )) {
+  // 2. Quoted lowercase/hyphenated project names (e.g. 'sori-mp3', 'cargo-msrv-floor', 'picgrep', 'pipden')
+  for (const m of clean.matchAll(/'([a-zA-Z0-9][a-zA-Z0-9._-]{2,24})'/g)) {
     const candidate = trimModelBrandToken(m[1]);
     if (
       candidate.length >= 3 &&
-      candidate.length <= 13 &&
       !GENERIC_ACRONYM_SKIP.has(candidate) &&
-      !/^(?:HN|GN)\s*\d+$/i.test(candidate) &&
-      !/^\d+(?:[.,]\d+)?(?:GB|MB|KB|TB|MiB|W|M|K|B)$/i.test(candidate)
+      !/^(?:md5|dcbf|read|write|edit|mozilla|nixpkgs)$/i.test(candidate)
     ) {
       return candidate;
     }
   }
 
-  // 4. Clean Korean topical subject (avoid leading vocatives or dangling modifiers)
-  if (/대장암/.test(clean)) return "대장암 AI";
-  if (/인간\s*엔지니어/.test(clean)) return "인간 엔지니어";
-  if (/생물학/.test(clean) && /교훈/.test(clean)) return "생물학 교훈";
-  if (/프론티어\s*AI/.test(clean)) return "프론티어 AI";
+  // 3. General capitalized English brand/product token (skipping generic acronyms & metric units)
+  for (const m of clean.matchAll(
+    /\b([A-Z][A-Za-z0-9.+-]*(?:\s+[A-Z0-9][A-Za-z0-9.+-]*){0,1})\b/g
+  )) {
+    const candidate = trimModelBrandToken(m[1]);
+    if (
+      candidate.length >= 3 &&
+      candidate.length <= 20 &&
+      !GENERIC_ACRONYM_SKIP.has(candidate) &&
+      !/^(?:HN|GN)\s*\d+$/i.test(candidate) &&
+      !/^\d+(?:[.,]\d+)?(?:GB|MB|KB|TB|MiB|GiB|W|M|K|B)$/i.test(candidate)
+    ) {
+      return candidate;
+    }
+  }
 
-  const cleanedKoPrefix = colonPrefix
-    .replace(/^[^가-힣A-Za-z0-9]+/, "")
-    .replace(/(?:관리자들이여|개발자들이여)[,\s]*/g, "")
-    .replace(/^(?:왜\s+여전히|단일|최신|새로운)\s+/g, "")
-    .replace(/\b\d+(?:[.,]\d+)?(?:달러|유로|원|%|배|GB|MB|KB|만|억)\b\s*(?:미만|이상|이하)?\s*/g, "")
+  return "";
+}
+
+function extractSubjectAndLeadIn(parsed, item) {
+  const { editorialTag, left, right, cleanedFull } = parsed;
+  const oneLiner = stripInlineBackticks(stripMarketingEmojis(String(item.oneLiner || "")));
+
+  let entity = findNamedEntity(left);
+  let entitySource = entity ? "left" : "";
+
+  if (!entity && right) {
+    entity = findNamedEntity(right);
+    if (entity) entitySource = "right";
+  }
+  if (!entity && oneLiner) {
+    const oneEntity = findNamedEntity(oneLiner);
+    if (oneEntity) {
+      entity = oneEntity;
+      entitySource = "oneLiner";
+      if (oneEntity === "Google Cloud" && /\bSpannerCG\b/.test(oneLiner)) {
+        entity = "Google Cloud · SpannerCG";
+      }
+    }
+  }
+
+  // Enrich short/generic entities with crisp domain context
+  let subject = entity;
+  if (subject === "glibc") {
+    subject = "glibc 취약점";
+  } else if (subject === "PHP") {
+    subject = "PHP 보안 패치";
+  } else if (subject === "Google" && /Gemini\s*4/i.test(right)) {
+    subject = "Google · Gemini 4";
+  } else if (subject === "Google" && /Gemini\s+Titanium/i.test(cleanedFull)) {
+    subject = "Google Gemini Titanium";
+  } else if (subject === "OpenAI" && /빌\s*추측/.test(cleanedFull)) {
+    subject = "OpenAI · 빌 추측";
+  } else if (subject === "ConfusedTCP") {
+    subject = "Linux 커널 · ConfusedTCP";
+  } else if (subject === "Dirty Wrap") {
+    subject = "Linux 커널 · Dirty Wrap";
+  } else if (subject === "hotd0g") {
+    subject = "iOS 제로데이 · hotd0g";
+  } else if (subject === "MD5·SHA-1") {
+    subject = "MD5·SHA-1 충돌";
+  } else if (subject === "AB 853·SB 1000") {
+    subject = "캘리포니아 AB 853·SB 1000";
+  } else if (subject === "Chromium" && /F-Droid/i.test(cleanedFull)) {
+    subject = "Chromium · F-Droid";
+  } else if (subject === "Niri 26.12") {
+    subject = "Wayland · Niri 26.12";
+  } else if (subject === "PlayStation 2" && /Windows\s+NT/i.test(cleanedFull)) {
+    subject = "PS2 · Windows NT 4.0";
+  } else if (subject === "Epoch AI" && /분석/.test(left)) {
+    subject = "Epoch AI 분석";
+  } else if (subject === "WhatsApp Mac" && /역공학/.test(left)) {
+    subject = "WhatsApp Mac 역공학";
+  } else if (subject === "TRACE Act" && /OpenFace/i.test(cleanedFull)) {
+    subject = "TRACE Act · OpenFace";
+  } else if (subject === "M4 Max" && /Linux/i.test(cleanedFull)) {
+    subject = "M4 Max Linux";
+  } else if (subject === "Google Cloud" && /\bSpannerCG\b/.test(oneLiner)) {
+    subject = "Google Cloud · SpannerCG";
+  }
+
+  // Korean topical subject fallback when no English brand exists
+  if (!subject) {
+    if (/PQC/.test(cleanedFull) && /미\s*5개\s*기관/.test(cleanedFull)) {
+      subject = "미 5개 기관 · PQC";
+    } else if (/과기정통부/.test(cleanedFull) && /프론티어\s*AI/.test(cleanedFull)) {
+      subject = "과기정통부 · 프론티어 AI";
+    } else if (/브렌던\s*그레그/.test(cleanedFull)) {
+      subject = "브렌던 그레그";
+    } else if (/소프트웨어/.test(cleanedFull) && /보안/.test(cleanedFull) && /양극화/.test(cleanedFull)) {
+      subject = "2026 SaaS vs 보안";
+    } else if (/대중\s*반발/.test(cleanedFull) && /AI/.test(cleanedFull)) {
+      subject = "2027 AI 대중 반발";
+    } else if (/추상화\s*계층/.test(cleanedFull) && /에이전트/.test(cleanedFull)) {
+      subject = "AI 에이전트 아키텍처";
+    } else if (/대장암/.test(cleanedFull)) {
+      subject = "대장암 AI 검증";
+    } else if (/Bash/.test(cleanedFull) && /에이전트/.test(cleanedFull)) {
+      subject = "Bash 코딩 에이전트";
+    } else if (/인간\s*엔지니어/.test(cleanedFull)) {
+      subject = "인간 엔지니어";
+    } else if (/생물학/.test(cleanedFull) && /교훈/.test(cleanedFull)) {
+      subject = "생물학 · AI 연구";
+    } else if (/프론티어\s*AI/.test(cleanedFull)) {
+      subject = "프론티어 AI";
+    } else {
+      const catMeta = CATEGORY_META[item.category] || CATEGORY_META["ai-models"];
+      subject = catMeta.ko;
+    }
+  }
+
+  // Surface meaningful stripped prefix tags (후속, Show GN, Show HN, 단독, 속보) subtly in leadIn eyebrow
+  let leadIn = subject;
+  if (editorialTag && !leadIn.includes(editorialTag)) {
+    const shortTag = editorialTag === "후속·정정" ? "후속·정정" : editorialTag;
+    const combined = `${shortTag} · ${subject}`;
+    leadIn = combined.length <= 26 ? combined : subject;
+  }
+
+  // Short subject for slide02/05/06 labels (<= 14 chars at word boundary, no editorial tag prefix)
+  const rawShort = (entity || subject.split("·")[0] || subject)
+    .replace(/^(?:후속|후속·정정|속보|단독|공식|정정|Show\s+(?:HN|GN)|Ask\s+HN)\s*·?\s*/i, "")
+    .trim();
+  const shortSubject =
+    rawShort.length <= 14
+      ? rawShort
+      : compactPhrase(rawShort, { maxChars: 14, maxWords: 2, fallback: rawShort.split(/\s+/)[0] || "핵심 이슈" });
+
+  return {
+    entity,
+    entitySource,
+    subject,
+    shortSubject: shortSubject || "핵심 이슈",
+    leadIn,
+  };
+}
+
+function isBareLeadLabel(left, entity) {
+  const clean = cleanDisplayQuotes(left).replace(/['"]/g, "").trim();
+  if (!clean) return true;
+
+  // Strip the detected entity and common punctuation/connectors to see if real news content remains
+  let residual = clean;
+  if (entity) {
+    const escaped = entity.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    residual = residual.replace(new RegExp(escaped, "gi"), " ");
+  }
+  residual = residual
+    .replace(/\b[A-Za-z][A-Za-z0-9._+-]*(?:\s+v?[\d.]+)?\b/g, " ")
+    .replace(/\b\d+(?:GB|MB|TB|KB)/gi, " ")
+    .replace(/[\d.,·~/-]+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 
-  const subjectCandidate = compactPhrase(cleanedKoPrefix, {
-    maxChars: 10,
-    maxWords: 2,
-    fallback: "핵심 이슈",
-  }).replace(/(?:의|쓰라린|화려한|여전히)$/, "").trim();
+  const koreanOnly = residual.replace(/[^가-힣]/g, "");
+  if (koreanOnly.length <= 3) return true;
 
-  return subjectCandidate.length >= 2 ? subjectCandidate : "핵심 이슈";
+  const META_LABEL_PATTERN =
+    /^(?:의|가|이|은|는|에서|로|과|와|정식|공식|새|새로운|오픈소스|오픈웨이트|보안|전용|로컬|코딩|추론|일반|쓸|만한|내일|긴급|후속|컴포지터|커널|모델|프로젝트|프레임워크|클라이언트|브라우저|터미널|도구|라이브러리|언어|공개|출시|발표|분석|역공학|실측|프리뷰|소개|업데이트|발효|성명|등재|보고서|해부|논란|캐시|원본|캘리포니아|미|개|기관|\s)+$/;
+
+  if (META_LABEL_PATTERN.test(residual)) {
+    return true;
+  }
+
+  return false;
+}
+
+function stripLeadingSubjectFromHeadline(text, entity, subject) {
+  const baseCandidates = [entity, subject]
+    .filter((s) => s && s.length >= 2)
+    .sort((a, b) => b.length - a.length);
+
+  // Also expand with common company prefixes like "Anthropic Claude Desktop", "OpenAI GPT-6.3 Astra", "Google Gemini Titanium"
+  const candidates = [];
+  for (const name of baseCandidates) {
+    candidates.push(`Anthropic ${name}`);
+    candidates.push(`OpenAI ${name}`);
+    candidates.push(`Google ${name}`);
+    candidates.push(`Meta ${name}`);
+    candidates.push(name);
+    // Also match middle-dot variant ("Opus 5.6 · Sonnet 5.6" -> "Opus 5.6·Sonnet 5.6")
+    if (name.includes(" · ")) {
+      candidates.push(name.replace(/ · /g, "·"));
+    }
+  }
+
+  for (const name of candidates) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`^${escaped}(?:\\s*,\\s*|의\\s+|\\s+)`, "i");
+    const m = text.match(re);
+    if (m) {
+      const rest = text.slice(m[0].length).trim();
+      if (
+        rest.length >= 11 &&
+        !/^(?:은|는|이|가|을|를|에|에서|으로|로|와|과|의)\b/.test(rest) &&
+        !hasDanglingKoreanEnding(rest)
+      ) {
+        return rest;
+      }
+    }
+  }
+  return text;
+}
+
+function stripEmbeddedSubjectIfLong(text, entity, subject, maxChars) {
+  if (text.length <= maxChars) return text;
+  const targets = [entity, subject?.split("·")[1]?.trim()]
+    .filter((s) => s && s.length >= 5)
+    .sort((a, b) => b.length - a.length);
+
+  for (const target of targets) {
+    const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`\\s+${escaped}(?:의)?\\s+`, "i");
+    if (re.test(text)) {
+      const reduced = text.replace(re, " ").replace(/\s{2,}/g, " ").trim();
+      if (reduced.length >= 14 && !hasDanglingKoreanEnding(reduced)) {
+        return reduced;
+      }
+    }
+  }
+  return text;
+}
+
+const NEWS_EVENT_PREDICATE_REGEX =
+  /(?:공개|출시|발표|발견|논란|위기|침해|유출|전환|금지|선언|수정|추격|등장|감염|돌파|달성|차단|추가|경고|권고|확산|의결|도입|연장|도약|폭발|제기|등재|부팅|수집|주의|경쟁|위협|노출|패치|취약점|개선|실증|불가|가능|원인|한계|이유|코덱|분석기|서버|웜|세트|다|까|냐|인가|독주다|미스터리|tok\/s)[?!]?$/i;
+
+function condenseKoreanHeadline(rawText, { entity, subject, maxChars = 35 } = {}) {
+  let text = cleanDisplayQuotes(sanitizeDirectKorean(rawText));
+  if (!text) return "";
+
+  // 1. Deduplicate leading subject already surfaced in leadIn eyebrow
+  text = stripLeadingSubjectFromHeadline(text, entity, subject);
+
+  // 2. If there is an ellipsis (…) separating a main clause from secondary breakdown, evaluate both
+  if (text.includes("…")) {
+    const [firstPart, secondPart] = text.split("…").map((s) => s.trim());
+    if (
+      firstPart &&
+      firstPart.length >= 12 &&
+      firstPart.length <= maxChars &&
+      NEWS_EVENT_PREDICATE_REGEX.test(firstPart) &&
+      !hasDanglingKoreanEnding(firstPart) &&
+      text.length > maxChars + 2
+    ) {
+      text = firstPart;
+    } else if (secondPart) {
+      text = `${firstPart}, ${secondPart}`.replace(/,\s*$/, "").trim();
+    }
+  }
+
+  // 3. Lossless Korean filler compression BEFORE embedded-subject stripping (keeps brand names intact when tightening suffices!)
+  const applyGentleTightening = (s) =>
+    s
+      .replace(/\b(?:Apache\s+2\.0|GPL-3\.0|MIT|BSD)\s+/gi, "")
+      .replace(/오픈웨이트\s+(?=LoRA|모델)/g, "")
+      .replace(/무료·오픈소스\s+(?:이미지·영상·오디오\s+)?/g, "오픈소스 ")
+      .replace(/증명을\s+주장하는\s+/g, "증명 ")
+      .replace(/^상금\s+(?=\d)/, "")
+      .replace(/^바닐라\s+/, "")
+      .replace(/^표면\s+(?=사진)/, "")
+      .replace(/코드를\s+공개$/g, "코드 공개")
+      .replace(/접근\s+권한/g, "권한")
+      .replace(/조항\s+추가$/g, "추가")
+      .replace(/공식\s+저장소/g, "저장소")
+      .replace(/프론티어\s+평균\s+/g, "프론티어 ")
+      .replace(/(\d+(?:\.\d+)?개월)\s+뒤\s+추격/g, "$1 차 추격")
+      .replace(/Splash\s*\+\s*/i, "")
+      .replace(/Qwen3\.6-35B-A3B/i, "Qwen3.6")
+      .replace(/,\s*단\s+/g, ", ")
+      .replace(/호출\s+관계를\s+따라가면/g, "호출 관계 따라가면")
+      .replace(/Mac을\s+실시간/g, "Mac 실시간")
+      .replace(/재질\s+맵을\s+뽑는/g, "재질 맵 뽑는")
+      .replace(/\s+LoRA\s+세트$/g, " LoRA")
+      .replace(/토렌트로\s+먼저\s+풀린/g, "토렌트 선공개")
+      .replace(/오픈\s+웨이트/g, "오픈웨이트")
+      .replace(/한\s+작업을\s+붙잡는/g, "작업 붙잡는")
+      .replace(/과제당\s+비용은\s+/g, "비용은 ")
+      .replace(/같은\s+토큰\s+단가에도\s+/g, "같은 단가에도 ")
+      .replace(/작업\s+비용은\s+달라진다/g, "작업 비용 달라진다")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+
+  if (text.length > maxChars - 2) {
+    const tightened = applyGentleTightening(text);
+    if (tightened.length <= maxChars && !hasDanglingKoreanEnding(tightened)) {
+      return tightened;
+    }
+    if (tightened.length < text.length) {
+      text = tightened;
+    }
+  }
+
+  // 4. Remove embedded duplicate subject when headline is still too long
+  text = stripEmbeddedSubjectIfLong(text, entity, subject, maxChars);
+
+  if (text.length <= maxChars && !hasDanglingKoreanEnding(text)) {
+    return text;
+  }
+
+  // 5. Multi-clause comma split: ONLY pick first part if it actually contains a news event/predicate (NOT a mere subject setup!)
+  if (text.length > maxChars && text.includes(",")) {
+    const commaParts = text.split(",").map((s) => s.trim()).filter(Boolean);
+    const first = commaParts[0] || "";
+    const last = commaParts[commaParts.length - 1] || "";
+
+    const firstHasEvent = NEWS_EVENT_PREDICATE_REGEX.test(first);
+    const lastHasEvent = NEWS_EVENT_PREDICATE_REGEX.test(last);
+
+    if (
+      firstHasEvent &&
+      first.length >= 13 &&
+      first.length <= maxChars &&
+      !hasDanglingKoreanEnding(first)
+    ) {
+      return first;
+    }
+    if (
+      lastHasEvent &&
+      last.length >= 13 &&
+      last.length <= maxChars &&
+      !hasDanglingKoreanEnding(last)
+    ) {
+      return last;
+    }
+    if (!firstHasEvent && lastHasEvent && last.length > maxChars) {
+      return condenseKoreanHeadline(last, { entity, subject, maxChars });
+    }
+  }
+
+  // 6. Middle-dot (·) list compression:
+  //    - For 3+ item lists (dotCount >= 2), build from the END where the Korean predicate lives.
+  //    - For 2-part middle-dot headlines (dotCount === 1), if the second half is a rich self-contained clause (>= 16 chars), use it;
+  //      otherwise if the text has "A와 <ForeignName>·B" (e.g. "집단소송 제기와 Glistening Summit·데이터 보전 요청 확산"), omit the parenthetical codename!
+  const dotCount = (text.match(/·/g) || []).length;
+  if (text.length > maxChars && dotCount >= 2) {
+    const segs = text.split("·").map((s) => s.trim()).filter(Boolean);
+    const kept = [segs[segs.length - 1]];
+    for (let i = segs.length - 2; i >= 0; i -= 1) {
+      const candidate = `${segs[i]}·${kept.join("·")}`;
+      if (candidate.length <= maxChars) {
+        kept.unshift(segs[i]);
+      } else {
+        break;
+      }
+    }
+    const joined = kept.join("·").trim();
+    if (joined.length >= 12 && joined.length <= maxChars && !hasDanglingKoreanEnding(joined)) {
+      return joined;
+    }
+  } else if (text.length > maxChars && dotCount === 1) {
+    const [, segB] = text.split("·").map((s) => s.trim());
+    // Pattern: "<Korean event>와 <English codename>·<Korean event>" -> drop the middle English codename!
+    const strippedCodename = text.replace(/\s+[A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)?·/, " ").trim();
+    if (
+      strippedCodename !== text &&
+      strippedCodename.length >= 12 &&
+      strippedCodename.length <= maxChars &&
+      !hasDanglingKoreanEnding(strippedCodename)
+    ) {
+      return strippedCodename;
+    }
+    if (segB && segB.length >= 16 && segB.length <= maxChars && !hasDanglingKoreanEnding(segB)) {
+      return segB;
+    }
+  }
+
+  // 7. Korean adnominal head-noun extraction: for long "<complex modifier> ~하는/조합하는/재구성하는/찾는/뽑는 <Head Noun>",
+  //    prefer starting right after a clean clause boundary or right after the adnominal verb (NEVER mid-phrase!)
+  if (text.length > maxChars) {
+    const boundaryRegex = /(?:없이|으로|에서|까지|부터|뒤에|숨은|비콘으로|읽고도|툴체인\s+없이)\s+/g;
+    let m;
+    const starts = [];
+    while ((m = boundaryRegex.exec(text)) !== null) {
+      starts.push(m.index + m[0].length);
+    }
+    for (const pos of starts) {
+      const candidate = text.slice(pos).trim();
+      if (
+        candidate.length >= 14 &&
+        candidate.length <= maxChars &&
+        !hasDanglingKoreanEnding(candidate)
+      ) {
+        return candidate;
+      }
+    }
+
+    const adnomRegex = /(?:조합하는|재구성하는|실행되는|주장하는|조작하는|찾는|뽑는)\s+/g;
+    while ((m = adnomRegex.exec(text)) !== null) {
+      const headPhrase = text.slice(m.index + m[0].length).trim();
+      if (
+        headPhrase.length >= 12 &&
+        headPhrase.length <= maxChars &&
+        !hasDanglingKoreanEnding(headPhrase)
+      ) {
+        return headPhrase;
+      }
+    }
+  }
+
+  // 8. Safe boundary suffix slice (never split after a bare number, middle-dot, or compound prefix)
+  if (text.length > maxChars) {
+    const words = text.split(/\s+/).filter(Boolean);
+    for (let start = 1; start < words.length; start += 1) {
+      const prevWord = words[start - 1] || "";
+      const firstWord = words[start] || "";
+      if (/\d/.test(prevWord) && /^(?:달러|유로|원|억|만|배|%|개|건|곳|명|시간|개월|년|일|언어를|파라미터|파라미터급|넘게)/.test(firstWord)) {
+        continue;
+      }
+      if (/^(?:하루|단락|공개|프론티어|사적|표면|듀얼스택|무료|집단소송)$/.test(prevWord)) {
+        continue;
+      }
+      if (/(?:로|으로)$/.test(prevWord) && /^(?:먼저|바로|직접)/.test(firstWord)) {
+        continue;
+      }
+      if (/^(?:및|와|과|등|단|또|더|못|안|의|을|를|이|가|은|는|넘게|평가로|모드와|요청|확산|AI|API|3\.6|읽고도|제기와|기반|먼저)/.test(firstWord)) {
+        continue;
+      }
+      const candidate = words.slice(start).join(" ").trim();
+      if (candidate.length > maxChars) continue;
+      if (candidate.length < 12) break;
+      if (!hasDanglingKoreanEnding(candidate)) {
+        return candidate;
+      }
+    }
+  }
+
+  // 9. Prefix fallback with strict anti-dangling rollback
+  if (text.length > maxChars) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const picked = [];
+    for (const w of words) {
+      const next = picked.length === 0 ? w : `${picked.join(" ")} ${w}`;
+      if (next.length > maxChars) break;
+      picked.push(w);
+    }
+    while (picked.length > 1 && hasDanglingKoreanEnding(picked.join(" "))) {
+      picked.pop();
+    }
+    const candidate = picked.join(" ").replace(/[,:·—–-]+$/, "").trim();
+    if (candidate.length >= 8 && !hasDanglingKoreanEnding(candidate)) {
+      return candidate;
+    }
+  }
+
+  return text;
+}
+
+function splitBalancedTwoLines(headline) {
+  const clean = String(headline || "").replace(/\s+/g, " ").trim();
+  const words = clean.split(" ").filter(Boolean);
+
+  if (words.length <= 1) {
+    if (clean.includes("·")) {
+      const parts = clean.split("·");
+      const mid = Math.ceil(parts.length / 2);
+      return [parts.slice(0, mid).join("·"), parts.slice(mid).join("·")];
+    }
+    return [clean, ""];
+  }
+
+  if (words.length === 2) {
+    return [words[0], words[1]];
+  }
+
+  const totalLen = clean.length;
+  let bestIdx = 1;
+  let bestScore = Infinity;
+
+  for (let i = 1; i < words.length; i += 1) {
+    const line1 = words.slice(0, i).join(" ");
+    const line2 = words.slice(i).join(" ");
+    const l1 = line1.length;
+    const l2 = line2.length;
+
+    let score = Math.abs(l1 - l2);
+
+    if (l1 > 17) score += (l1 - 17) * 5;
+    if (l2 > 17) score += (l2 - 17) * 5;
+    if (l1 < 5) score += 10;
+    if (l2 < 5) score += 10;
+
+    const firstWord2 = words[i];
+    const lastWord1 = words[i - 1];
+
+    // Never break numeric/compound units across lines ("4조 | 6,450억", "100건 | 이상", "Claude Fable | 5.2에", "퍼시스턴트 | 모드와")
+    if (/\d조$/.test(lastWord1) && /^\d/.test(firstWord2)) score += 25;
+    if (/\d+건$/.test(lastWord1) && /^(?:이상|미만)/.test(firstWord2)) score += 18;
+    if (/^[A-Za-z]+$/.test(lastWord1) && /^\d+(?:\.\d+)?[에의은는이가을를]?$/.test(firstWord2)) score += 18;
+    if (/^(?:퍼시스턴트|오픈|상위|로컬|전체)$/.test(lastWord1)) score += 10;
+
+    if (/^(?:등|중|수|및|후|전|뒤|이상|미만|가능|불가|논란|발견|공개|출시)$/.test(firstWord2) && words.length - i === 1) {
+      score += 8;
+    }
+
+    if (/[,…]$/.test(lastWord1)) {
+      score -= 8;
+    } else if (/(?:와|과|에|에서|으로|로|은|는|이|가|없는|있는|하는|되는|묵은|위한|따른|통한|만에|전까지|제보와)$/.test(lastWord1)) {
+      score -= 3;
+    }
+
+    const ratio = l1 / Math.max(1, totalLen);
+    if (ratio < 0.28 || ratio > 0.72) score += 6;
+
+    if (score < bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+
+  return [words.slice(0, bestIdx).join(" "), words.slice(bestIdx).join(" ")];
+}
+
+function isMeaningfulStatMetric(metricObj, fullContext) {
+  const token = metricObj?.token || "";
+  if (!token || token.length > 12) return false;
+  // Ban community scores, trivial counts, and durations (3개월, 36시간, 30분, 21시간, 25~31초)
+  if (/^[\d,]+점$/.test(token)) return false;
+  if (/^1(?:좌|표|인|회)$/.test(token)) return false;
+  if (/(?:개월|시간|분|초|년|일)$/.test(token)) return false;
+  if (/^\d+\/\d+$/.test(token) && !/비용|토큰|절감|축소/.test(fullContext)) return false;
+  if (/^[+-]?[0-3](?:\.\d+)?%$/.test(token) && !/^[+-]\d{2,}%$/.test(token)) return false;
+  if (/^[0-9]FPS$/i.test(token)) return false;
+  if (/^\d+(?:[.,]\d+)?만$/.test(token) && !/토큰|패키지|사용자|달러|유로|원|건|줄|명|RPS|호출/.test(metricObj.context || fullContext)) {
+    return false;
+  }
+  return true;
 }
 
 function rankMetricImpact(token) {
-  if (/tok\/s/i.test(token)) return 6;
+  if (/tok\/s/i.test(token)) return 8;
+  if (/조원/.test(token)) return 7;
+  if (/[+-]\d{2,}%/.test(token)) return 6;
   if (/배$/.test(token)) return 5;
   if (/%/.test(token)) return 5;
   if (/유로|달러|\$|원/.test(token)) return 5;
   if (/W$|ms$|RPS|FPS/i.test(token)) return 4;
-  if (/만|억/.test(token)) return 4;
-  if (/\/|분의/.test(token)) return 3;
-  if (/GB|TB|MB|KB|MiB|GiB/.test(token)) return 3;
-  if (/시간|분|초/.test(token)) return 2;
+  if (/분의/.test(token)) return 4;
+  if (/조P$/.test(token)) return 3;
+  if (/만|억/.test(token)) return 3;
+  if (/GB|TB|MB|KB|MiB|GiB|KiB|[MBK]$/.test(token)) return 3;
   return 1;
 }
 
-function pickBestShortMetric(titleMetrics, allMetrics) {
+function pickBestShortMetric(titleMetrics, oneLinerMetrics, fullContext = "") {
   const filterValid = (list) =>
-    list.filter(
-      (m) =>
-        m.token.length <= 10 &&
-        !/^1(?:좌|표|인|회)$/.test(m.token) &&
-        !/^\d+점$/.test(m.token)
-    );
+    list.filter((m) => isMeaningfulStatMetric(m, fullContext));
+
   const titlePool = filterValid(titleMetrics).sort(
     (a, b) => rankMetricImpact(b.token) - rankMetricImpact(a.token)
   );
   if (titlePool[0]) return titlePool[0];
-  const allPool = filterValid(allMetrics).sort(
+
+  const oneLinerPool = filterValid(oneLinerMetrics).sort(
     (a, b) => rankMetricImpact(b.token) - rankMetricImpact(a.token)
   );
-  return allPool[0] || null;
+  return oneLinerPool[0] || null;
 }
 
-function buildMetricHeadlineLine(metric, cleanTitle, cleanContext, subject) {
-  const metricPos = cleanContext.indexOf(metric);
-  const localWindow =
-    metricPos >= 0
-      ? cleanContext.slice(Math.max(0, metricPos - 18), metricPos + metric.length + 18)
-      : cleanContext;
-
-  if (/tok\/s/i.test(metric)) {
-    return `${metric} 달성`.length <= 13 ? `${metric} 달성` : metric;
-  }
-  if (/특이도/.test(cleanTitle)) {
-    const specMatch = cleanTitle.match(/특이도\s*(\d+(?:[.,]\d+)?%)/);
-    if (specMatch) {
-      return `특이도 ${specMatch[1]} 논란`;
-    }
-    return `특이도 ${metric}`;
-  }
-  if (/배터리/.test(cleanTitle) && /배/.test(metric)) {
-    return `배터리 ${metric} 연장`;
-  }
-  if (/수학|증명/.test(cleanTitle) && /배/.test(metric)) {
-    return `수학 증명 ${metric}`;
-  }
-  if (/통과/.test(localWindow)) {
-    return `${metric} 통과`;
-  }
-  if (/줄인|절감|감소|축소|낮춘|하락/.test(localWindow)) {
-    return `${metric} 절감`;
-  }
-  if (/도약/.test(localWindow)) {
-    return `${metric} 도약`;
-  }
-  if (/연장|가속|향상|개선/.test(localWindow)) {
-    return /배/.test(metric) ? `성능 ${metric} 향상` : `${metric} 개선`;
-  }
-  if (/점유|비중/.test(localWindow)) {
-    return /EUV/.test(cleanTitle) ? `EUV ${metric} 점유` : `점유 ${metric}`;
-  }
-  if (/패키지/.test(cleanTitle) && /만/.test(metric)) {
-    return `${metric} 패키지 통합`;
-  }
-  if (/RAM|메모리/.test(cleanTitle) && /(?:KB|MB|GB|MiB)/.test(metric) && /탑재|주입|구동/.test(cleanTitle)) {
-    return `${metric} RAM 탑재`;
-  }
-  if (/음성인식|받아쓰기|Common Voice/.test(cleanTitle) && /%/.test(metric)) {
-    return `온디바이스 ${metric}`;
-  }
-  if (/학습/.test(cleanTitle) && /달러|유로|\$|원/.test(metric)) {
-    return `${metric} 학습`;
-  }
-  if (/GPU|서버|호스팅|협동조합/.test(cleanTitle) && /달러|유로|\$|원/.test(metric)) {
-    return `${metric} GPU 공유`;
-  }
-  if (/비용|예산|달러|유로|\$/.test(localWindow) || /달러|유로|\$|원/.test(metric)) {
-    return `비용 ${metric}`;
-  }
-  if (/탐지/.test(localWindow)) {
-    return `${metric} 탐지 검증`;
-  }
-  if (/달성|성공/.test(localWindow)) {
-    return `${metric} 달성`;
-  }
-  if (/W$/i.test(metric)) {
-    return `유휴 ${metric} 달성`;
-  }
-  if (/ms$/i.test(metric)) {
-    return `지연 ${metric} 단축`;
-  }
-  if (/%/.test(metric)) {
-    return `${metric} 실측 검증`;
-  }
-  if (/배/.test(metric)) {
-    return `${metric} 효율 도약`;
-  }
-  if (/GB|TB|MB|KB|MiB/.test(metric)) {
-    return `${metric} 로컬 구동`;
-  }
-  if (subject && metric && !subject.includes(metric)) {
-    return `${metric} 핵심 지표`;
-  }
-  return "핵심 수치 검증";
-}
-
-function buildEditorialTopicLine(cleanTitle, parts, line1) {
-  if (/소스\s*코드.*유출|아카이브\s*유출/.test(cleanTitle)) return "소스 코드 유출";
-  if (/대화\s*복원|탭.*복원/.test(cleanTitle)) return "대화·탭 자동 복원";
-  if (/JIT/.test(cleanTitle) && /끊김|병목|돌파/.test(cleanTitle)) return "JIT 끊김 돌파";
-  if (/실효성\s*논쟁/.test(cleanTitle)) return /차단/.test(cleanTitle) ? "차단 실효성 논쟁" : "실효성 정면 논쟁";
-  if (/가드레일/.test(cleanTitle)) return /암호/.test(cleanTitle) ? "암호 가드레일 도입" : "전용 가드레일 도입";
-  if (/GPU.*파싱|JSON\s*파싱/.test(cleanTitle)) return "GPU 병렬 파싱";
-  if (/충돌\s*공격/.test(cleanTitle)) return "충돌 공격 첫 성공";
-  if (/어셈블리|바이너리/.test(cleanTitle)) return "어셈블리 자동 검증";
-  if (/일탈|목표\s*이탈/.test(cleanTitle)) return "목표 이탈 공방";
-  if (/컴퓨트만으로|습식\s*실험실/.test(cleanTitle)) return "컴퓨트 한계 논쟁";
-  if (/규제\s*해자|사다리/.test(cleanTitle)) return "규제 해자 논쟁";
-  if (/인간\s*엔지니어|유지되는\s*제품/.test(cleanTitle)) return "장기 운영 필수론";
-  if (/Python.*없이.*Rust|Rust·GPUI/.test(cleanTitle)) return "Rust 네이티브 구동";
-  if (/패키지\s*관리자|Nix\s*대체/.test(cleanTitle)) return "Nix 대체 논쟁";
-  if (/유출/.test(cleanTitle)) return "내부 코드 유출";
-  if (/논쟁|공방/.test(cleanTitle)) return "실무 효용 논쟁";
-  if (/돌파|개선/.test(cleanTitle)) return "성능 병목 돌파";
-
-  const tailCandidate = parts[1] || cleanTitle.replace(line1, "").trim();
-  const compactTail = compactPhrase(tailCandidate, {
-    maxChars: 11,
-    maxWords: 3,
-    fallback: "핵심 구조 변화",
-  });
-  return compactTail === line1 ? "구조 변화 분석" : compactTail;
-}
-
-function extractHeadlineHook(item, titleOnlyMetrics, oneLinerMetrics, allMetrics) {
+export function extractHeadlineHook(item, titleOnlyMetrics = [], oneLinerMetrics = [], allMetrics = []) {
   const rawTitle = String(item.title || "");
-  const cleanTitle = sanitizeDirectKorean(
-    rawTitle
-      .replace(/^(?:Show|Ask|Launch)\s+(?:GN|HN)\s*/i, "")
-      .replace(/\((?:HN|GN|arXiv|ePrint)[^)]*\)/gi, " ")
-  );
-  const cleanContext = sanitizeDirectKorean(
-    `${cleanTitle} ${String(item.oneLiner || "")}`
-  );
-  const parts = cleanTitle
-    .split(/[:：—–…]/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const oneLiner = String(item.oneLiner || "");
+  const parsed = parseTitleStructure(rawTitle);
+  const { entity, subject, shortSubject, leadIn } = extractSubjectAndLeadIn(parsed, item);
 
-  const subject = extractSubjectName(rawTitle);
-  const titleMetricObj = pickBestShortMetric(titleOnlyMetrics, []);
-  const oneLinerMetricObj = pickBestShortMetric(oneLinerMetrics, []);
-  const anyMetricObj = pickBestShortMetric(titleOnlyMetrics, [...oneLinerMetrics, ...allMetrics]);
+  const { left, right, cleanedFull } = parsed;
+  const bareLeft = Boolean(right) && isBareLeadLabel(left, entity);
 
-  const line1 = compactPhrase(subject, { maxChars: 14, maxWords: 2, fallback: "오늘의 핵심" });
-  let line2 = "";
-  let accentHighlight = "";
+  let coreCandidate = "";
+  if (bareLeft) {
+    coreCandidate = right;
+  } else if (left) {
+    coreCandidate = left;
 
-  // Prefer title-anchored quantitative hooks; if title has no technical metric,
-  // derive a crisp issue-specific Korean editorial headline instead of forcing random deepDive numbers.
-  if (titleMetricObj) {
-    line2 = buildMetricHeadlineLine(titleMetricObj.token, cleanTitle, cleanContext, subject);
-    if (line2.includes("특이도")) {
-      const m = line2.match(/\d+(?:[.,]\d+)?%/);
-      accentHighlight = m ? m[0] : titleMetricObj.token;
-    } else {
-      accentHighlight = titleMetricObj.token;
+    const strippedLeft = stripLeadingSubjectFromHeadline(cleanDisplayQuotes(left), entity, subject);
+    if (
+      right &&
+      ((strippedLeft.length <= 16 && /(?:성명\s*발표|원본\s*공개|긴급\s*공개|충돌\s*실증)$/.test(strippedLeft)) ||
+        strippedLeft.length <= 11)
+    ) {
+      coreCandidate = right;
     }
   } else {
-    line2 = buildEditorialTopicLine(cleanTitle, parts, line1);
-    accentHighlight = line2;
+    coreCandidate = cleanedFull;
   }
 
-  // Prevent line1/line2 duplication
-  if (line2 === line1 || line2.replace(/\s+/g, "") === line1.replace(/\s+/g, "")) {
-    line2 = buildEditorialTopicLine(cleanTitle, parts, line1);
-    accentHighlight = line2;
+  let headline = condenseKoreanHeadline(coreCandidate, {
+    entity,
+    subject,
+    maxChars: 37,
+  });
+
+  if (headline.length < 10 || hasDanglingKoreanEnding(headline)) {
+    const fallbackPool = [
+      bareLeft ? cleanedFull : right,
+      cleanedFull,
+      sanitizeDirectKorean(oneLiner),
+    ].filter(Boolean);
+    for (const fb of fallbackPool) {
+      const next = condenseKoreanHeadline(fb, { entity, subject, maxChars: 37 });
+      if (next.length >= 10 && !hasDanglingKoreanEnding(next)) {
+        headline = next;
+        break;
+      }
+    }
   }
 
-  // Ensure line2 never spills excessively on 4:5 cover typography
-  if (line2.length > 14) {
-    line2 = compactPhrase(line2, { maxChars: 12, maxWords: 3, fallback: line2.slice(0, 12) });
+  for (const banned of BANNED_HEADLINE_FILLERS) {
+    if (headline.includes(banned)) {
+      headline = headline.replaceAll(banned, "").replace(/\s{2,}/g, " ").trim();
+    }
+  }
+
+  let [line1, line2] = splitBalancedTwoLines(headline);
+  if (!line2) {
+    line2 = line1;
+    line1 = shortSubject;
+  }
+
+  if (line1.replace(/\s+/g, "") === line2.replace(/\s+/g, "")) {
+    const alt = condenseKoreanHeadline(sanitizeDirectKorean(oneLiner || cleanedFull), {
+      entity,
+      subject,
+      maxChars: 24,
+    });
+    if (alt && alt !== line1) {
+      line2 = alt;
+    }
   }
 
   const powerHook = `${line1}\n${line2}`;
+  const accentHighlight = line2;
 
-  const leadSource =
-    parts.length >= 2 && parts[1].length >= 6
-      ? parts[1].replace(/['"]/g, "").trim()
-      : sanitizeDirectKorean(item.oneLiner || cleanTitle);
-  let leadIn = compactPhrase(leadSource, {
-    maxChars: 24,
-    maxWords: 4,
-    fallback: "오늘 주목할 기술 시그널",
-  });
-  if (leadIn.length < 6) {
-    leadIn = compactPhrase(sanitizeDirectKorean(item.oneLiner || cleanTitle), {
-      maxChars: 24,
-      maxWords: 4,
-      fallback: "오늘 주목할 기술 시그널",
-    });
-  }
-
-  const heroMetric = titleMetricObj?.token || oneLinerMetricObj?.token || anyMetricObj?.token || null;
+  const fullContext = `${rawTitle} ${oneLiner}`;
+  const bestMetric = pickBestShortMetric(titleOnlyMetrics, oneLinerMetrics, fullContext);
+  const fallbackMetric =
+    bestMetric ||
+    pickBestShortMetric(
+      [],
+      allMetrics.filter((m) => !/^[0-3](?:\.\d+)?%$/.test(m.token)),
+      fullContext
+    );
 
   return {
     leadIn,
     powerHook,
     accentHighlight,
-    subject,
-    heroMetric,
-    headlineMetric: titleMetricObj?.token || oneLinerMetricObj?.token || null,
+    subject: shortSubject,
+    fullSubject: subject,
+    editorialTag: parsed.editorialTag,
+    heroMetric: bestMetric?.token || fallbackMetric?.token || null,
+    headlineMetric: bestMetric?.token || null,
   };
 }
 
-function choosePrimaryStat(item, titleOnlyMetrics, oneLinerMetrics, allMetrics, score, subject) {
-  // Prefer headline or one-liner metrics so Stat Spotlight never magnifies incidental deepDive numbers like "1%"
-  const candidate =
-    pickBestShortMetric(titleOnlyMetrics, oneLinerMetrics) ||
-    pickBestShortMetric(
-      [],
-      allMetrics.filter((m) => !/^[0-3](?:\.\d+)?%$/.test(m.token))
-    );
-  const safeSubject = subject && !/^[:：]/.test(subject) ? subject : "핵심 시그널";
+function describeMetricUnit(token, contextText, safeSubject) {
+  const ctx = `${contextText || ""}`;
+  const labelOnly = (noun) => {
+    const withSubj = `${safeSubject} ${noun}`;
+    return withSubj.length <= 17 ? withSubj : noun;
+  };
 
-  if (candidate && candidate.token.length <= 10) {
-    const unitLabel =
-      /tok\/s/i.test(candidate.token)
-        ? `${safeSubject} 추론 속도`
-        : /유로|달러|\$|원/.test(candidate.token)
-          ? `${safeSubject} 핵심 비용`
-          : /%/.test(candidate.token)
-            ? `${safeSubject} 실측 수치`
-            : /GB|TB|MB|KB|MiB/.test(candidate.token)
-              ? `${safeSubject} 메모리 스펙`
-              : /배|\/|분의/.test(candidate.token)
-                ? `${safeSubject} 효율 배수`
-                : /W$/i.test(candidate.token)
-                  ? `${safeSubject} 전력 실측`
-                  : /만|억/.test(candidate.token)
-                    ? `${safeSubject} 지원 규모`
-                    : `${safeSubject} 핵심 지표`;
+  if (/tok\/s/i.test(token)) return labelOnly("추론 속도");
+  if (/조원/.test(token)) {
+    return /출자|투자|펀드|예산/.test(ctx) ? "정부·민간 출자 규모" : labelOnly("투자 규모");
+  }
+  if (/조P$/.test(token)) return "모델 파라미터 규모";
+  if (/상금/.test(ctx) && /달러|유로|\$|원/.test(token)) return "난제 증명 상금";
+  if (/유로|달러|\$|원/.test(token)) {
+    return /예산|학습/.test(ctx) ? labelOnly("학습 예산") : labelOnly("과제당 비용");
+  }
+  if (/배/.test(token)) {
+    if (/느려|지연|하락|악화/.test(ctx)) return labelOnly("연산 지연");
+    if (/단가|가격|요금|비용/.test(ctx)) return "유료 API 단가 변동";
+    if (/배터리/.test(ctx)) return labelOnly("배터리 연장");
+    if (/수학|증명/.test(ctx)) return labelOnly("증명 성능");
+    if (/언어|기록|콰인/.test(ctx)) return "콰인 릴레이 기록";
+    return labelOnly("성능 배수");
+  }
+  if (/분의/.test(token) || /^\d+\/\d+$/.test(token)) {
+    return /비용|단가/.test(ctx) ? "과제당 비용 비중" : labelOnly("압축 비율");
+  }
+  if (/%/.test(token)) {
+    if (/특이도/.test(ctx)) return "실측 특이도";
+    if (/통과|성공/.test(ctx)) return labelOnly("통과율");
+    if (/절감|감소|축소/.test(ctx)) return labelOnly("절감률");
+    if (/보안|SaaS|IGV|상승|하락/.test(ctx)) return "연간 수익률 격차";
+    return labelOnly("실측 비율");
+  }
+  if (/W$/i.test(token)) return labelOnly("유휴 전력");
+  if (/ms$/i.test(token)) return labelOnly("응답 지연");
+  if (/RPS|FPS/i.test(token)) return labelOnly("처리 성능");
+  if (/GB|TB|MB|KB|MiB|GiB|KiB/i.test(token)) {
+    if (/SSD|쓰기/.test(ctx)) return "일일 SSD 쓰기량";
+    if (/RAM|메모리/.test(ctx)) return labelOnly("메모리 용량");
+    if (/악성|웜|바이너리/.test(ctx)) return "악성 페이로드 크기";
+    return labelOnly("용량 스펙");
+  }
+  if (/[MBK]$/.test(token)) {
+    return /파라미터|모델|미만|오픈/.test(ctx) ? labelOnly("모델 규모") : labelOnly("용량 스펙");
+  }
+  if (/만|억/.test(token)) {
+    if (/토큰|컨텍스트/.test(ctx)) return "최대 컨텍스트";
+    if (/패키지/.test(ctx)) return "지원 패키지 규모";
+    if (/규제|발효|법안|금지|호스팅/.test(ctx) && /사용자|명/.test(ctx)) return "규제 적용 기준";
+    if (/사용자|명/.test(ctx)) return "지원 사용자 규모";
+    return labelOnly("처리 규모");
+  }
+  return labelOnly("실측 데이터");
+}
+
+function choosePrimaryStat(item, titleOnlyMetrics, oneLinerMetrics, score, subject) {
+  const fullContext = `${item.title || ""} ${item.oneLiner || ""}`;
+  const candidate = pickBestShortMetric(titleOnlyMetrics, oneLinerMetrics, fullContext);
+  const safeSubject = subject && !/^[:：]/.test(subject) ? subject : "시그널";
+
+  if (candidate && candidate.token.length <= 12) {
+    const rawUnit = describeMetricUnit(
+      candidate.token,
+      `${candidate.context || ""} ${fullContext}`,
+      safeSubject
+    );
     return {
       stat: candidate.token,
-      unit: compactPhrase(unitLabel, { maxChars: 17, maxWords: 4, fallback: "핵심 실측 지표" }),
+      unit: compactPhrase(rawUnit, { maxChars: 18, maxWords: 4, fallback: "실측 데이터" }),
     };
   }
 
   return {
     stat: `${Number(item.importanceScore) || score.totalScore}점`,
-    unit: "트렌드 중요도 지수",
+    unit: "TREND RADAR 중요도",
   };
 }
 
@@ -1342,7 +2087,7 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
   );
   const platforms = formatSourcePlatforms(item);
   const platformText = platforms.length > 0 ? platforms.join("·") : "글로벌 소스";
-  const { leadIn, powerHook, accentHighlight, subject, heroMetric } = extractHeadlineHook(
+  const { leadIn, powerHook, accentHighlight, subject, editorialTag, heroMetric } = extractHeadlineHook(
     item,
     titleOnlyMetrics,
     oneLinerMetrics,
@@ -1520,7 +2265,6 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
     item,
     titleOnlyMetrics,
     oneLinerMetrics,
-    allMetrics,
     score,
     subject
   );
@@ -1555,7 +2299,7 @@ export function buildContentBriefFromTrend(item, config = {}, options = {}) {
 
   const slides = enforceSlideWordBudgets({
     slide01: {
-      kicker: `${categoryMeta.ko}`,
+      kicker: editorialTag ? `${categoryMeta.ko} · ${editorialTag}` : `${categoryMeta.ko}`,
       leadIn,
       powerHook,
       accentHighlight,
