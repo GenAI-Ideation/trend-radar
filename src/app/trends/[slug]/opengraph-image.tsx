@@ -17,7 +17,15 @@ function truncateText(text: string, maxChars: number): string {
     .replace(/\s+/g, " ")
     .trim();
   if (clean.length <= maxChars) return clean;
-  return `${clean.slice(0, maxChars - 1).trim()}...`;
+  const words = clean.split(" ");
+  const picked: string[] = [];
+  for (const word of words) {
+    const next = picked.length === 0 ? word : `${picked.join(" ")} ${word}`;
+    if (next.length > maxChars - 1) break;
+    picked.push(word);
+  }
+  const out = picked.join(" ").replace(/[,:;·—–-]+$/, "").trim();
+  return out ? `${out}…` : `${clean.slice(0, maxChars - 1).trim()}…`;
 }
 
 export default async function Image({

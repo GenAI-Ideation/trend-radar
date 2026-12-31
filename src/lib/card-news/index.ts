@@ -4,6 +4,8 @@ import type { PublishedTrendItem } from "@/lib/queries";
 import { getSiteUrl } from "@/lib/constants";
 import {
   buildContentBriefFromTrend,
+  extractHeadlineHook,
+  hasDanglingKoreanEnding,
   scoreTrendItem,
   selectTopTrendItem,
   stripInlineBackticks,
@@ -90,7 +92,9 @@ export {
   GRID_MODE_OPTIONS,
   MIX_THEME_CYCLE,
   assignGridCardLayout,
+  extractHeadlineHook,
   getCardVisualPattern,
+  hasDanglingKoreanEnding,
   hasQuantitativeStat,
   hashSlugToUint32,
   isCardNewsThemeId,

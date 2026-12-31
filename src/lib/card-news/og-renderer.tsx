@@ -271,7 +271,7 @@ function buildOgElement(params: {
             style={{
               display: "flex",
               fontSize: "24px",
-              fontWeight: 500,
+              fontWeight: 700,
               color: accentHex,
               marginBottom: "14px",
             }}
@@ -283,33 +283,48 @@ function buildOgElement(params: {
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "4px",
+              gap: "6px",
             }}
           >
-            {lines.map((line, idx) => (
-              <div
-                key={idx}
-                style={{
-                  display: "flex",
-                  fontSize: lines.length === 1 ? "56px" : "52px",
-                  fontWeight: 700,
-                  lineHeight: 1.18,
-                  letterSpacing: "-0.025em",
-                  color: idx === 1 ? accentHex : "#FFFFFF",
-                }}
-              >
-                {line}
-              </div>
-            ))}
+            {lines.map((line, idx) => {
+              const maxLineLen = Math.max(...lines.map((l) => l.length), 0);
+              const fontSize =
+                lines.length === 1
+                  ? maxLineLen > 18
+                    ? "46px"
+                    : "54px"
+                  : maxLineLen > 19
+                    ? "40px"
+                    : maxLineLen > 15
+                      ? "46px"
+                      : "52px";
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    fontSize,
+                    fontWeight: 700,
+                    lineHeight: 1.2,
+                    letterSpacing: "-0.025em",
+                    wordBreak: "keep-all",
+                    color: idx === lines.length - 1 && lines.length > 1 ? accentHex : "#FFFFFF",
+                  }}
+                >
+                  {line}
+                </div>
+              );
+            })}
           </div>
 
           <div
             style={{
               display: "flex",
               marginTop: "20px",
-              fontSize: "24px",
+              fontSize: "23px",
               fontWeight: 500,
-              lineHeight: 1.45,
+              lineHeight: 1.48,
+              wordBreak: "keep-all",
               color: "#DDEAFD",
             }}
           >
@@ -385,7 +400,7 @@ export async function renderFlutedGlassOgImage(
   const lines = props.headlineLines
     .map((line) => cleanInline(line))
     .filter(Boolean)
-    .slice(0, 2);
+    .slice(0, 3);
   const cleanLeadIn = cleanInline(props.leadIn);
   const cleanSummary = cleanInline(props.summary);
 

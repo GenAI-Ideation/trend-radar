@@ -248,6 +248,18 @@ function cleanCardCopy(text: string): string {
     .trim();
 }
 
+function slide01HookSizeClass(lines: string[], hasCustomCover: boolean): string {
+  const maxLen = Math.max(...lines.map((l) => l.length), 0);
+  if (hasCustomCover) {
+    if (maxLen <= 12) return "text-[28px] leading-[1.14] sm:text-[35px]";
+    if (maxLen <= 16) return "text-[24px] leading-[1.18] sm:text-[30px]";
+    return "text-[21px] leading-[1.22] sm:text-[26px]";
+  }
+  if (maxLen <= 12) return "text-[30px] leading-[1.14] sm:text-[38px]";
+  if (maxLen <= 16) return "text-[25.5px] leading-[1.18] sm:text-[32px]";
+  return "text-[22.5px] leading-[1.22] sm:text-[27px]";
+}
+
 function Slide01Body({
   deck,
   theme,
@@ -264,14 +276,15 @@ function Slide01Body({
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
+  const summaryContext = cleanCardCopy(deck.oneLiner || deck.title);
 
   if (hasCustomCover) {
     return (
-      <div className="mt-auto flex flex-col justify-end gap-2.5 pt-28 sm:pt-36">
+      <div className="mt-auto flex flex-col justify-end gap-2.5 pt-24 sm:pt-32">
         <p
-          className="text-[13.5px] font-semibold sm:text-[15px]"
+          className="text-[13.5px] font-bold sm:text-[15px]"
           style={{
-            color: "#E2E8F0",
+            color: theme.accent,
             textShadow: "0 1px 12px rgba(4, 6, 11, 0.95)",
           }}
         >
@@ -279,8 +292,11 @@ function Slide01Body({
         </p>
 
         <h3
-          className="font-display text-[32px] font-extrabold leading-[1.12] tracking-[-0.032em] sm:text-[42px]"
-          style={{ textShadow: "0 2px 18px rgba(0, 0, 0, 0.72)" }}
+          className={`font-display font-extrabold tracking-[-0.03em] break-keep ${slide01HookSizeClass(
+            hookLines,
+            true
+          )}`}
+          style={{ textShadow: "0 2px 18px rgba(0, 0, 0, 0.76)" }}
         >
           {hookLines.map((line, idx) => {
             const isHighlighted =
@@ -310,8 +326,8 @@ function Slide01Body({
           />
         </div>
 
-        <p className="line-clamp-2 text-[14px] font-semibold leading-[1.45] text-slate-100 sm:text-[15.5px]">
-          {cleanCardCopy(deck.title)}
+        <p className="line-clamp-2 text-[13.5px] font-medium leading-[1.5] text-slate-100 sm:text-[15px]">
+          {summaryContext}
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -343,13 +359,18 @@ function Slide01Body({
     <div className="flex h-full flex-col justify-between gap-3.5">
       <div className="space-y-2.5 pt-1 sm:space-y-3 sm:pt-2">
         <p
-          className="text-[14.5px] font-semibold sm:text-[17px]"
-          style={{ color: theme.textMuted }}
+          className="text-[14px] font-bold sm:text-[16px]"
+          style={{ color: theme.accent }}
         >
           {s.leadIn}
         </p>
 
-        <h3 className="font-display text-[34px] font-extrabold leading-[1.11] tracking-[-0.03em] sm:text-[46px]">
+        <h3
+          className={`font-display font-extrabold tracking-[-0.03em] break-keep ${slide01HookSizeClass(
+            hookLines,
+            false
+          )}`}
+        >
           {hookLines.map((line, idx) => {
             const isHighlighted =
               idx === 1 || (s.accentHighlight && line.includes(s.accentHighlight));
@@ -381,19 +402,16 @@ function Slide01Body({
         </div>
       </div>
 
-      {/* Bottom Frosted Summary Dock */}
+      {/* Bottom Frosted Summary Dock (Clean 1-2 line oneLiner context — zero redundant double title) */}
       <div
-        className="space-y-2.5 rounded-2xl border p-4 backdrop-blur-md sm:p-5"
+        className="space-y-3 rounded-2xl border p-4 backdrop-blur-md sm:p-5"
         style={elevatedGlassStyle}
       >
-        <p className="line-clamp-2 text-[15.5px] font-bold leading-[1.38] sm:text-[17px]">
-          {cleanCardCopy(deck.title)}
-        </p>
         <p
-          className="line-clamp-2 text-[13.5px] leading-[1.52] sm:text-[14.5px]"
-          style={{ color: theme.textSubtle }}
+          className="line-clamp-3 text-[14.5px] font-medium leading-[1.54] sm:text-[15.5px]"
+          style={{ color: theme.textPrimary }}
         >
-          {cleanCardCopy(deck.oneLiner)}
+          {summaryContext}
         </p>
         <div className="pt-0.5">
           <span
