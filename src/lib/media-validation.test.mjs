@@ -209,6 +209,44 @@ test("coverImageUrl allowlist & coverAccentColor reject external, javascript:, d
     coverUpdatePayloadSchema.safeParse({ coverImageUrl: null, coverAccentColor: null }).success,
     true
   );
+  assert.equal(coverUpdatePayloadSchema.safeParse({}).success, false);
+  assert.equal(
+    coverUpdatePayloadSchema.safeParse({
+      coverKicker: "  CVE-2026-136270 · 26년 잠복  ",
+      coverHeadline: "  26년 묵은 glibc  \r\n  로컬 루트 취약점  ",
+    }).success,
+    true
+  );
+  assert.equal(
+    coverUpdatePayloadSchema.safeParse({ coverHeadline: "OpenTelemetry" }).success,
+    true
+  );
+  assert.equal(
+    coverUpdatePayloadSchema.safeParse({ coverKicker: null, coverHeadline: null }).success,
+    true
+  );
+  // Reject control/invisible/bidi chars, backticks, >2 lines, >20 chars/line, empty
+  for (const badPatch of [
+    { coverKicker: "a" },
+    { coverKicker: "line1\nline2" },
+    { coverKicker: "with `backtick`" },
+    { coverKicker: "zero\u200Bwidth" },
+    { coverKicker: "bidi\u202Eattack" },
+    { coverKicker: "ctrl\x07bell" },
+    { coverHeadline: "abc" },
+    { coverHeadline: "line1\nline2\nline3" },
+    { coverHeadline: "123456789012345678901\nline2" },
+    { coverHeadline: "with `backtick`\nline2" },
+    { coverHeadline: "line1\u200B\nline2" },
+    { coverHeadline: "line1\u202E\nline2" },
+    { coverHeadline: "line1\u2028line2" },
+  ]) {
+    assert.equal(
+      coverUpdatePayloadSchema.safeParse(badPatch).success,
+      false,
+      `Expected invalid cover patch: ${JSON.stringify(badPatch)}`
+    );
+  }
 });
 
 test("ingestPayloadSchema validates optional cover fields and rejects unsafe URLs", () => {
@@ -228,6 +266,14 @@ test("ingestPayloadSchema validates optional cover fields and rejects unsafe URL
     ),
   };
   assert.equal(ingestPayloadSchema.safeParse(withValidCover).success, true);
+
+  const withExplicitClear = {
+    ...sample,
+    items: sample.items.map((item, idx) =>
+      idx === 0 ? { ...item, coverKicker: null, coverHeadline: null } : item
+    ),
+  };
+  assert.equal(ingestPayloadSchema.safeParse(withExplicitClear).success, true);
 
   const withExternalCover = {
     ...sample,
@@ -263,16 +309,42 @@ test("schema, storage, ingest, cover PATCH, and OG renderer preserve all securit
   );
   const ogSrc = fs.readFileSync(path.join(repoRoot, "src/lib/card-news/og-renderer.tsx"), "utf8");
 
-  for (const token of ["cover_image_url", "cover_accent_color", "trend_media", "data_base64", "size_bytes"]) {
+  for (const token of [
+    "cover_image_url",
+    "cover_accent_color",
+    "cover_kicker",
+    "cover_headline",
+    "trend_media",
+    "data_base64",
+    "size_bytes",
+  ]) {
     assert.ok(schemaSrc.includes(token));
     assert.ok(ensureSrc.includes(token));
   }
   assert.match(ingestSrc, /coalesce\(excluded\.cover_image_url,\s*\$\{trendItems\.coverImageUrl\}\)/i);
   assert.match(ingestSrc, /coalesce\(excluded\.cover_accent_color,\s*\$\{trendItems\.coverAccentColor\}\)/i);
+  assert.ok(ingestSrc.includes("explicitKickerSlugs"));
+  assert.ok(ingestSrc.includes("explicitHeadlineSlugs"));
   assert.ok(ingestSrc.includes("readJsonBodyWithLimit"));
   assert.ok(ingestSrc.includes("safeMetric"));
   assert.ok(coverSrc.includes("readJsonBodyWithLimit"));
   assert.ok(coverSrc.includes("COVER_PATCH_MAX_BYTES"));
+
+  // JSON-LD XSS escaping guard on /trends/[slug]
+  const trendPageSrc = fs.readFileSync(
+    path.join(repoRoot, "src/app/trends/[slug]/page.tsx"),
+    "utf8"
+  );
+  assert.ok(trendPageSrc.includes('JSON.stringify(newsArticleJsonLd).replace(/</g, "\\\\u003c")'));
+  assert.ok(trendPageSrc.includes('JSON.stringify(faqJsonLd).replace(/</g, "\\\\u003c")'));
+
+  // Canvas 2D floor (42px) and 1-line y=860 positioning
+  const canvasSrc = fs.readFileSync(
+    path.join(repoRoot, "src/lib/card-news/canvas-export.ts"),
+    "utf8"
+  );
+  assert.ok(canvasSrc.includes("fitHeadlineFontSize(ctx, hookLines, maxW, startFont, 42)"));
+  assert.ok(canvasSrc.includes("hookLines.length <= 1 ? 860 : 780"));
 
   // S3 & cold-GET invariants
   assert.ok(storageSrc.includes("x-amz-security-token"));

@@ -248,7 +248,7 @@ export function CardNewsCoverCard({
       data-has-cover={hasCustomCover ? "true" : "false"}
       onClick={handleCardClick}
       onKeyDown={handleKeyDown}
-      className="cover-elevation group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] border hover:-translate-y-1 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-void)]"
+      className="cover-elevation group relative flex h-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] border hover:-translate-y-1 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-void)]"
       style={{
         backgroundColor: hasCustomCover ? "#06070A" : theme.bg,
         borderColor: dockBorder,
@@ -328,7 +328,7 @@ export function CardNewsCoverCard({
               </p>
 
               <h3
-                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep [overflow-wrap:anywhere] ${hookDisplaySizeClass(
                   hookLines,
                   "blender"
                 )}`}
@@ -416,7 +416,7 @@ export function CardNewsCoverCard({
 
             {/* Asymmetric Two-Column Interior Spread on Desktop */}
             <div className="my-auto grid grid-cols-1 gap-5 py-4 lg:grid-cols-12 lg:items-end lg:gap-8">
-              <div className="space-y-3 lg:col-span-7">
+              <div className="min-w-0 space-y-3 lg:col-span-7">
                 <p
                   className="text-[14px] font-bold sm:text-[15px]"
                   style={{ color: accent }}
@@ -424,7 +424,7 @@ export function CardNewsCoverCard({
                   {cleanLeadIn}
                 </p>
                 <h3
-                  className={`font-display font-extrabold tracking-[-0.032em] break-keep ${hookDisplaySizeClass(
+                  className={`font-display font-extrabold tracking-[-0.032em] break-keep [overflow-wrap:anywhere] ${hookDisplaySizeClass(
                     hookLines,
                     "spread"
                   )}`}
@@ -551,7 +551,7 @@ export function CardNewsCoverCard({
                 {cleanLeadIn}
               </p>
               <h3
-                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep [overflow-wrap:anywhere] ${hookDisplaySizeClass(
                   hookLines,
                   "standard"
                 )}`}
@@ -638,7 +638,7 @@ export function CardNewsCoverCard({
               </p>
 
               <h3
-                className={`font-display font-extrabold tracking-[-0.032em] break-keep ${hookDisplaySizeClass(
+                className={`font-display font-extrabold tracking-[-0.032em] break-keep [overflow-wrap:anywhere] ${hookDisplaySizeClass(
                   hookLines,
                   "poster"
                 )}`}
@@ -748,7 +748,7 @@ export function CardNewsCoverCard({
               </p>
 
               <h3
-                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep [overflow-wrap:anywhere] ${hookDisplaySizeClass(
                   hookLines,
                   "stat"
                 )}`}
@@ -825,7 +825,7 @@ export function CardNewsCoverCard({
               </div>
 
               <h3
-                className={`font-display font-extrabold tracking-[-0.03em] break-keep ${hookDisplaySizeClass(
+                className={`font-display font-extrabold tracking-[-0.03em] break-keep [overflow-wrap:anywhere] ${hookDisplaySizeClass(
                   hookLines,
                   "standard"
                 )}`}

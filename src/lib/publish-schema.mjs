@@ -85,6 +85,8 @@ export const coverImageUrlSchema = z
     "coverImageUrl must be a same-origin /api/media/<slug> path"
   );
 
+const CONTROL_OR_INVISIBLE_CHAR_REGEX = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
 export const coverAccentColorSchema = z
   .string()
   .trim()
@@ -93,10 +95,64 @@ export const coverAccentColorSchema = z
     "coverAccentColor must be a 6-digit hex color (#RRGGBB)"
   );
 
-export const coverUpdatePayloadSchema = z.strictObject({
-  coverImageUrl: coverImageUrlSchema.nullable(),
-  coverAccentColor: coverAccentColorSchema.nullable().optional(),
-});
+export const coverKickerSchema = z
+  .string()
+  .max(80, "coverKicker input is too long")
+  .transform((val) => val.trim())
+  .refine(
+    (val) => val.length >= 2 && val.length <= 36,
+    "coverKicker must be between 2 and 36 characters"
+  )
+  .refine(
+    (val) => !val.includes("`") && !CONTROL_OR_INVISIBLE_CHAR_REGEX.test(val),
+    "coverKicker must be single-line without backticks or control/invisible characters"
+  );
+
+export const coverHeadlineSchema = z
+  .string()
+  .max(80, "coverHeadline input is too long")
+  .refine(
+    (val) => !val.includes("`"),
+    "coverHeadline must not contain backticks"
+  )
+  .transform((val) =>
+    val
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join("\n")
+  )
+  .refine((val) => {
+    if (val.length < 4 || val.length > 41) return false;
+    const lines = val.split("\n");
+    return (
+      lines.length >= 1 &&
+      lines.length <= 2 &&
+      lines.every(
+        (line) =>
+          line.length >= 1 &&
+          line.length <= 20 &&
+          !CONTROL_OR_INVISIBLE_CHAR_REGEX.test(line)
+      )
+    );
+  }, "coverHeadline must be 1-2 non-empty lines (4-41 chars total, each line <= 20 chars) without control/invisible characters");
+
+export const coverUpdatePayloadSchema = z
+  .strictObject({
+    coverImageUrl: coverImageUrlSchema.nullable().optional(),
+    coverAccentColor: coverAccentColorSchema.nullable().optional(),
+    coverKicker: coverKickerSchema.nullable().optional(),
+    coverHeadline: coverHeadlineSchema.nullable().optional(),
+  })
+  .refine(
+    (data) =>
+      data.coverImageUrl !== undefined ||
+      data.coverAccentColor !== undefined ||
+      data.coverKicker !== undefined ||
+      data.coverHeadline !== undefined,
+    "Provide at least one cover field to update."
+  );
 
 export const ingestTrendItemSchema = z.object({
   slug: slugSchema,
@@ -116,6 +172,8 @@ export const ingestTrendItemSchema = z.object({
   sources: z.array(trendSourceLinkSchema).min(1).max(10),
   coverImageUrl: coverImageUrlSchema.optional(),
   coverAccentColor: coverAccentColorSchema.optional(),
+  coverKicker: coverKickerSchema.nullable().optional(),
+  coverHeadline: coverHeadlineSchema.nullable().optional(),
 });
 
 export const ingestBriefingSchema = z.object({

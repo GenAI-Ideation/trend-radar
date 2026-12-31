@@ -536,7 +536,7 @@ function drawSlide01(
     .filter(Boolean);
   const maxLineLen = Math.max(...hookLines.map((l) => l.length), 0);
   const startFont = maxLineLen <= 12 ? 86 : maxLineLen <= 15 ? 74 : 64;
-  const hookFontSize = fitHeadlineFontSize(ctx, hookLines, maxW, startFont, 50);
+  const hookFontSize = fitHeadlineFontSize(ctx, hookLines, maxW, startFont, 42);
   const hookLineHeight = Math.round(hookFontSize * 1.24);
   ctx.font = `800 ${hookFontSize}px ${getFontStack("display")}`;
 
@@ -1075,8 +1075,13 @@ function drawSlide01CustomCover(
   ctx.save();
   ctx.textBaseline = "top";
 
+  const hookLines = s.powerHook
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
   // Anchor typography cleanly into the pitch-obsidian lower 38% (upper 58% showcases 3D hero!)
-  let y = 786;
+  let y = hookLines.length <= 1 ? 860 : 780;
   ctx.font = `700 32px ${getFontStack("sans")}`;
   ctx.fillStyle = theme.accent;
   const leadLines = wrapTextLines(ctx, s.leadIn, maxW, 1);
@@ -1085,13 +1090,9 @@ function drawSlide01CustomCover(
     y += 48;
   }
 
-  const hookLines = s.powerHook
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
   const maxLineLen = Math.max(...hookLines.map((l) => l.length), 0);
   const startFont = maxLineLen <= 12 ? 76 : maxLineLen <= 15 ? 66 : 58;
-  const hookFontSize = fitHeadlineFontSize(ctx, hookLines, maxW, startFont, 46);
+  const hookFontSize = fitHeadlineFontSize(ctx, hookLines, maxW, startFont, 42);
   const hookLineHeight = Math.round(hookFontSize * 1.24);
   ctx.font = `800 ${hookFontSize}px ${getFontStack("display")}`;
 

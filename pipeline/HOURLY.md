@@ -20,6 +20,9 @@
 
 - `pipeline/sample-briefing.json`과 `pipeline/README.md`를 참고해 `$WORK/briefing.json`을 작성한다. `publish: true`, 회차 키는 `YYYY-MM-DD-hHH`, `editionSlot`은 `h00`~`h23`, 각 기사 slug는 회차 키 뒤에 하이픈과 주제를 붙인다. `publishedAt`, `sourcesCovered`, `crossSourceCount`는 생략한다. 검증한 출처별로 `sources`에 기록하며, 동일 Reddit 게시물·서브레딧을 독립 플랫폼으로 부풀리지 않는다.
 - 전체 요약, 핵심 포인트, 기사별 배경·기술 원리·실무 영향·제약과 토론 요지를 한국어로 작성한다. 주요 사실과 개인 측정, 작성자의 해석을 구분한다. 제목과 건수를 대조한다. 적은 소식도 충분히 분석하고, 분량을 채우려고 재탕하지 않는다. 새로 확인된 소식이 없으면 빈 브리핑을 발행하지 않는다.
+- **이슈별 카드뉴스 커버 헤드라인(`coverKicker`·`coverHeadline`) 작성:** 각 기사에 직관적인 카드뉴스 커버 카피 2개 필드를 함께 작성한다. 명시된 값은 재가공 없이 그대로 표시된다.
+  - `coverKicker`(선택, 한 줄 10~22자·최대 36자, 백틱·줄바꿈·제어문자 금지): CVE 번호·시행일·출처 성격·핵심 비교축처럼 헤드라인의 맥락을 보완하는 완성형 명사구(예: `"CVE-2026-136270 · setuid 포맷 스트링"`, `"1월 1일부 · 신형 4 Hydrogen과 동일가"`). `coverHeadline`과 단어를 중복하지 않고 조사로 끝나지 않게 쓴다.
+  - `coverHeadline`(선택, `\n`으로 구분한 1~2줄, 각 줄 8~15자·최대 20자, 총 4~41자, 백틱·제어문자 금지): 카드 1면만 보고 **무엇이 / 어떻게 됐는지** 1초 만에 파악되는 직관적 한국어 신문 헤드라인(예: `"Gemini Flash API\n유료 단가 2배 인상"`, `"26년 묵은 glibc\n로컬 루트 취약점"`). 원문 사실·방향성과 100% 일치해야 하며 가격 인상이나 경고를 긍정적으로 왜곡·미화하지 않는다.
 - **이슈별 Blender 3D 커버 생성·업로드(비차단):** `/Applications/Blender.app/Contents/MacOS/Blender`가 설치돼 있으면 `$WORK/briefing.json`의 각 기사에 맞는 3D 커버(텍스트 없음, 상단 60% 조형·하단 35% 다크 옵시디언)를 생성한다. 필요 시 핵심 기사용 맞춤 `bpy` 스크립트(`$WORK/scenes/<slug>.py`, `pipeline/blender/studio_rig.py` 재사용)를 작성할 수 있으며, 미작성 또는 오류 시 `pipeline/blender/archetypes.py` 10종 산업 디자인 아키타입으로 자동 폴백한다. `run-batch.mjs` 래퍼로 전체 벽시계 타임아웃(300초)과 항목당 Cycles `time_limit`(45초)을 강제한 채 단일 프로세스로 일괄 렌더링하고, 브라우저·Canvas·`next/og` 모두 호환되는 JPEG(≤512KB)를 `/api/media`에 올린 뒤 `$WORK/briefing.json`에 `coverImageUrl`·`coverAccentColor`를 주입한다. Blender가 없거나 렌더가 실패해도 브리핑 발행 자체는 중단하지 않고 기존 글래스 패턴으로 발행한다.
 
 ```sh

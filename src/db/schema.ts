@@ -92,6 +92,8 @@ export const trendItems = pgTable(
     sources: jsonb("sources").$type<TrendSourceLink[]>().notNull().default([]),
     coverImageUrl: text("cover_image_url"),
     coverAccentColor: text("cover_accent_color"),
+    coverKicker: text("cover_kicker"),
+    coverHeadline: text("cover_headline"),
     status: text("status").$type<TrendItemStatus>().notNull().default("draft"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

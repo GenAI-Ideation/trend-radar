@@ -284,7 +284,7 @@ export function CardNewsDeckViewer({
     >
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-11">
         {/* Left: Floating 4:5 Fluted-Glass / Studio Deck with Realistic Multi-Layer Elevation */}
-        <div className="mx-auto w-full max-w-[460px] space-y-4 lg:col-span-6 lg:max-w-[480px]">
+        <div className="mx-auto w-full min-w-0 max-w-[460px] space-y-4 lg:col-span-6 lg:max-w-[480px]">
           <div className="relative">
             <div
               ref={trackRef}
@@ -370,7 +370,7 @@ export function CardNewsDeckViewer({
         </div>
 
         {/* Right: Unboxed, Spacious Editorial Controls (Zero nested sub-boxes) */}
-        <div className="flex flex-col justify-center space-y-6 lg:col-span-6">
+        <div className="flex min-w-0 flex-col justify-center space-y-6 lg:col-span-6">
           {/* Refined Editorial Metadata Line */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] sm:text-sm">

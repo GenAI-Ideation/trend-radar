@@ -62,6 +62,8 @@ export interface PublishedTrendItem {
   sources: TrendSourceLink[];
   coverImageUrl: string | null;
   coverAccentColor: string | null;
+  coverKicker: string | null;
+  coverHeadline: string | null;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -198,6 +200,8 @@ const TREND_SUMMARY_COLUMNS = {
   sources: trendItems.sources,
   coverImageUrl: trendItems.coverImageUrl,
   coverAccentColor: trendItems.coverAccentColor,
+  coverKicker: trendItems.coverKicker,
+  coverHeadline: trendItems.coverHeadline,
   status: trendItems.status,
   publishedAt: trendItems.publishedAt,
   createdAt: trendItems.createdAt,
@@ -241,6 +245,8 @@ function serializeTrendItem(
     sources: Array.isArray(row.sources) ? row.sources : [],
     coverImageUrl: row.coverImageUrl ?? null,
     coverAccentColor: row.coverAccentColor ?? null,
+    coverKicker: row.coverKicker ?? null,
+    coverHeadline: row.coverHeadline ?? null,
     publishedAt: toIso(row.publishedAt),
     createdAt: toIso(row.createdAt) ?? new Date(0).toISOString(),
     updatedAt: toIso(row.updatedAt) ?? new Date(0).toISOString(),
@@ -475,7 +481,7 @@ const getCachedHomePageData = unstable_cache(
       totalPublishedTrends: radarItems.length,
     };
   },
-  ["home-page-data-v4"],
+  ["home-page-data-v5"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
@@ -611,7 +617,7 @@ const getCachedBriefingBySlug = unstable_cache(
       nextBriefing,
     };
   },
-  ["briefing-by-slug-v4"],
+  ["briefing-by-slug-v5"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
@@ -723,7 +729,7 @@ const getCachedTrendBySlug = unstable_cache(
       relatedDecks,
     };
   },
-  ["trend-by-slug-v4"],
+  ["trend-by-slug-v5"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 
@@ -911,7 +917,7 @@ const getCachedFeedItems = unstable_cache(
       })
     );
   },
-  ["rss-feed-items-v3"],
+  ["rss-feed-items-v4"],
   { tags: ["briefings", "trends"], revalidate: CACHE_REVALIDATE_SECONDS }
 );
 

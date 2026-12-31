@@ -510,4 +510,164 @@ test("hasDanglingKoreanEnding accurately flags dangling modifiers/particles whil
   assert.equal(hasDanglingKoreanEnding("듀얼스택 기본 설정서 14년 잠복한 원격 메모리 손상·RCE 경로"), false);
   assert.equal(hasDanglingKoreanEnding("thinking 비활성화 불가"), false);
   assert.equal(hasDanglingKoreanEnding("읽기만 되는 파일로 root가 된다"), false);
+  assert.equal(hasDanglingKoreanEnding("보안 인증서"), false);
+  assert.equal(hasDanglingKoreanEnding("투자 계약서"), false);
+  assert.equal(hasDanglingKoreanEnding("차세대 프로세서"), false);
+  assert.equal(hasDanglingKoreanEnding("시간당 최저가"), false);
+  assert.equal(hasDanglingKoreanEnding("메모리 안전 길잡이"), false);
+  assert.equal(hasDanglingKoreanEnding("합의문"), false);
+  assert.equal(hasDanglingKoreanEnding("웹 보안 표준 재정의"), false);
+});
+
+test("explicit coverKicker and coverHeadline render verbatim including signs, periods, polite forms, and true 1-line headlines", () => {
+  const verbatimCases = [
+    ["삼성전자 영업이익\n-35% 급감", ["삼성전자 영업이익", "-35% 급감"]],
+    ["네이버 클라우드\n보안 인증서", ["네이버 클라우드", "보안 인증서"]],
+    ["AI 정상회의\n합의문 채택", ["AI 정상회의", "합의문 채택"]],
+    ["국회 본회의\nAI 기본법 통과", ["국회 본회의", "AI 기본법 통과"]],
+    ["애플 차세대\nM5 프로세서", ["애플 차세대", "M5 프로세서"]],
+    ["집단소송 제기\nN.D. Cal.", ["집단소송 제기", "N.D. Cal."]],
+    ["보안 업데이트\n지금 적용해보세요", ["보안 업데이트", "지금 적용해보세요"]],
+  ];
+
+  for (const [rawHeadline, expectedLines] of verbatimCases) {
+    const brief = buildContentBriefFromTrend(
+      {
+        ...richItem,
+        coverKicker: "공식 발표 · N.D. Cal.",
+        coverHeadline: rawHeadline,
+      },
+      {}
+    );
+    assert.equal(brief.slides.slide01.leadIn, "공식 발표 · N.D. Cal.");
+    assert.deepEqual(brief.slides.slide01.powerHook.split("\n"), expectedLines);
+    assert.equal(brief.slides.slide01.accentHighlight, expectedLines[1]);
+  }
+
+  // True 1-line explicit coverHeadline must NOT fabricate a 2nd line and must keep accentHighlight empty
+  for (const singleLine of ["OpenTelemetry", "DeepSeek-V4.1"]) {
+    const brief = buildContentBriefFromTrend(
+      {
+        ...richItem,
+        coverKicker: "오픈소스 릴리스",
+        coverHeadline: `  ${singleLine}  `,
+      },
+      {}
+    );
+    assert.equal(brief.slides.slide01.powerHook, singleLine);
+    assert.equal(brief.slides.slide01.powerHook.includes("\n"), false);
+    assert.equal(brief.slides.slide01.accentHighlight, "");
+  }
+
+  // Subject for Slide 02 / Slide 06 / Blog / Newsletter / FAQ MUST come from item.title, NEVER coverHeadline line 1
+  const subjectCheck = buildContentBriefFromTrend(
+    {
+      ...richItem,
+      title: "OpenAI, 신규 추론 모델 가격 40% 인하 발표",
+      coverHeadline: "오픈AI가\n가격 40% 인하",
+    },
+    {}
+  );
+  assert.equal(subjectCheck.slides.slide02.title.includes("오픈AI가"), false);
+  assert.equal(subjectCheck.slides.slide06.checklist.join(" ").includes("오픈AI가"), false);
+  assert.equal(subjectCheck.blog.faq.map((f) => f.question).join(" ").includes("오픈AI가"), false);
+  assert.equal(subjectCheck.newsletter.valueTitle.includes("오픈AI가"), false);
+  assert.ok(subjectCheck.slides.slide02.title.includes("OpenAI"));
+});
+
+test("metric extraction preserves multi-comma currencies, Unicode minus, A->B transition results, and strips unparenthesized community scores", () => {
+  const multiComma = buildContentBriefFromTrend(
+    {
+      ...richItem,
+      title: "대형 클라우드 비용 $1,200,000 및 12,345,678달러 계약 분석",
+      oneLiner: "대규모 계약 비용 $1,200,000 분석입니다.",
+      deepDive: "",
+    },
+    {}
+  );
+  assert.equal(multiComma.slides.slide05.hud.primaryStat, "$1,200,000");
+
+  const unicodeMinus = buildContentBriefFromTrend(
+    {
+      ...richItem,
+      title: "삼성전자 영업이익 −35% 급감 분석",
+      oneLiner: "영업이익이 −35% 급감했습니다.",
+      deepDive: "",
+    },
+    {}
+  );
+  assert.equal(unicodeMinus.slides.slide05.hud.primaryStat, "-35%");
+
+  const transition = buildContentBriefFromTrend(
+    {
+      ...richItem,
+      title: "3nm 공정 수율 60% → 80% 개선 실측",
+      oneLiner: "3nm 공정 수율이 60%에서 80%로 개선됐습니다.",
+      deepDive: "",
+    },
+    {}
+  );
+  assert.equal(transition.slides.slide05.hud.primaryStat, "80%");
+
+  const communityLeak = buildContentBriefFromTrend(
+    {
+      ...richItem,
+      title: "보안 이슈 분석",
+      oneLiner: "HN 1,158점, HN 1,420표, Reddit 2.5K 업보트, Hacker News 980점 토론이 이어졌습니다.",
+      deepDive: "",
+      communityPulse: "레딧 3.2K 추천, HN 1,420표",
+      importanceScore: 85,
+    },
+    {}
+  );
+  assert.equal(communityLeak.slides.slide05.hud.primaryStat, "85점");
+  assert.equal(communityLeak.slides.slide01.leadIn.includes("Reddit 2.5K"), false);
+
+  const paramScale = buildContentBriefFromTrend(
+    {
+      ...richItem,
+      title: "1조 파라미터 오픈 모델 공개",
+      oneLiner: "1조 파라미터 규모의 오픈 모델이 공개됐습니다.",
+      deepDive: "",
+    },
+    {}
+  );
+  assert.equal(paramScale.slides.slide05.hud.primaryStat, "1조P");
+  assert.equal(paramScale.slides.slide05.hud.primaryUnit, "모델 파라미터 규모");
+});
+
+test("adversarial fallback probes avoid colon leaks, polite-verb corruption, acronym-number entities, and raw URLs", () => {
+  const m5 = buildContentBriefFromTrend(
+    { ...richItem, title: "애플 M5: 차세대 프로세서", oneLiner: "애플이 차세대 M5 프로세서를 공개했습니다.", deepDive: "" },
+    {}
+  );
+  assert.equal(m5.slides.slide01.powerHook.includes(":"), false);
+
+  const h100 = buildContentBriefFromTrend(
+    { ...richItem, title: "클라우드 H100: 시간당 최저가", oneLiner: "클라우드 H100 시간당 최저가가 갱신됐습니다.", deepDive: "" },
+    {}
+  );
+  assert.equal(h100.slides.slide01.powerHook.includes("전환"), false);
+  assert.ok(h100.slides.slide01.powerHook.includes("최저가"));
+
+  const rust = buildContentBriefFromTrend(
+    { ...richItem, title: "Rust 입문: 메모리 안전 길잡이", oneLiner: "Rust 메모리 안전 길잡이 문서가 공개됐습니다.", deepDive: "" },
+    {}
+  );
+  assert.equal(rust.slides.slide01.powerHook.includes("전환"), false);
+  assert.ok(rust.slides.slide01.powerHook.includes("길잡이"));
+
+  const openai300 = buildContentBriefFromTrend(
+    { ...richItem, title: "오픈AI 300억 달러 투자 유치", oneLiner: "오픈AI가 300억 달러 투자를 유치했습니다.", deepDive: "" },
+    {}
+  );
+  assert.equal(openai300.slides.slide01.leadIn, "오픈AI");
+  assert.equal(openai300.slides.slide05.hud.primaryStat, "300억달러");
+
+  const rawUrl = buildContentBriefFromTrend(
+    { ...richItem, title: "https://api.example.com:8080/v1:2 게이트웨이 장애 분석", oneLiner: "게이트웨이 장애가 분석됐습니다.", deepDive: "" },
+    {}
+  );
+  assert.equal(rawUrl.slides.slide01.powerHook.includes("https://"), false);
+  assert.ok(rawUrl.slides.slide01.powerHook.includes("게이트웨이"));
 });

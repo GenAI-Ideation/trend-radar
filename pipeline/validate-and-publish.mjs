@@ -66,6 +66,8 @@ function printSummaryTable(payload) {
       item.crossSourceCount ??
       new Set([item.primarySource, ...item.sources.map((s) => s.platform)]).size,
     Cover: item.coverImageUrl ? "3D" : "-",
+    Kicker: item.coverKicker ?? "(auto)",
+    Headline: item.coverHeadline ? item.coverHeadline.replace(/\n/g, " / ") : "(auto)",
     Title: item.title.slice(0, 44),
   }));
   console.table(rows);
